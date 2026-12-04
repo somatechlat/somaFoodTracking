@@ -151,7 +151,102 @@ class Command(BaseCommand):
             f"Demo seeded: tenant=soma-farms, journeys={list(journeys)}, event_steps={created}"))
 
         self._ensure_credentials()
+        self._seed_farm_console()
         self.stdout.write("Open: http://localhost:8000/ · /t/DEMO-LOT-001 · /t/DEMO-LOT-002")
+        self.stdout.write("Farm console: http://localhost:8000/farm/ (users below)")
+
+    def _seed_farm_console(self) -> None:
+        """Multi-farm, multi-user demo: two farms, four users with roles, crops + activities."""
+        from datetime import date
+
+        from apps.directory.models import Facility
+        from apps.farm.models import Crop, FarmMembership
+        from apps.farm.services import create_crop, log_activity
+        from apps.identity.models import SomaUser
+
+        tenant = Tenant.objects.get(slug="soma-farms")
+
+        farms = {}
+        for name, kind in [("Soma Farms", Organization.KIND_FARM),
+                           ("Green Valley Growers", Organization.KIND_FARM)]:
+            org, _ = Organization.objects.get_or_create(
+                tenant=tenant, name=name, defaults={"kind": kind})
+            farms[name] = org
+        fields = {}
+        for org_name, field_name, code in [("Soma Farms", "Block 7", "B7"),
+                                           ("Soma Farms", "Block 3", "B3"),
+                                           ("Green Valley Growers", "North Field", "NF1")]:
+            fac, _ = Facility.objects.get_or_create(
+                tenant=tenant, organization=farms[org_name], name=field_name,
+                defaults={"code": code})
+            fields[field_name] = fac
+
+        users = {}
+        for username, role, farm_name in [
+            ("maria", FarmMembership.ROLE_OWNER, "Soma Farms"),
+            ("carlos", FarmMembership.ROLE_MANAGER, "Soma Farms"),
+            ("ana", FarmMembership.ROLE_WORKER, "Green Valley Growers"),
+            ("luis", FarmMembership.ROLE_WORKER, "Soma Farms"),
+        ]:
+            user, created = SomaUser.objects.get_or_create(
+                username=username, tenant=tenant,
+                defaults={"display_name": username.title(), "role": "field_operator"})
+            if created:
+                from django.contrib.auth.hashers import make_password
+                user.password = make_password("farm1234")
+                user.save()
+            users[username] = user
+            FarmMembership.objects.get_or_create(
+                user=user, organization=farms[farm_name], defaults={"role": role})
+        # multi-farm user: maria also owns Green Valley
+        FarmMembership.objects.get_or_create(
+            user=users["maria"], organization=farms["Green Valley Growers"],
+            defaults={"role": FarmMembership.ROLE_OWNER})
+
+        # Two crop seasons with real activity histories (real CTE events).
+        seasons = [
+            dict(org=farms["Soma Farms"], facility=fields["Block 7"],
+                 crop_type="tomato", variety="Roma VF", lot_ref="FARM-TOM-001",
+                 planting_date=date(2026, 8, 12), user=users["carlos"],
+                 activities=[
+                     ("fertilize", date(2026, 9, 1), "NPK 15-15-15", "120"),
+                     ("irrigate", date(2026, 9, 20), "", "", "drip", "well-3", "4500"),
+                     ("fertilize", date(2026, 10, 5), "Calcium Nitrate", "80"),
+                     ("spray", date(2026, 10, 18), "Bacillus thuringiensis", "25"),
+                     ("harvest", date(2026, 12, 1), "", "2400"),
+                 ]),
+            dict(org=farms["Green Valley Growers"], facility=fields["North Field"],
+                 crop_type="lettuce", variety="Iceberg", lot_ref="FARM-LET-001",
+                 planting_date=date(2026, 10, 1), user=users["maria"],
+                 activity_user=users["ana"],
+                 activities=[
+                     ("fertilize", date(2026, 10, 15), "Urea", "60"),
+                     ("irrigate", date(2026, 11, 1), "", "", "sprinkler", "river-1", "2200"),
+                 ]),
+        ]
+        created_crops = 0
+        for season in seasons:
+            if Crop.objects.filter(tenant=tenant, lot_ref=season["lot_ref"]).exists():
+                continue
+            crop = create_crop(
+                tenant=tenant, user=season["user"], organization=season["org"],
+                facility=season["facility"], crop_type=season["crop_type"],
+                variety=season["variety"], lot_ref=season["lot_ref"],
+                planting_date=season["planting_date"], quantity_planted=1000,
+                unit="kg", area_hectares=2.5)
+            created_crops += 1
+            activity_user = season.get("activity_user", season["user"])
+            for activity in season["activities"]:
+                kind, when, product, qty = activity[0], activity[1], activity[2], activity[3]
+                method = activity[4] if len(activity) > 4 else ""
+                water_source = activity[5] if len(activity) > 5 else ""
+                water_qty = activity[6] if len(activity) > 6 else ""
+                log_activity(crop=crop, user=activity_user, kind=kind, when=when,
+                             product_name=product, quantity=qty, method=method,
+                             water_source=water_source, water_quantity=water_qty)
+
+        self.stdout.write(self.style.SUCCESS(
+            f"Farm console seeded: farms={list(farms)}, users(maria/carlos/ana/luis, password farm1234), crops={created_crops}"))
 
     def _ensure_credentials(self) -> None:
         """Demo admin + machine API key (printed once — the secret is hashed at rest)."""

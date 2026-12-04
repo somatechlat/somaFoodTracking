@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Farm console forms."""
+from __future__ import annotations
+
+from django import forms
+
+from apps.farm.models import Crop
+
+ACTIVITY_CHOICES = [
+    ("fertilize", "Fertilize"),
+    ("irrigate", "Irrigate"),
+    ("spray", "Spray / pest control"),
+    ("harvest", "Harvest"),
+]
+
+
+class LoginForm(forms.Form):
+    username = forms.CharField(max_length=150)
+    password = forms.CharField(widget=forms.PasswordInput)
+
+
+class CropForm(forms.ModelForm):
+    class Meta:
+        model = Crop
+        fields = ["facility", "crop_type", "variety", "lot_ref", "planting_date",
+                  "expected_harvest_date", "quantity_planted", "unit", "area_hectares"]
+        widgets = {
+            "planting_date": forms.DateInput(attrs={"type": "date"}),
+            "expected_harvest_date": forms.DateInput(attrs={"type": "date"}),
+        }
+
+
+class ActivityForm(forms.Form):
+    kind = forms.ChoiceField(choices=ACTIVITY_CHOICES)
+    when = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
+    product_name = forms.CharField(max_length=200, required=False,
+                                   help_text="Fertilizer / pesticide product")
+    quantity = forms.CharField(max_length=32, required=False)
+    method = forms.CharField(max_length=64, required=False,
+                             help_text="Irrigation method (drip, sprinkler…)")
+    water_source = forms.CharField(max_length=100, required=False)
+    water_quantity = forms.CharField(max_length=32, required=False)
+    notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False)

@@ -1,0 +1,28 @@
+{% extends "portal/base.html" %}
+{% block title %}My farms · {{ branding.app_name }}{% endblock %}
+{% block content %}
+<div class="hero">
+  <h1>My farms</h1>
+  <p>Logged in as {{ user.display_name|default:user.username }} — multi-farm, multi-user crop management.</p>
+  <div class="mono"><a href="/farm/logout" style="color:#fff;">Sign out</a></div>
+</div>
+
+{% for farm in farms %}
+<div class="card">
+  <h2><a href="/farm/farm/{{ farm.organization.id }}">{{ farm.organization.name }}</a>
+    <span class="chip">{{ farm.get_role_display|default:farm.role }}</span></h2>
+  <p style="margin:0 0 8px;color:var(--soma-text-soft);">{{ farm.members.count }} member{{ farm.members.count|pluralize }} · {{ farm.crops|length }} active crop{{ farm.crops|pluralize }}</p>
+  <ul class="link-list">
+    {% for crop in farm.crops %}
+    <li><a href="/farm/crop/{{ crop.id }}">{{ crop.crop_type }} · {{ crop.variety }}</a>
+      <span class="chip">Lot <b>{{ crop.lot_ref }}</b></span>
+      <span class="chip">{{ crop.facility.name }}</span></li>
+    {% empty %}
+    <li>No crops yet — managers can add one.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% empty %}
+<div class="card">You are not a member of any farm yet.</div>
+{% endfor %}
+{% endblock %}

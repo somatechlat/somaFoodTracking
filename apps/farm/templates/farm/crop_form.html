@@ -1,0 +1,22 @@
+{% extends "portal/base.html" %}
+{% block title %}New crop · {{ org.name }}{% endblock %}
+{% block content %}
+<div class="hero">
+  <h1>New crop</h1>
+  <p>{{ org.name }} — register a planting season on a field block.</p>
+</div>
+<div class="card" style="max-width:520px;margin:0 auto;">
+  {% if error %}<p style="color:var(--soma-primary);font-weight:600;">{{ error }}</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {% for field in form %}
+    <p style="margin:10px 0;">
+      <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+      {{ field }}
+      {% if field.help_text %}<small style="color:var(--soma-text-soft);">{{ field.help_text }}</small>{% endif %}
+    </p>
+    {% endfor %}
+    <button type="submit" class="theme-toggle" style="background:var(--soma-primary);color:#fff;border:none;padding:10px 22px;width:100%;cursor:pointer;">Create crop</button>
+  </form>
+</div>
+{% endblock %}

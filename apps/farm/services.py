@@ -1,0 +1,155 @@
+# SPDX-License-Identifier: Apache-2.0
+"""Farm services — crop lifecycle operations that write real CTE events.
+
+Every activity (fertilize, irrigate, spray, harvest) is recorded through
+`traceability.record_event`, so farm work lands in the same hash chain and the
+same TrustQR consumer journey as every other traceability event.
+"""
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+
+from apps.core.models import Tenant
+from apps.directory.models import Organization
+from apps.farm.models import Crop, FarmMembership
+from apps.traceability.application.record_event import record_event
+from apps.traceability.domain.events import EventEnvelope
+from apps.traceability.models import Lot
+
+# Activity kind -> CTE type and KDE builder. One place, no duplication (SFT-06).
+ACTIVITY_CTES = {
+    "fertilize": "input_application",
+    "spray": "input_application",
+    "irrigate": "irrigation",
+    "harvest": "harvest",
+}
+
+ACTIVITY_INPUT_TYPES = {
+    "fertilize": "fertilizer",
+    "spray": "pesticide",
+}
+
+
+class FarmPermissionError(Exception):
+    """Membership role does not allow the action."""
+
+
+def membership_for(user, organization: Organization) -> FarmMembership | None:
+    return FarmMembership.objects.filter(user=user, organization=organization).first()
+
+
+def create_crop(*, tenant: Tenant, user, organization: Organization, facility,
+                crop_type: str, variety: str, lot_ref: str, planting_date: date,
+                quantity_planted: float = 0, unit: str = "kg",
+                area_hectares: float | None = None) -> Crop:
+    """Register a new crop season and its planting CTE + traceability lot."""
+    membership = membership_for(user, organization)
+    if membership is None or not membership.can_manage:
+        raise FarmPermissionError("Only managers/owners can create crops")
+
+    lot, _ = Lot.objects.get_or_create(
+        tenant=tenant, lot_ref=lot_ref,
+        defaults={"organization": organization, "quantity": quantity_planted, "unit": unit},
+    )
+    crop = Crop.objects.create(
+        tenant=tenant, organization=organization, facility=facility,
+        crop_type=crop_type, variety=variety, lot=lot, lot_ref=lot_ref,
+        planting_date=planting_date, quantity_planted=quantity_planted,
+        unit=unit, area_hectares=area_hectares, created_by=user,
+    )
+    record_event(EventEnvelope(
+        tenant_slug=tenant.slug,
+        cte_type="planting",
+        occurred_at=_iso(planting_date),
+        kdes={
+            "farm_location": organization.name,
+            "crop_type": crop_type,
+            "crop_variety": variety,
+            "field_id": facility.code or facility.name,
+            "planting_date": planting_date.isoformat(),
+        },
+        outputs=({"lot_ref": lot_ref, "qty": 1, "uom": "unit"},),
+        source={"system": "farm_console"},
+    ), idempotency_key=f"farm:{lot_ref}:planting:{planting_date.isoformat()}")
+    return crop
+
+
+def log_activity(*, crop: Crop, user, kind: str, when: date,
+                 product_name: str = "", quantity: str = "",
+                 method: str = "", water_source: str = "", water_quantity: str = "",
+                 notes: str = "") -> dict:
+    """Record one farm activity as a CTE event (fertilize/irrigate/spray/harvest)."""
+    membership = membership_for(user, crop.organization)
+    if membership is None or not membership.can_log:
+        raise FarmPermissionError("Membership does not allow logging activities")
+
+    cte_type = ACTIVITY_CTES.get(kind)
+    if cte_type is None:
+        raise ValueError(f"Unknown activity kind: {kind}")
+
+    if kind == "irrigate":
+        kdes = {
+            "irrigation_method": method or "drip",
+            "water_source": water_source or "unspecified",
+            "irrigation_date": when.isoformat(),
+            "water_quantity": water_quantity or "0",
+        }
+    elif kind == "harvest":
+        kdes = {
+            "harvest_date": when.isoformat(),
+            "harvest_quantity": quantity or "0",
+            "batch_id": crop.lot_ref,
+            "harvest_location": crop.facility.code or crop.facility.name,
+        }
+        if notes:
+            kdes["notes"] = notes
+    else:  # fertilize / spray -> input_application
+        kdes = {
+            "input_type": ACTIVITY_INPUT_TYPES[kind],
+            "product_name": product_name or "unspecified",
+            "application_date": when.isoformat(),
+            "quantity_applied": quantity or "0",
+        }
+        if notes:
+            kdes["notes"] = notes
+
+    event = record_event(EventEnvelope(
+        tenant_slug=crop.tenant.slug,
+        cte_type=cte_type,
+        occurred_at=_iso(when),
+        kdes=kdes,
+        inputs=({"lot_ref": crop.lot_ref, "qty": 1, "uom": "unit"},),
+        outputs=({"lot_ref": crop.lot_ref, "qty": 1, "uom": "unit"},),
+        source={"system": "farm_console"},
+    ), idempotency_key=f"farm:{crop.lot_ref}:{kind}:{when.isoformat()}:{product_name}")
+
+    if kind == "harvest":
+        crop.status = Crop.STATUS_HARVESTED
+        crop.save(update_fields=["status"])
+    return {"kind": kind, "event_id": str(event.event_id)}
+
+
+def activity_counts(crop: Crop) -> dict:
+    """Live counters for the crop card — derived from the CTE events themselves."""
+    from apps.traceability.models import Event, EventLot
+
+    event_ids = EventLot.objects.filter(lot=crop.lot).values_list("event_id", flat=True)
+    events = Event.objects.filter(id__in=event_ids)
+    counts = {"fertilized": 0, "sprayed": 0, "irrigated": 0, "harvested": 0}
+    for event in events:
+        kdes = event.kdes or {}
+        if event.cte_type == "input_application":
+            if kdes.get("input_type") == "fertilizer":
+                counts["fertilized"] += 1
+            elif kdes.get("input_type") == "pesticide":
+                counts["sprayed"] += 1
+        elif event.cte_type == "irrigation":
+            counts["irrigated"] += 1
+        elif event.cte_type == "harvest":
+            counts["harvested"] += 1
+    return counts
+
+
+def _iso(when: date) -> str:
+    dt = datetime(when.year, when.month, when.day, tzinfo=timezone.utc)
+    return dt.isoformat().replace("+00:00", "Z")

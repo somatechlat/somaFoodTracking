@@ -78,6 +78,7 @@ INSTALLED_APPS = [
     "apps.trust",
     "apps.portal",
     "apps.ai",
+    "apps.farm",
 ]
 
 MIDDLEWARE = [
