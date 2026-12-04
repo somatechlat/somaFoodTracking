@@ -44,6 +44,8 @@ def _render(request: HttpRequest, template: str, ctx: dict,
 # --- session auth (password path for the console; OIDC lands at P2) ----------
 
 def farm_login(request: HttpRequest) -> HttpResponse:
+    if _current_user(request) is not None:
+        return redirect("farm-dashboard")
     form = LoginForm(request.POST or None)
     error = ""
     if request.method == "POST" and form.is_valid():
@@ -66,13 +68,6 @@ def _current_user(request: HttpRequest) -> SomaUser | None:
     return SomaUser.objects.filter(id=user_id, is_active=True).first() if user_id else None
 
 
-def _require_user(request: HttpRequest) -> SomaUser:
-    user = _current_user(request)
-    if user is None:
-        raise Http404  # unauthenticated: hide the console entirely
-    return user
-
-
 def _memberships(user: SomaUser):
     return (FarmMembership.objects.filter(user=user, organization__is_active=True)
             .select_related("organization"))
@@ -88,7 +83,9 @@ def _membership_or_none(user: SomaUser, org_id: str) -> FarmMembership | None:
 # --- views -------------------------------------------------------------------
 
 def dashboard(request: HttpRequest) -> HttpResponse:
-    user = _require_user(request)
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
     memberships = _memberships(user)
     farms = []
     for membership in memberships:
@@ -105,7 +102,9 @@ def dashboard(request: HttpRequest) -> HttpResponse:
 
 
 def farm_detail(request: HttpRequest, org_id: str) -> HttpResponse:
-    user = _require_user(request)
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
     membership = _membership_or_none(user, org_id)
     if membership is None:
         raise Http404
@@ -120,7 +119,9 @@ def farm_detail(request: HttpRequest, org_id: str) -> HttpResponse:
 
 
 def crop_create(request: HttpRequest, org_id: str) -> HttpResponse:
-    user = _require_user(request)
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
     membership = _membership_or_none(user, org_id)
     if membership is None or not membership.can_manage:
         raise Http404
@@ -147,7 +148,9 @@ def crop_create(request: HttpRequest, org_id: str) -> HttpResponse:
 
 
 def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
-    user = _require_user(request)
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
     crop = Crop.objects.filter(id=crop_id).select_related(
         "organization", "facility", "lot").first()
     if crop is None:
