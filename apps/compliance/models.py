@@ -58,3 +58,47 @@ class EvidenceDocument(models.Model):
 
     class Meta:
         ordering = ["-uploaded_at"]
+
+
+def _gen_plan_id() -> str:
+    return prefixed_id("plan")
+
+
+class TraceabilityPlan(models.Model):
+    """FSMA 204 traceability plan for one organization (21 CFR 1.1315, REQ-3).
+
+    Required content per 1.1315: procedures identifying FTL foods, procedures
+    maintaining records and linking KDEs to traceability lots, the TLC
+    assignment method, the point of contact, and the farm map (fields with
+    geographic coordinates — provided by directory.Facility, single source of
+    truth).
+    """
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_plan_id, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="traceability_plans")
+    organization = models.OneToOneField(
+        "directory.Organization", on_delete=models.CASCADE, related_name="traceability_plan",
+        help_text="The farm/site this plan covers")
+
+    ftl_identification = models.TextField(
+        blank=True, help_text="Procedures to identify foods on the Food Traceability List (FTL)")
+    procedures = models.TextField(
+        blank=True, help_text="Procedures to maintain records and link KDEs to traceability lots")
+    tlc_assignment_method = models.TextField(
+        blank=True, help_text="How and where traceability lot codes are assigned")
+    farm_map_description = models.TextField(
+        blank=True, help_text="Narrative farm map reference (fields/blocks are directory.Facility rows with geo coordinates)")
+
+    poc_name = models.CharField(max_length=200, blank=True, help_text="Point of contact name")
+    poc_email = models.EmailField(blank=True)
+    poc_phone = models.CharField(max_length=50, blank=True)
+
+    effective_date = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["organization__name"]
+
+    def __str__(self) -> str:
+        return f"Traceability plan — {self.organization.name}"

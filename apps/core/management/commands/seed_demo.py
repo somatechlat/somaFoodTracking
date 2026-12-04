@@ -152,8 +152,45 @@ class Command(BaseCommand):
 
         self._ensure_credentials()
         self._seed_farm_console()
+        self._seed_traceability_plans()
         self.stdout.write("Open: http://localhost:8000/ · /t/DEMO-LOT-001 · /t/DEMO-LOT-002")
         self.stdout.write("Farm console: http://localhost:8000/farm/ (users below)")
+
+    def _seed_traceability_plans(self) -> None:
+        """FSMA 204 traceability plans (REQ-3) for the demo farms."""
+        from apps.compliance.models import TraceabilityPlan
+
+        from datetime import date
+
+        for name in ("Soma Farms", "Green Valley Growers"):
+            org = Organization.objects.filter(name=name).first()
+            if org is None:
+                continue
+            plan, created = TraceabilityPlan.objects.get_or_create(
+                tenant=org.tenant, organization=org,
+                defaults={
+                    "ftl_identification":
+                        "Foods on the Food Traceability List are identified at intake by "
+                        "commodity (leafy greens, tomatoes, melons, sprouts, cheeses, "
+                        "shellfish) and flagged on the lot record.",
+                    "procedures":
+                        "All CTEs are recorded in SomaFoodTracking as hash-chained events "
+                        "with KDEs linked to the traceability lot (Lot.lot_ref). Records are "
+                        "retained 2 years and exported via the FDA sortable spreadsheet.",
+                    "tlc_assignment_method":
+                        "Traceability lot codes are assigned at initial packing (Lot.lot_ref) "
+                        "and at transformation (input_batch -> output_batch). Codes are unique "
+                        "per tenant and immutable once recorded.",
+                    "farm_map_description":
+                        "Field blocks with geographic coordinates are maintained in the farm "
+                        "map below (directory.Facility).",
+                    "poc_name": "Maria Alvarez",
+                    "poc_email": "compliance@somatech.dev",
+                    "poc_phone": "+1-555-0100",
+                    "effective_date": date(2026, 1, 1),
+                })
+            if created:
+                self.stdout.write(self.style.SUCCESS(f"Traceability plan seeded: {name}"))
 
     def _seed_farm_console(self) -> None:
         """Multi-farm, multi-user demo: two farms, four users with roles, crops + activities."""

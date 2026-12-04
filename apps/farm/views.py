@@ -27,21 +27,12 @@ from apps.identity.models import SomaUser
 from apps.traceability.models import Event, EventLot
 
 
-def _render(request: HttpRequest, template: str, ctx: dict,
-            status: int = 200) -> HttpResponse:
-    """Render on the Soma shell (portal base needs branding/css context)."""
-    from apps.core.models import Tenant
-    from apps.portal.views import _branding_context
-
-    tenant = (ctx.get("user").tenant
-              if ctx.get("user") is not None and ctx["user"].tenant_id
-              else Tenant.objects.filter(is_active=True).first())
-    if tenant is not None:
-        ctx = {**_branding_context(tenant), **ctx}
-    return render(request, template, ctx, status=status)
-
-
 # --- session auth (password path for the console; OIDC lands at P2) ----------
+from apps.portal.console import (  # noqa: E402 — shared console glue
+    current_console_user as _current_user,
+    render_console as _render,
+)
+
 
 def farm_login(request: HttpRequest) -> HttpResponse:
     if _current_user(request) is not None:
@@ -61,11 +52,6 @@ def farm_login(request: HttpRequest) -> HttpResponse:
 def farm_logout(request: HttpRequest) -> HttpResponse:
     request.session.pop("farm_user_id", None)
     return redirect("farm-login")
-
-
-def _current_user(request: HttpRequest) -> SomaUser | None:
-    user_id = request.session.get("farm_user_id")
-    return SomaUser.objects.filter(id=user_id, is_active=True).first() if user_id else None
 
 
 def _memberships(user: SomaUser):

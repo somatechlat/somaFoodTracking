@@ -10,7 +10,9 @@ urlpatterns = [
     path("api/v1/", include("apps.interop.api.urls")),
     path("api/v1/", include("apps.portal.api.urls")),
     path("api/v1/", include("apps.ai.api.urls")),
+    path("api/v1/", include("apps.compliance.api_urls")),
     path("", include("apps.farm.urls")),
+    path("", include("apps.compliance.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),
     # TrustQR web journey + landing (portal) — keep last so /api/ and /admin/ win.

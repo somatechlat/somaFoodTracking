@@ -37,4 +37,14 @@
     {% endfor %}
   </ul>
 </div>
+
+<div class="card">
+  <h2>Compliance <span class="chip">FSMA 204</span></h2>
+  <ul class="link-list">
+    <li><a href="/compliance/plan/{{ org.id }}">Traceability plan</a>
+      <span class="chip">21 CFR 1.1315</span></li>
+    <li><a href="/compliance/plan/{{ org.id }}/fda-spreadsheet">FDA sortable spreadsheet (.xlsx)</a>
+      <span class="chip">21 CFR 1.1455</span></li>
+  </ul>
+</div>
 {% endblock %}

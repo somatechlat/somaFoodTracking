@@ -135,3 +135,108 @@ Baseline rules enforced at commit (FR-SFT-02):
 3. Quantity conservation within tolerance (FR-SFT-05) for transformations.
 4. `occurred_at` within allowed skew of `recorded_at` (late events flagged, not rejected).
 5. Duplicate `source(system, model, id, write_date)` rejected idempotently.
+
+## 11. FSMA 204 Mapping (REQ-1)
+
+**Purpose (REQ-1):** the explicit 1:1 mapping between the 7 Critical Tracking Events (CTEs) of the
+FDA Food Traceability Rule [FDA-FTR] (21 CFR 1 Subpart S; records provisions 1.1325-1.1350) and the
+SFT CTE catalog defined in `apps/traceability/domain/catalog.py` (20 types; summary in section 3).
+Catalog keys are the ingest identifiers validated at commit (`unknown_cte_type` is rejected,
+`missing_kde` enforces each type's `required_kdes`); they are the normative names for API payloads
+and compliance exports (REQ-4, REQ-7, REQ-9).
+
+**Coverage legend:**
+- **Complete** - every required FTR KDE for the CTE is captured by an SFT required KDE.
+- **Partial** - core KDEs are captured as required KDEs; remaining KDEs are satisfied only via lot
+  genealogy (input/output lot links), Directory org/facility anchors, or envelope metadata
+  (`Event.facility`, `Event.external_ref`, `Event.source`) and are not required KDEs in the
+  baseline profile.
+- **GAP** - no catalog type covers the FTR CTE.
+
+| FTR CTE | Record provision | SFT CTE type(s) (catalog key) | Coverage | FTR required KDEs -> SFT capture |
+|---|---|---|---|---|
+| Harvesting | 1.1325(a) | `harvest` | Partial | Commodity + variety -> `Lot.product` / `Lot.variety` (FKs, not KDEs); quantity + UOM -> `harvest_quantity` (+ `EventLot.unit`); farm location + field/growing-area (or aquaculture container) name -> `harvest_location` + envelope `location.facility_ref` / `geo`; harvest date -> `harvest_date`; TLC -> lot link (`batch_id` = lot_ref); immediate subsequent recipient + reference document -> logistics CTEs / `Event.external_ref` |
+| Cooling (before initial packing) | 1.1325(b) | **GAP** - no `cooling` type | **GAP** | No temperature/time cold-chain KDEs exist in any baseline profile (the "temp/humidity (if monitored)" note for Transportation & Transit in section 3 is descriptive only; not in `transportation.required_kdes`). Closing requirement: REQ-13 (`cooling` CTE + cold-chain KDEs) |
+| Initial packing | 1.1330 | `packaging` (+ `lot_creation`) | Partial | New TLC -> `product_lot_number` / `lot_creation.lot_name` (section 12); packing date -> `packaging_date`; packed quantity -> `quantity_packed` (+ `EventLot.unit`); product description -> `lot_creation.product_name` / `Lot.product`; packing location (TLC source) -> envelope `location.facility_ref`; upstream farm/harvester/cooling info -> genealogy via input `lot_ref` rather than repeated KDEs; harvester phone/contact + reference document -> Directory anchor / `Event.external_ref` |
+| First land-based receiving (food obtained from a fishing vessel) | 1.1335 | **GAP** - no dedicated type (generic receiving only: `product_receiving`, `warehouse_receiving`, `import_receiving`) | **GAP** | Generic receiving types capture receiving date/location/quantity, but none captures species/market name, harvest date range, or NMFS Ocean Geographic Code / FAO fishing-area locations, nor vessel-food TLC assignment semantics. Closing tracks: REQ-10 (GDST seafood KDEs) and a dedicated type; treat as GAP for FTL seafood products |
+| Shipping | 1.1340 | `shipment_dispatch` (+ `transportation`, `transfer_of_custody`, `delivery_confirmation`) | Partial | TLC + quantity/UOM -> `batch` / `quantity` / `unit` + lot links; ship date -> `dispatch_datetime`; ship-from location -> `dispatch_location`; immediate subsequent recipient -> `destination` (+ `transfer_of_custody.receiving_org`); product description -> `Lot.product`; TLC source location/ref + reference document -> envelope `location` / `Event.external_ref` |
+| Receiving | 1.1345 | `product_receiving` (processor intake) / `warehouse_receiving` (logistics) | Partial | TLC -> `source_batch` / `batch` + lot links; quantity -> `quantity_received` / `quantity` (+ `EventLot.unit`); receiving date -> `receiving_date` / `receiving_datetime`; receive location -> `warehouse_location` + envelope `location`; immediate previous source -> `supplier_name` / `dispatch_reference` (org anchor in Directory); product description, TLC source ref, reference document -> `Lot.product`, `Event.external_ref` |
+| Transformation | 1.1350 | `processing` (+ `repack`; `packaging` / `lot_creation` for the output code) | Partial | Input TLCs + quantity used per lot -> `input_batch` + `EventLot` input rows; new output TLC -> `output_batch` / `lot_creation` + `EventLot` output rows (quantity conservation enforced: `CONSERVATION_CTE_TYPES`, FR-SFT-05); transformation date -> `processing_date`; transformation description -> `processing_method`; transformation location (TLC source) -> envelope `location.facility_ref`; reference document -> `Event.external_ref` |
+
+**GAPs (explicit):**
+1. **Cooling CTE** - the catalog has no `cooling` type and no cold-chain temperature/time KDEs.
+   Tracked as REQ-13 (MUST) in `docs/14_RFP_ISO_BENCHMARK.md`. Until delivered, the FTR "cooling"
+   CTE is not covered by SFT.
+2. **First land-based receiving** - no dedicated catalog type; only generic receiving types apply.
+   Tracked alongside REQ-10 (GDST seafood extension) in `docs/14_RFP_ISO_BENCHMARK.md`. Until a
+   dedicated type exists, FTL seafood flows do not meet 1.1335.
+
+All other FTR CTEs are covered with partial-to-substantial fidelity; the residual partials are
+required-KDE/profile tightening (FR-SFT-02 compliance packs), not missing events.
+
+**FoodTraze extensions beyond the FTR 7** (REQ-1: these extend the FTR set; they never replace it):
+
+| Extension group | Catalog keys | Rationale |
+|---|---|---|
+| Producer crop cycle | `planting`, `irrigation`, `input_application` | Farm-console lifecycle (REQ-12); GlobalG.A.P./EUDR evidence (CM-SFT-04/06) |
+| Processor detail | `quality_inspection`, `repack`, `lot_creation` | QA records; repack is within FTR "transformation" scope but modeled separately (conservation-aware); explicit lot minting |
+| Logistics detail | `shipment_dispatch`, `transportation`, `transfer_of_custody`, `warehouse_receiving`, `delivery_confirmation` | Finer granularity than FTR shipping/receiving: legs, custody handovers, proof of delivery |
+| Trade | `export_prep`, `customs_clearance`, `import_receiving` | Export/import chain (outside FTR scope) |
+| Odoo bridge / consumer | `reconciliation`, `retail_sale` | Inventory reconciliation (SFT-04 section 5); consumer sale (outside FTR CTE scope) |
+
+FTR special sub-cases (sprouts seed records 1.1330(b); receipt from rule-exempt persons
+1.1330(c)/1.1345(b)) are not separate catalog types; they are captured as per-product KDE profiles
+(FR-SFT-02 compliance packs). Applicability per tenant remains `[VERIFY]` (SFT-08 policy).
+
+## 12. Traceability Lot Code (TLC) Assignment Rules (REQ-2)
+
+**Identity.** The SFT Traceability Lot Code is `Lot.lot_ref` (`apps/traceability/models.py`): the
+external lot identifier carried in every event lot reference (`lot_ref` on `inputs`/`outputs`) and
+in KDE fields such as `packaging.product_lot_number` and `lot_creation.lot_name`. The internal key
+`Lot.id` (prefixed ULID) is system-internal and MUST NOT be used as the TLC. GS1 alignment:
+`lot_ref` is the batch/lot component of the GS1 Digital Link (section 8).
+
+**N1 - Assignment points.** A TLC MUST be assigned exactly when [FDA-FTR] 21 CFR 1.1320(a) requires
+it, i.e. at the three chain stages below. The SFT event types marking these stages are:
+
+| FDA stage (1.1320(a)) | SFT minting event (catalog key) | TLC carrier |
+|---|---|---|
+| Initial packing of a raw agricultural commodity (other than food from a fishing vessel) | `packaging` (with `lot_creation` when explicitly minting) | `product_lot_number` / `lot_name` -> new `Lot.lot_ref` |
+| Transformation of a food | `processing`, `repack` (output side) | `output_batch` -> new `Lot.lot_ref`; input lots keep their codes |
+| First land-based receiving of food obtained from a fishing vessel | generic receiving types (`product_receiving`, `warehouse_receiving`, `import_receiving`) - dedicated type is a GAP (section 11) | `source_batch` / `batch` -> `Lot.lot_ref` assigned at receipt |
+
+**N2 - No new TLC on other activities.** Per 1.1320(b) a new TLC MUST NOT be established when
+conducting other activities (e.g. shipping). `shipment_dispatch`, `transportation`,
+`transfer_of_custody`, `delivery_confirmation` and `retail_sale` therefore MUST reference existing
+lot_refs only. (Policy; not a code-level restriction today - see status table.)
+
+**N3 - Uniqueness scope.** A TLC is unique **per tenant**: database constraint `uniq_lot_ref` on
+(`tenant`, `lot_ref`) (`apps/traceability/models.py`). The same lot_ref may exist in different
+tenants; lot resolution is performed strictly within the event's tenant
+(`record_event._resolve_lot`), so cross-tenant references cannot be linked.
+
+**N4 - Immutability.** Once a `lot_ref` is referenced by a recorded event it MUST NOT change
+meaning: no renaming and no reuse for a different product identity. Tamper evidence: the envelope
+payload hashed into the per-tenant chain includes `inputs`/`outputs` with their lot_refs
+(`record_event`), and `raw_envelope` preserves the submitted document; retroactive changes to
+event-lot links are therefore detectable. Field-level enforcement (making `lot_ref` non-editable)
+is not yet in place - immutability is currently policy plus hash-chain detectability.
+
+**N5 - Linkage.** Every lot entry of an event MUST carry `lot_ref` (validation error
+`missing_lot_reference`, `apps/traceability/domain/events.py`); every referenced lot is resolved or
+created within the tenant (`record_event._resolve_lot`, get-or-create on `tenant`+`lot_ref`) and
+linked to the event by `EventLot` rows (side = input/output, quantity, unit). Genealogy (section 4)
+is derived exclusively from these links.
+
+**Implementation status (code vs policy):**
+
+| Rule | Status | Evidence / location |
+|---|---|---|
+| N3 - uniqueness per tenant | Enforced in code | `UniqueConstraint("tenant", "lot_ref")` (`uniq_lot_ref`) in `apps/traceability/models.py` |
+| N5 - `lot_ref` required on every lot entry; event-lot linkage | Enforced in code | `validate_envelope` (`missing_lot_reference`); `EventLot` rows written by `record_event` |
+| N5 - every event references at least one lot | Policy (documentation) | The envelope currently permits zero lot entries; per-product FTL profiles (FR-SFT-02 packs) may tighten |
+| TLC resolution/creation within tenant | Enforced in code | `record_event._resolve_lot` (get-or-create by `tenant` + `lot_ref`) |
+| N1 - TLC assigned only at packing / transformation / first land-based receiving | Partially enforced | `packaging`, `lot_creation`, `processing`, `repack` carry the minting semantics, but `_resolve_lot` creates a `Lot` row on first reference by ANY event type (e.g. shipping); stage-restricted minting is documentation policy today |
+| N2 - no new TLC on shipping etc. | Policy (documentation) | See row above |
+| N4 - immutability of `lot_ref` | Policy + tamper evidence | Hash chain over the event payload (includes lot_refs), append-only event store (ADR-SFT-001); no field-level lock |
+| TLC source location + reference document KDEs (1.1330-1.1350) | Partial | `Event.facility`, `Event.external_ref`, `Event.source` fields exist; not required KDEs in the baseline profile |

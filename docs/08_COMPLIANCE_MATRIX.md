@@ -22,7 +22,7 @@ are the **data-driven** implementation of the "Platform support" column.
 | CM-SFT-02 | **ISO 22000:2018** (FSMS) | PDCA + risk-based control of food safety hazards; communication; prerequisite programs | FR-SFT-22/23/27; CCP records (FR-SFT-24); document control via this doc set | FSMS evidence pack per period | Designed `[VERIFY]` scope per tenant |
 | CM-SFT-03 | **HACCP** | Hazard analysis; CCPs; monitoring; corrective actions; verification records | FR-SFT-24 (CCP definitions + monitoring records) | CCP monitoring log per lot/process | Designed |
 | CM-SFT-04 | **GlobalG.A.P.** | On-farm records: input use, traceability, inspections; IFA-crop base `[VERIFY]` | Planting/Irrigation/Input CTEs (FR-SFT-01); certificates (FR-SFT-28) | Farm record pack; certificate register | Designed `[VERIFY]` checklist mapping |
-| CM-SFT-05 | **FSMA 204** (FDA Food Traceability Rule) | KDE + CTE capture for FTL foods; traceability lot codes; records within 24h | FR-SFT-25; event API (FTL profile); 24h reporting query | Traceability plan export; KDE completeness report | Designed `[VERIFY]` applicability (exporters to US) |
+| CM-SFT-05 | **FSMA 204** (FDA Food Traceability Rule) | KDE + CTE capture for FTL foods; traceability lot codes; records within 24h | FR-SFT-25; event API (FTL profile); 24h reporting query; FTR<->SFT CTE mapping and TLC rules (SFT-06 section 11/12) | Traceability plan export; KDE completeness report | Partially implemented (documentation: REQ-1/REQ-2 - see section 8); `[VERIFY]` applicability (exporters to US) |
 | CM-SFT-06 | **EUDR** (EU Deforestation Regulation) | Geolocation of plots; due-diligence statement; risk assessment; traceability to land | FR-SFT-26/31 (plot geometry); supply-chain links | DDS-ready dataset; geo evidence | Designed `[VERIFY]` format & scope |
 | CM-SFT-07 | **EU DPP / ESPR** (Digital Product Passport) | Machine-readable product passport: identity, lifecycle, sustainability | FR-SFT-36 (DPP export) | DPP JSON per product/lot | Roadmap P5 `[VERIFY]` final schema |
 | CM-SFT-08 | **GS1** (General Specifications) | GTIN, batch/lot codes, digital link, EPCIS-class events | FR-SFT-09/14; SFT-06 §8 | GS1-conformant identifiers & QR | Designed |
@@ -70,3 +70,13 @@ Every compliance row produces evidence in one of three forms:
 
 No sustainability/compliance claim is publicly displayed without a stored evidence reference.
 The rule is enforced in the portal read-model and verified by test (SFT-11 §5).
+
+## 8. REQ Traceability (FSMA 204 core)
+
+Rows for the FTR-exactness requirements (REQ baseline, SFT-RFP-01 section 6A) whose current
+deliverable is documentation. Both are backed by the normative sections in SFT-06.
+
+| ID | Requirement essence | Pointer | Status |
+|---|---|---|---|
+| REQ-1 | SFT CTE catalog maps 1:1 to the 7 FDA-FTR CTEs (harvesting, cooling, initial packing, first land-based receiving, shipping, receiving, transformation); FoodTraze events are extensions, documented as a mapping table | SFT-06 section 11 (FSMA 204 mapping) | Implemented (documentation) - mapping table complete; catalog gaps remain: cooling (REQ-13) and first land-based receiving (REQ-10) |
+| REQ-2 | TLC assigned at initial packing / transformation / first land-based receiving; linked to every event of the lot | SFT-06 section 12 (TLC assignment rules) | Implemented (documentation) - rules N1-N5 formalized; uniqueness per tenant and event-lot linkage enforced in code; stage-restricted minting and lot_ref field-level immutability remain policy |

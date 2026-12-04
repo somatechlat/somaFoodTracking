@@ -164,10 +164,10 @@ evidence (test, export artifact, or screenshot) and traceable to the reference.
 | Area | State | Gap to close |
 |---|---|---|
 | REQ-5, 12, 14, 15, 16, 21, 22, 23, 24 | ✅ Implemented, tested (59 green) | — |
-| REQ-1 mapping table | Catalog exists (20 types) | **Write the explicit FTR↔SFT mapping** into `06_DATA_MODEL_CTE_KDE.md` |
-| REQ-2 TLC | lot_ref exists | Formalize TLC assignment rules (where codes are minted) |
-| REQ-3 | ❌ | **New module: Traceability Plan + farm map** (Facility has lat/long) |
-| REQ-4 | ❌ | **New: FDA sortable-spreadsheet exporter** (per-CTE tabs) |
+| REQ-1 mapping table | ✅ Done — `06_DATA_MODEL_CTE_KDE.md` §11 (FTR↔SFT mapping, gaps explicit) | — |
+| REQ-2 TLC | ✅ Done — `06_DATA_MODEL_CTE_KDE.md` §12 (N1–N5 rules; stage-minting is policy) | — |
+| REQ-3 | ✅ Done — `apps.compliance.TraceabilityPlan` + farm map (Facility geo) console at `/compliance/plan/<org>` | — |
+| REQ-4 | ✅ Done — FDA sortable-spreadsheet exporter (official FDA template columns, `apps/compliance/fda_template.py`), console download + `GET /api/v1/compliance/fda-spreadsheet` | — |
 | REQ-6/7/8 | ❌ | **New: GS1 identifiers + EPCIS 2.0 export + Digital Link resolver** |
 | REQ-13 | ❌ | **New: cooling CTE + cold-chain KDEs** |
 | REQ-9 | Partial (bridge ingest) | Trading-partner package import/export |
