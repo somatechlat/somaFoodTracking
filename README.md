@@ -1,0 +1,197 @@
+# SomaFoodTracking — Farm-to-Fork Food Traceability Platform
+
+> **by [somatech.dev](https://somatech.dev)** · Apache License 2.0 · AI-powered by the SOMA AI agent
+
+## 🟢 Running locally (demo)
+
+| URL | What |
+|---|---|
+| **http://localhost:8000/** | Landing page (links to everything) |
+| **http://localhost:8000/t/DEMO-LOT-001** | TrustQR consumer journey — full farm-to-fork timeline + SOMA AI story |
+| **http://localhost:8000/t/DEMO-LOT-002** | Second product story |
+| **http://localhost:8000/api/docs** | SomaCommon API — OpenAPI docs (interactive) |
+| **http://localhost:8000/admin/** | Django admin |
+| **http://localhost:8080** | Flutter client (one codebase → Android · iOS · Web, light/dark) |
+
+### Demo credentials
+
+| Credential | Value |
+|---|---|
+| Django admin | user `somaadmin` · password `SomaAdmin!2026` |
+| API key (machine) | `Authorization: Bearer soma_61c5a3ee.PN8hDGFfEWQgmxcCc2e36Sv5gXQYRwgZmARSeaRqi8g` + header `X-Tenant: soma-farms` |
+
+```bash
+# start everything
+uv run uvicorn somafoodtracking.asgi:application --port 8000 &
+python3 scripts/serve_flutter_web.py 8080 &
+# seed demo data (idempotent — reprints credentials)
+uv run python manage.py seed_demo
+```
+
+**Document ID:** SFT-README-00 · **Version:** 0.1 · **Date:** 2026-12-04
+**Status:** PLANNING + FOUNDATION — documentation set in progress; the **FoodTraze open-source
+stack is installed in this workspace** (`foodtraze-network/`, `foodtraze-explorer/`) as the
+runnable base; SomaFoodTracking development follows this documentation.
+**Owner:** Somatech.dev · **Next review:** 2027-06-04
+
+---
+
+## 1. What SomaFoodTracking Is
+
+SomaFoodTracking is a **food traceability platform** that connects — and does not replace — the
+software a food & agri business already runs:
+
+| Layer | Existing asset | Role in SomaFoodTracking |
+|---|---|---|
+| ERP (system of record) | **Odoo 18 + `l10n_ec*`** (`odoo_saas_ecuador`) | Products, lots (`stock.lot`), partners, stock moves, purchases, sales, electronic invoicing (SRI), quality |
+| Integration layer | **SOMATECH-ODOO-BRIDGE** (SRS-BRIDGE-2026-001) | The *only* channel between SomaFoodTracking and Odoo (D-08/D-09) |
+| Traceability engine | **FoodTraze open-source stack** (Hyperledger Fabric network + explorer) where it is complete | CTE/KDE event recording, immutable audit trail |
+| Interoperability layer (built here) | **OpenTHC feature set, re-implemented in Django** — common API & data models, Directory, SSO, VDB/PDB reference DBs, BONG normalization gateway, PIPE payload inspector, P2P/Pub | One neutral, modern contract in front of all systems |
+| Build (the glue SomaFoodTracking must own) | — | Event gateway, TrustQR consumer portal, recall engine, compliance packs, sustainability data, vendor trust network, DPP |
+
+**Core principle (operator directive, 2026-12-04):** *use the existing software — do not reuse or
+reinvent the wheel. If FoodTraze is complete for a capability, connect it. Combine all software in
+one platform.* Every capability below carries a **reuse-first decision** in
+`docs/05_REUSE_AND_SOURCE_STRATEGY.md`.
+
+**Technology directive (operator, 2026-12-04):** OpenTHC's *features* are adopted, its *technology*
+is not. Everything SomaFoodTracking builds runs on a **modern Django stack** with best-practice
+design patterns (clean/hexagonal architecture, DDD tactical patterns, ports & adapters). See
+`docs/03_SYSTEM_ARCHITECTURE.md` §2 and `docs/adr/ADR-004-django-stack.md`.
+
+**Crop-type scoping (operator, 2026-12-04):** the **OpenTHC feature set applies ONLY to the
+cannabis crop type** in the system (cannabis vertical overlay: seed-to-sale stages, strain/variety
+catalog, license directory, cannabis track-and-trace normalization — e.g. the CANNACHAIN reference
+tenant). **All other crop/food categories follow the FoodTraze software model exactly** as
+FoodTraze documents it (CTE/KDE events, TrustQR, compliance packs). Shared infrastructure (SSO,
+Directory, gateway, inspector) serves every tenant; only its cannabis-specific semantics are
+scoped to tenants whose crop type is cannabis (data/config scoping per FR-SFT-07, never schema).
+
+### OpenTHC feature → SomaFoodTracking implementation map (cannabis crop-type overlay only)
+
+| OpenTHC feature | SomaFoodTracking implementation | Doc |
+|---|---|---|
+| Common API + JSON-Schema data models | **SomaCommon API** — one neutral contract (versioned, schema-validated) | SFT-07 |
+| CRE (core registry) | **Traceability Core** — CTE/KDE event store on the FoodTraze-class engine | SFT-02 §5.1 |
+| Directory (contact / company / license) | **SomaDirectory** — orgs, facilities, licenses, contacts; feeds Vendor Trust Network | SFT-02 §5.6 |
+| SSO | **SomaID** — OpenID Connect single sign-on across all platform services | SFT-09 §5 |
+| VDB (variety database) | **SomaVDB** — open cultivar/variety reference catalog (crop-agnostic) | SFT-06 §7 |
+| PDB (product database) | **SomaPDB** — product interchange profiles (GTIN, attributes) | SFT-06 §7 |
+| BONG (normalization gateway) | **SomaNexus** — normalizes the common API to Odoo bridge / traceability engine / future backends | SFT-03 §4 |
+| PIPE (proxy w/ payload examination) | **SomaInspect** — integration traffic capture, diff, replay, debug | SFT-03 §4 |
+| P2P/Pub (direct connect) | **SomaLink** — webhook subscriptions + event streams between softwares | SFT-07 §7 |
+| Seed-to-sale App | CTE capture (field/process/logistics) + genealogy | SFT-02 §5.1 |
+| POS retail | Deferred — Odoo POS already covers retail; bridge integration in P5+ | SFT-01 §4.2 |
+| Wiki / knowledge base | This documentation set + generated developer portal | this repo |
+
+### Runtime workspace — FoodTraze base software (installed here)
+
+The FoodTraze open-source stack is cloned into this workspace so it can be **run and integrated
+locally**; it is the base software for all non-cannabis traceability behavior:
+
+| Path | Source | Purpose |
+|---|---|---|
+| `foodtraze-network/` | `github.com/hyperledger-foodtraze/foodtraze-network` | Hyperledger Fabric network (peers, orderer, CA, CouchDB) + Go chaincode + start/stop scripts — the runnable traceability base |
+| `foodtraze-explorer/` | `github.com/hyperledger-foodtraze/foodtraze-explorer` | Ledger explorer UI |
+| `somafoodtracking/` | this project (Django, ADR-SFT-004) | SomaFoodTracking platform code (starts after P1) |
+
+Run guide: `foodtraze-network/README.md` (Docker + Fabric toolchain; `startNetwork.sh`).
+SomaFoodTracking integrates this stack **behind adapters** (ADR-SFT-002): the Fabric network is a
+black box; our domain never imports its code.
+
+## 2. Documentation Set (this repository)
+
+| File | Code | Content |
+|---|---|---|
+| `docs/00_QUALITY_MANUAL.md` | SFT-00 | Document control, hierarchy, roles, ISO coverage (rector document) |
+| `docs/01_PROJECT_CHARTER.md` | SFT-01 | Vision, scope, stakeholders, constraints, success criteria |
+| `docs/02_SRS.md` | SFT-02 | Software Requirements Specification (ISO/IEC/IEEE 29148) — FR-SFT-xx / NFR-SFT-xx |
+| `docs/03_SYSTEM_ARCHITECTURE.md` | SFT-03 | Architecture views, components, deployment, blockchain option |
+| `docs/04_INTEGRATION_ODOO_BRIDGE.md` | SFT-04 | Everything needed to connect to the existing Odoo ERP |
+| `docs/05_REUSE_AND_SOURCE_STRATEGY.md` | SFT-05 | Build-vs-reuse matrix (FoodTraze, OpenTHC, Odoo) + licensing |
+| `docs/06_DATA_MODEL_CTE_KDE.md` | SFT-06 | CTE/KDE catalog, lot genealogy, GS1/GTIN, event schemas |
+| `docs/07_API_SPECIFICATION.md` | SFT-07 | SomaFoodTracking API surface (common contract) |
+| `docs/08_COMPLIANCE_MATRIX.md` | SFT-08 | ISO 22000/22005, HACCP, GlobalG.A.P., FSMA 204, EUDR, DPP, ARCSA/AGROCALIDAD |
+| `docs/09_SECURITY_AND_PRIVACY.md` | SFT-09 | ISO/IEC 27001 controls, Ecuador LOPDP, RBAC, secrets |
+| `docs/10_RISK_REGISTER.md` | SFT-10 | ISO 31000 risk register R-SFT-001.. |
+| `docs/11_TEST_STRATEGY.md` | SFT-11 | ISO/IEC/IEEE 29119 test plan and acceptance |
+| `docs/12_ROADMAP.md` | SFT-12 | Phases P1..P6, milestones, dependencies |
+| `docs/13_GLOSSARY.md` | SFT-13 | Terms, acronyms, ID conventions |
+| `docs/adr/ADR-001-ledger-choice.md` | ADR-SFT-001 | Blockchain vs immutable audit trail (decision matrix, deferred decision) |
+| `docs/adr/ADR-002-reuse-foodtraze.md` | ADR-SFT-002 | Reuse FoodTraze OSS network vs build own traceability engine |
+| `docs/adr/ADR-003-bridge-only-integration.md` | ADR-SFT-003 | All Odoo access funnels through SOMATECH-ODOO-BRIDGE |
+| `docs/adr/ADR-004-django-stack.md` | ADR-SFT-004 | Modern Django stack + design patterns; OpenTHC features re-implemented, not adopted as code |
+
+## 3. Documentation Conventions (inherited from `odoo_saas_ecuador/docs/ISO/README.md`)
+
+- Every document carries: **Document ID, Version, Date, Status, Owner, Next review, Normative references**.
+- Cross-references use stable control/requirement IDs: `FR-SFT-*`, `NFR-SFT-*`, `R-SFT-*`, `CM-SFT-*`,
+  `KPI-SFT-*`, `ADR-SFT-*`.
+- **`[VERIFY]`** marks any statement that is not yet confirmed against a live system or a primary
+  source. Nothing marked `[VERIFY]` may be treated as fact.
+- Normative standards used: ISO 9001:2015, ISO/IEC 27001:2022, ISO 22301, ISO 31000,
+  ISO/IEC/IEEE 29148:2018, ISO/IEC/IEEE 29119:2022, ISO 22005:2007 (traceability),
+  ISO/IEC/IEEE 42010 (architecture descriptions).
+
+## 4. Coordination (multi-agent work in progress)
+
+- A parallel agent (**MiMo Code**) is **auditing the Odoo ERP localization** (`odoo_saas_ecuador`).
+  Audit findings feed `docs/04` (integration), `docs/08` (compliance) and `docs/10` (risks).
+- This repository **reads** `odoo_saas_ecuador` but never writes to it. Integration assumptions are
+  sourced from its `docs/srs/` and `docs/ISO/` collections and marked `[VERIFY]` where the audit has
+  not yet confirmed them.
+
+## 6. Software Stack & Clients — one codebase, every platform (ADR-SFT-005)
+
+| Layer | Choice |
+|---|---|
+| Backend | Django 5 LTS + DRF (`somafoodtracking/`, `apps/*`) — SomaCommon API, the single contract |
+| Ledger baseline | Postgres hash-chained events (`apps/core` + `apps/traceability/domain/hashing.py`) |
+| Ledger option | Hyperledger Fabric 2.5 (`foodtraze-network/`, `traze` chaincode) via `apps/interop/adapters/ledger.py` |
+| Clients | **Flutter 3.x (`somaflutter/`) — one Dart codebase → Android · iOS · Web · Desktop** |
+| Personalization | **Data, not code**: `portal.BrandingConfig` → `GET /api/v1/config/branding` → Flutter theme engine + web CSS variables |
+| Offline capture | `somaflutter/lib/src/core/offline/sync_queue.dart` — queued events with stable `Idempotency-Key` |
+| Forms | Generated from the server CTE/KDE catalog (`GET /api/v1/config/event-types`) — one form engine, all 17 CTE types |
+
+Build/verify:
+
+```bash
+# backend
+uv sync && uv run python manage.py migrate && uv run pytest -q
+# clients (same code for every platform)
+cd somaflutter && flutter test && flutter build web   # + apk / ipa / macos / windows
+```
+
+## 7. SOMA AI — intelligence everywhere (ADR-SFT-006)
+
+The platform is powered by the **real SOMA AI agent** (an Agent Zero agent with
+tools, internet and memory) at `https://agente.soma.lat/api` — no stubs, no
+simulated answers. Capabilities (`/api/v1/ai/*`):
+
+| Capability | Endpoint | What it does |
+|---|---|---|
+| Assisted capture | `POST /api/v1/ai/assist-capture` | Operator free text → proposed CTE envelope |
+| Product story | `POST /api/v1/ai/lot-story` | Consumer narrative grounded in real events (TrustQR) |
+| Recall risk | `POST /api/v1/ai/recall-risk` | Blast radius + ranked next actions |
+| Traceability Q&A | `POST /api/v1/ai/ask` | Multi-turn natural-language questions (context_id continuity) |
+
+- If the agent is unreachable the API answers **503 problem+json** — never
+  fabricated content.
+- Every call is audited (`ai.AIInteraction`: actor, prompt digest, context id,
+  latency, outcome).
+- Live verification: `SOMA_AI_LIVE=1 uv run pytest -m live`.
+
+## 8. Ground Rules (inherited)
+
+- New dependencies require a change record (ISO-EC-04 equivalent, SFT-00 §7) —
+  recorded in `pyproject.toml` / `pubspec.yaml` and the relevant ADR.
+- Multi-tenant: **1 database = 1 tenant** (ISO-EC-09 TEN-01 pattern).
+- All production credentials are per-tenant secrets; never literals in code or
+  docs (SEC-01 pattern). The demo credentials above are dev-only seeds.
+- Implementation status: **phase P1 delivered** — ISO doc set, SomaCommon API,
+  TrustQR portal, Flutter client, Odoo bridge slice, SOMA AI layer, CI.
+
+## 9. License
+
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Copyright 2026 [somatech.dev](https://somatech.dev).

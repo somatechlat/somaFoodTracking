@@ -1,0 +1,36 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Django / local state
+dev.sqlite3
+db.sqlite3
+media/
+staticfiles/
+*.log
+
+# Flutter / Dart
+somaflutter/build/
+somaflutter/.dart_tool/
+somaflutter/.flutter-plugins*
+somaflutter/.packages
+somaflutter/pubspec.lock.orig
+
+# Fabric network artifacts — runtime workspace, not source
+foodtraze-network/
+foodtraze-explorer/
+
+# Secrets — never commit
+.env
+*.pem
+*.key
+*.jks
+secrets/
+
+# OS
+.DS_Store

@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://somafoodtracking.pro/schemas/event-envelope.json",
+  "title": "SomaFoodTracking CTE Event Envelope",
+  "description": "Canonical capture document for one Critical Tracking Event (SFT-06 §2). Baseline profile; compliance packs may tighten via rule rows (FR-SFT-02).",
+  "type": "object",
+  "required": ["cte_type", "occurred_at"],
+  "additionalProperties": false,
+  "properties": {
+    "cte_type": {
+      "type": "string",
+      "description": "CTE catalog key (apps/traceability/domain/catalog.py)",
+      "examples": ["planting", "harvest", "processing", "shipment_dispatch", "transfer_of_custody"]
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC timestamp of the physical event (not submission time)"
+    },
+    "kdes": {
+      "type": "object",
+      "description": "Key Data Elements required by the CTE type (required_kdes subset)",
+      "additionalProperties": true
+    },
+    "inputs": {
+      "type": "array",
+      "description": "Input lots consumed by this event (genealogy edges, FR-SFT-05)",
+      "items": { "$ref": "#/$defs/lotRef" }
+    },
+    "outputs": {
+      "type": "array",
+      "description": "Output lots produced by this event",
+      "items": { "$ref": "#/$defs/lotRef" }
+    },
+    "source": {
+      "type": "object",
+      "description": "Capture provenance (system, device, model)",
+      "additionalProperties": true
+    },
+    "external_ref": {
+      "type": "string",
+      "maxLength": 128,
+      "description": "Upstream reference (Odoo/SomaBridge document id)"
+    },
+    "correlation_id": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "Distributed tracing id (X-Correlation-ID)"
+    }
+  },
+  "$defs": {
+    "lotRef": {
+      "type": "object",
+      "required": ["lot_ref"],
+      "additionalProperties": false,
+      "properties": {
+        "lot_ref": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "qty": { "type": "number", "minimum": 0 },
+        "uom": { "type": "string", "maxLength": 20 }
+      }
+    }
+  },
+  "examples": [
+    {
+      "cte_type": "harvest",
+      "occurred_at": "2026-12-04T14:30:00Z",
+      "kdes": {
+        "harvest_date": "2026-12-04",
+        "harvest_quantity": "1200",
+        "batch_id": "LOT-2026-1204-A",
+        "harvest_location": "Block 7"
+      },
+      "inputs": [],
+      "outputs": [{ "lot_ref": "LOT-2026-1204-A", "qty": 1200, "uom": "kg" }],
+      "source": { "system": "mobile", "model": "capture_screen" }
+    }
+  ]
+}

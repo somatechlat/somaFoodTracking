@@ -1,0 +1,16 @@
+{
+  "title": "SomaFoodTracking",
+  "description": "SomaFoodTracking — farm-to-fork food traceability platform (somatech.dev): CTE/KDE, TrustQR, recall, compliance, sustainability, Odoo bridge, cannabis overlays.",
+  "instructions": "You are SOMA AI working inside the SomaFoodTracking project. All traceability answers must be grounded in the events, lots and records supplied in the task. Follow the profile rules in full: never invent traceability data, isolate this identity from all other Soma agents, and verify standards (FSMA 204, GS1, ISO 22005) with your tools when needed. Platform repo: github.com/somatechlat/somaFoodTracking. Company: somatech.dev.",
+  "include_agents_md": true,
+  "color": "#FF4D00",
+  "git_url": "",
+  "file_structure": {
+    "enabled": true,
+    "max_depth": 5,
+    "max_files": 20,
+    "max_folders": 20,
+    "max_lines": 250,
+    "gitignore": "# Python environments & cache\nvenv/**\n.venv/**\n**/__pycache__/**\n\n# Node.js dependencies\n**/node_modules/**\n**/.npm/**\n\n# Version control metadata\n**/.git/**\n"
+  }
+}

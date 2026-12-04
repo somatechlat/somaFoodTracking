@@ -1,0 +1,53 @@
+{% extends "portal/base.html" %}
+{% block title %}Journey · {{ lot.lot_ref }} · {{ branding.app_name }}{% endblock %}
+{% block content %}
+<div class="hero">
+  <h1>Product journey</h1>
+  <p>
+    {% if lot.product %}{{ lot.product.name }}{% else %}Lot {{ lot.lot_ref }}{% endif %}
+    {% if lot.variety %} · {{ lot.variety.name }}{% endif %}
+  </p>
+  <div class="mono">lot_ref = {{ lot.lot_ref }}</div>
+</div>
+
+<div class="card">
+  <div class="timeline">
+    {% for step in steps %}
+    <div class="step">
+      <div class="card" style="margin-bottom:0;">
+        <strong>{{ step.event.cte_type|capfirst }}</strong>
+        <div class="when">
+          {{ step.event.occurred_at|date:"Y-m-d H:i" }} UTC
+          {% if step.event.organization %} · {{ step.event.organization.name }}{% endif %}
+          {% if step.event.facility %} · {{ step.event.facility.name }}{% endif %}
+        </div>
+        {% if step.summary %}
+        <div style="margin-top:10px;">
+          {% for key, value in step.summary.items %}
+          <span class="chip">{{ key|cut:"_"|capfirst }}: <b>{{ value }}</b></span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="card">No recorded events for this lot yet.</div>
+    {% endfor %}
+  </div>
+</div>
+
+{% if ai_story %}
+<div class="card">
+  <h2>✦ SOMA AI — the story of this product</h2>
+  <p style="margin:0;">{{ ai_story }}</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>Verified chain</h2>
+  <p style="margin:0;color:var(--soma-text-soft);">
+    Every step is hash-chained (SHA-256) and optionally anchored on the FoodTraze
+    ledger network — scan-to-verify, farm to fork.
+  </p>
+</div>
+{% endblock %}

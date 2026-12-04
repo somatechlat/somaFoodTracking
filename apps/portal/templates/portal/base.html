@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ branding.app_name }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&family=Geist:wght@400;500;600;700;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    /* Soma brand system (yachaq.ai / somatech.dev): #FF4D00 accent · dark-first · Inter/Geist */
+    :root {
+      --soma-primary: {{ css.primary }};
+      --soma-secondary: {{ css.secondary }};
+      --soma-accent: {{ css.accent }};
+      --soma-font: {{ css.font }};
+      --soma-font-heading: {{ css.font_heading }};
+      --soma-mono: "JetBrains Mono", monospace;
+      --radius: 16px;
+    }
+    html[data-theme="light"] {
+      --soma-bg: {{ css.background }};
+      --soma-surface: {{ css.surface }};
+      --soma-text: {{ css.text }};
+      --soma-text-soft: #666;
+      --soma-border: rgba(18,18,18,.10);
+      --soma-hero: linear-gradient(135deg, {{ css.primary }} 0%, #FF7A3D 55%, #FFB38A 100%);
+      color-scheme: light;
+    }
+    html[data-theme="dark"] {
+      --soma-bg: {{ css.dark_background }};
+      --soma-surface: {{ css.dark_surface }};
+      --soma-text: {{ css.dark_text }};
+      --soma-text-soft: #9a9a9a;
+      --soma-border: rgba(245,245,245,.12);
+      --soma-hero: linear-gradient(135deg, #1a0d06 0%, {{ css.primary }} 140%);
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--soma-bg); color: var(--soma-text);
+      font-family: var(--soma-font), system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3 { font-family: var(--soma-font-heading), var(--soma-font), sans-serif; letter-spacing: -.01em; }
+    header {
+      background: var(--soma-surface); border-bottom: 1px solid var(--soma-border);
+      padding: 14px 20px; display: flex; align-items: center; gap: 12px;
+      position: sticky; top: 0; z-index: 10; backdrop-filter: blur(8px);
+    }
+    header .app { font-family: var(--soma-font-heading), var(--soma-font); font-size: 1.15rem; font-weight: 700; }
+    header .tag { color: var(--soma-text-soft); font-size: .85rem; }
+    header .spacer { flex: 1; }
+    .brand-dot {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--soma-hero);
+      display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 900; font-family: var(--soma-font-heading);
+      box-shadow: 0 4px 14px rgba(255,77,0,.35);
+    }
+    .theme-toggle {
+      border: 1px solid var(--soma-border); background: transparent; color: var(--soma-text);
+      border-radius: 999px; padding: 7px 14px; font-size: .85rem; cursor: pointer;
+      font-family: var(--soma-font); transition: all .15s ease;
+    }
+    .theme-toggle:hover { border-color: var(--soma-primary); color: var(--soma-primary); }
+    main { max-width: 820px; margin: 0 auto; padding: 24px 20px 48px; }
+    .hero {
+      background: var(--soma-hero); border-radius: var(--radius); color: #fff;
+      padding: 30px 26px; margin-bottom: 22px; box-shadow: 0 10px 30px rgba(255,77,0,.22);
+    }
+    .hero h1 { margin: 0 0 6px; font-size: 1.7rem; }
+    .hero p { margin: 0; opacity: .92; }
+    .hero .mono { font-family: var(--soma-mono); font-size: .85rem; opacity: .9; margin-top: 10px; }
+    .card {
+      background: var(--soma-surface); border: 1px solid var(--soma-border);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 14px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 1.12rem; }
+    a { color: var(--soma-primary); text-decoration: none; font-weight: 500; }
+    a:hover { text-decoration: underline; }
+    ul.link-list { margin: 0; padding-left: 18px; line-height: 2.05; }
+    .chip {
+      display: inline-block; background: var(--soma-bg); border: 1px solid var(--soma-border);
+      border-radius: 999px; padding: 4px 12px; margin: 3px 4px 0 0; font-size: .8rem;
+    }
+    .chip b { font-family: var(--soma-mono); font-weight: 700; }
+    .timeline { position: relative; padding-left: 34px; }
+    .timeline::before {
+      content: ""; position: absolute; left: 12px; top: 8px; bottom: 8px; width: 2px;
+      background: linear-gradient(var(--soma-primary), transparent);
+    }
+    .step { position: relative; margin-bottom: 14px; }
+    .step::before {
+      content: ""; position: absolute; left: -28px; top: 22px; width: 12px; height: 12px;
+      border-radius: 50%; background: var(--soma-primary);
+      box-shadow: 0 0 0 4px rgba(255,77,0,.18);
+    }
+    .step .when { color: var(--soma-text-soft); font-size: .86rem; font-family: var(--soma-mono); }
+    footer {
+      text-align: center; padding: 22px; color: var(--soma-text-soft); font-size: .85rem;
+      border-top: 1px solid var(--soma-border);
+    }
+    footer .accent { color: var(--soma-primary); font-weight: 700; }
+  </style>
+  <script>
+    // Dark-first with persisted toggle (personalization stays data-driven).
+    (function () {
+      var saved = localStorage.getItem("soma-theme");
+      var theme = saved || (window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+    function somaToggleTheme() {
+      var el = document.documentElement;
+      var next = el.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      el.setAttribute("data-theme", next);
+      localStorage.setItem("soma-theme", next);
+    }
+  </script>
+</head>
+<body>
+<header>
+  <div class="brand-dot">S</div>
+  <div>
+    <div class="app">{{ branding.app_name }}</div>
+    {% if branding.tagline %}<div class="tag">{{ branding.tagline }}</div>{% endif %}
+  </div>
+  <div class="spacer"></div>
+  <button class="theme-toggle" onclick="somaToggleTheme()">◐ Light / Dark</button>
+</header>
+<main>
+  {% block content %}{% endblock %}
+</main>
+<footer>
+  Powered by <span class="accent">Soma</span>FoodTracking · farm to fork, verified
+</footer>
+</body>
+</html>
