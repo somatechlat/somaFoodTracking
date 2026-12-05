@@ -13,3 +13,5 @@
 - 70 tests green. Farm console /farm/ now redirects to login (was 404 for anonymous).
 - 2026-12-05 · orchestrator · commit 6cee057 — security hardening (secrets.json-only, Postgres 16 on :5433, no env credentials, headers, rate limit), ISO docs 15/16/17, arch fixes F-01..F-05,F-07 (tenant pinning, chain/idempotency constraints, honest Fabric, outbox rewrite)
 - 2026-12-05 · orchestrator · commit 15f529a — arch fixes F-06,F-08 (LotRelation genealogy writer + recall blast_radius; QR journey decoupled from inline AI, /t/<lot>/story cached endpoint)
+- 2026-12-05 · orchestrator · HISTORY REWRITE — git filter-repo purge of an exposed API key (added b8e6162, removed at 6cee057 pre-rewrite). All commit hashes BEFORE 2026-12-05 wave-1 tip changed: b8e6162→(rewritten), 0055462/f6631d7/8dd7230/4249ac0/6cee057/15f529a/b3ae757 all rewritten. Old hash references in this ledger remain valid as historical labels only. Verified remote history: 0 occurrences.
+- 2026-12-05 · orchestrator · commit a5e9f9e — wave 1: F-09..F-23 + G-SEC-01/02/03/04/06/07/09 + GS1 layer (REQ-6/7/8) + Flutter F-15/F-23; 237 tests green.
