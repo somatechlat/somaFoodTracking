@@ -7,7 +7,7 @@ read. All activity writes real CTE events (farm.services).
 """
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 
 from django.contrib.auth.hashers import check_password
 from django.http import Http404, HttpRequest, HttpResponse
@@ -15,7 +15,7 @@ from uuid import uuid4
 
 from django.shortcuts import redirect, render
 
-from apps.directory.models import Facility, Organization
+from apps.directory.models import Facility, Organization, Personnel
 from apps.farm.forms import ActivityForm, CropForm, LoginForm
 from apps.farm.models import Crop, FarmMembership
 from apps.farm.services import (
@@ -98,19 +98,117 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     user = _current_user(request)
     if user is None:
         return redirect("farm-login")
+    from apps.farm import ui
+
     memberships = _memberships(user)
     farms = []
+    crop_entries = []
+    seen_crops: set[str] = set()
     for membership in memberships:
+        org_crops = list(Crop.objects.filter(organization=membership.organization)
+                         .select_related("facility"))
         farms.append({
             "organization": membership.organization,
             "role": membership.role,
-            "crops": Crop.objects.filter(organization=membership.organization)
-                                 .select_related("facility"),
+            "crops": org_crops,
             "members": FarmMembership.objects.filter(
                 organization=membership.organization).select_related("user"),
         })
-    return _render(request, "farm/dashboard.html",
-                   {"user": user, "farms": farms, "nav": "farm"})
+        for crop in org_crops:
+            if crop.id in seen_crops:
+                continue
+            seen_crops.add(crop.id)
+            events = ui.events_for_crop(crop)
+            crop_entries.append({
+                "crop": crop,
+                "profile": ui.profile_for(crop.crop_type),
+                "events": events,
+                "stage": ui.current_stage(ui.profile_for(crop.crop_type), events),
+            })
+
+    all_events = [e for entry in crop_entries for e in entry["events"]]
+    facilities = Facility.objects.filter(
+        organization__in=[m.organization for m in memberships], is_active=True)
+
+    stats = [
+        {"ic": "🌱", "num": len(crop_entries), "lbl": "Active crops",
+         "meta": f"across {len(farms)} farm{len(farms) != 1 and 's' or ''}"},
+        {"ic": "🗺️", "num": facilities.count(), "lbl": "Parcels",
+         "meta": "fields & blocks"},
+        {"ic": "📓", "num": len(all_events), "lbl": "CTE events",
+         "meta": "all recorded activities"},
+        {"ic": "⚡", "num": sum(1 for e in all_events
+                               if e.occurred_at and (date.today() - e.occurred_at.date()).days <= 30),
+         "lbl": "Last 30 days", "meta": "recent activity"},
+    ]
+
+    hour = datetime.now().hour
+    greeting = "morning" if hour < 12 else ("afternoon" if hour < 18 else "evening")
+    return _render(request, "farm/dashboard.html", {
+        "user": user, "farms": farms, "nav": "farm", "stats": stats,
+        "greeting": greeting,
+        "distribution": ui.crop_distribution([e["crop"] for e in crop_entries]),
+        "activity": ui.activity_series(all_events),
+        "actions": ui.next_actions(crop_entries),
+        "recent": sorted(all_events, key=lambda e: e.occurred_at or e.recorded_at,
+                         reverse=True)[:8],
+    })
+
+
+def crops_index(request: HttpRequest) -> HttpResponse:
+    """Crop cards with lifecycle progress — the per-crop personalization view."""
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
+    from apps.farm import ui
+
+    entries = []
+    for membership in _memberships(user):
+        for crop in Crop.objects.filter(organization=membership.organization) \
+                                .select_related("facility", "organization"):
+            events = ui.events_for_crop(crop)
+            profile = ui.profile_for(crop.crop_type)
+            entries.append({
+                "crop": crop, "profile": profile, "events": events,
+                "stages": ui.stage_state(profile, events),
+            })
+    return _render(request, "farm/crops.html",
+                   {"user": user, "entries": entries, "nav": "crops",
+                    "farms": [{"organization": m.organization} for m in _memberships(user)]})
+
+
+def parcels(request: HttpRequest) -> HttpResponse:
+    """Parcel registry lives on the Land & Map page (real Leaflet map).
+
+    This route is kept as a compatibility redirect — the old schematic page
+    drew invented geometry, which the reality rule forbids. The map shows only
+    stored coordinates (docs/22).
+    """
+    return redirect("farm-land")
+
+
+def inputs_catalog(request: HttpRequest) -> HttpResponse:
+    """Input catalog browser (JADAM + permaculture) + real usage chart."""
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
+    from apps.catalog.models import InputMaterial
+    from apps.farm import ui
+
+    memberships = _memberships(user)
+    crops = Crop.objects.filter(organization__in=[m.organization for m in memberships])
+    events = [e for crop in crops for e in ui.events_for_crop(crop)]
+    usage = ui.input_usage(events)
+
+    systems: dict[str, list] = {}
+    for material in InputMaterial.objects.all():
+        systems.setdefault(material.get_system_display(), []).append(
+            {**{"m": material}, "logged": usage.get(material.code, 0)})
+    return _render(request, "farm/inputs.html", {
+        "user": user, "nav": "inputs", "systems": systems,
+        "usage_series": ui.input_usage_series(events),
+        "farms": [{"organization": m.organization} for m in memberships],
+    })
 
 
 def farm_detail(request: HttpRequest, org_id: str) -> HttpResponse:
@@ -139,7 +237,10 @@ def crop_create(request: HttpRequest, org_id: str) -> HttpResponse:
         raise Http404
     org = membership.organization
     form = CropForm(request.POST or None)
-    form.fields["facility"].queryset = Facility.objects.filter(organization=org)
+    form.fields["facility"].queryset = Facility.objects.filter(
+        organization=org, is_active=True, sector__isnull=False)
+    form.fields["responsible"].queryset = Personnel.objects.filter(
+        organization=org, is_active=True)
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
@@ -151,6 +252,7 @@ def crop_create(request: HttpRequest, org_id: str) -> HttpResponse:
                 quantity_planted=data["quantity_planted"] or 0,
                 unit=data["unit"] or "kg",
                 area_hectares=data["area_hectares"],
+                responsible=data["responsible"],
             )
         except FarmPermissionError as exc:
             return _render(request, "farm/crop_form.html",
@@ -201,10 +303,218 @@ def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
                                      "submission_id": uuid4().hex})
 
     # Timeline: CTE events touching this crop's lot, oldest first.
+    from apps.farm import ui
+
     event_ids = EventLot.objects.filter(lot=crop.lot).values_list("event_id", flat=True)
     events = Event.objects.filter(id__in=event_ids).order_by("occurred_at")
+
+    # Crop-profile personalization (docs/22): lifecycle stepper + fitted inputs.
+    profile = ui.profile_for(crop.crop_type)
+    crop_events = ui.events_for_crop(crop)
+    stages = ui.stage_state(profile, crop_events)
+    stage = ui.current_stage(profile, crop_events)
     return _render(request, "farm/crop_detail.html", {
         "user": user, "crop": crop, "membership": membership,
         "counts": activity_counts(crop), "events": events,
         "form": form, "error": error,
+        "profile": profile, "stages": stages, "stage": stage,
+        "stage_inputs": ui.inputs_for_stage(profile, stage["key"] if stage else None),
+        "stage_activities": (profile.stage_activities.get(stage["key"], [])
+                             if profile and stage else []),
+    })
+
+
+# --- master-data registry (docs/22: masters before processes) --------------
+
+def _scope_org(request: HttpRequest, user, require_manage: bool = False):
+    """Organization in ?org= (or the first eligible membership)."""
+    memberships = _memberships(user)
+    org_id = request.GET.get("org") or request.POST.get("org")
+    for membership in memberships:
+        if org_id and membership.organization.id != org_id:
+            continue
+        if require_manage and not membership.can_manage:
+            continue
+        return membership.organization, memberships
+    return None, memberships
+
+
+def land_registry(request: HttpRequest) -> HttpResponse:
+    """Land & map registry: sectors, parcels, real coordinates/boundaries.
+
+    Map = Leaflet (BSD-2) + OpenStreetMap tiles + Nominatim place search.
+    Parcels appear ONLY with stored coordinates; managers georeference them
+    by searching a place and digitizing the boundary — real data in, real
+    data out, nothing simulated.
+    """
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
+    from apps.directory.models import Sector
+    from apps.farm.forms import ParcelForm, SectorForm
+
+    org, memberships = _scope_org(request, user)
+    if org is None:
+        raise Http404
+
+    error = ""
+    if request.method == "POST":
+        if not membership_for(user, org).can_manage:
+            raise Http404
+        if request.content_type == "application/json":
+            return _geo_save(request, org, user)
+        action = request.POST.get("action", "")
+        if action == "sector_create":
+            form = SectorForm(request.POST)
+            if form.is_valid():
+                Sector.objects.create(
+                    tenant=org.tenant, organization=org,
+                    name=form.cleaned_data["name"],
+                    code=form.cleaned_data["code"],
+                    description=form.cleaned_data["description"])
+                return redirect(f"{request.path}?org={org.id}")
+            error = "Please fix the sector form."
+        elif action == "parcel_create":
+            form = ParcelForm(request.POST, organization=org)
+            if form.is_valid():
+                Facility.objects.create(
+                    tenant=org.tenant, organization=org,
+                    name=form.cleaned_data["name"],
+                    code=form.cleaned_data["code"],
+                    sector=form.cleaned_data["sector"],
+                    area_hectares=form.cleaned_data["area_hectares"],
+                    soil_type=form.cleaned_data["soil_type"],
+                    water_source=form.cleaned_data["water_source"])
+                return redirect(f"{request.path}?org={org.id}")
+            error = "Please fix the parcel form."
+        elif action == "geo_save":
+            return _geo_save(request, org)
+
+    parcels = Facility.objects.filter(organization=org, is_active=True) \
+                              .select_related("sector").order_by("name")
+    geo = [{
+        "id": p.id,
+        "name": p.name,
+        "code": p.code,
+        "sector": p.sector.name if p.sector else "",
+        "lat": float(p.latitude) if p.latitude is not None else None,
+        "lng": float(p.longitude) if p.longitude is not None else None,
+        "area": str(p.area_hectares) if p.area_hectares is not None else "",
+        "soil": p.soil_type,
+        "water": p.water_source,
+        "boundary": p.boundary or None,
+    } for p in parcels]
+    return _render(request, "farm/land.html", {
+        "user": user, "nav": "land", "org": org,
+        "farms": [{"organization": m.organization} for m in memberships],
+        "parcels": parcels,
+        "geo": geo,
+        "sectors": Sector.objects.filter(organization=org),
+        "sector_form": SectorForm(),
+        "parcel_form": ParcelForm(organization=org),
+        "error": error,
+    })
+
+
+def _geo_save(request: HttpRequest, org, user) -> HttpResponse:
+    """Store a parcel's real map position/boundary (manager only, JSON in)."""
+    import json
+
+    from django.http import JsonResponse
+
+    if membership_for(user, org) is None or not membership_for(user, org).can_manage:
+        return JsonResponse({"detail": "manager role required"}, status=403)
+    try:
+        body = json.loads(request.body or "{}")
+    except ValueError:
+        return JsonResponse({"detail": "invalid JSON"}, status=400)
+    facility = Facility.objects.filter(id=body.get("facility_id"), organization=org).first()
+    if facility is None:
+        return JsonResponse({"detail": "parcel not found"}, status=404)
+    lat, lng = body.get("lat"), body.get("lng")
+    boundary = body.get("boundary") or {}
+    if lat is not None:
+        facility.latitude = round(float(lat), 6)
+    if lng is not None:
+        facility.longitude = round(float(lng), 6)
+    if boundary:
+        if not isinstance(boundary, dict) or boundary.get("type") not in ("Polygon", "MultiPolygon"):
+            return JsonResponse({"detail": "boundary must be GeoJSON Polygon/MultiPolygon"},
+                                status=400)
+        facility.boundary = boundary
+    facility.save()
+    return JsonResponse({"ok": True, "lat": facility.latitude, "lng": facility.longitude})
+
+
+def people_registry(request: HttpRequest) -> HttpResponse:
+    """People registry (persona master) + role catalog."""
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
+    from apps.directory.models import Personnel, PersonRole
+    from apps.farm.forms import PersonnelForm
+
+    org, memberships = _scope_org(request, user)
+    if org is None:
+        raise Http404
+
+    error = ""
+    if request.method == "POST":
+        if not membership_for(user, org).can_manage:
+            raise Http404
+        form = PersonnelForm(request.POST)
+        if form.is_valid():
+            Personnel.objects.create(
+                tenant=org.tenant, organization=org,
+                full_name=form.cleaned_data["full_name"],
+                employee_code=form.cleaned_data["employee_code"],
+                role=form.cleaned_data["role"],
+                phone=form.cleaned_data["phone"],
+                email=form.cleaned_data["email"])
+            return redirect(f"{request.path}?org={org.id}")
+        error = "Please fix the person form."
+
+    return _render(request, "farm/people.html", {
+        "user": user, "nav": "people", "org": org,
+        "farms": [{"organization": m.organization} for m in memberships],
+        "people": Personnel.objects.filter(organization=org).select_related("role", "user"),
+        "roles": PersonRole.objects.all(),
+        "form": PersonnelForm(), "error": error,
+    })
+
+
+def resources_registry(request: HttpRequest) -> HttpResponse:
+    """Resource registry: machinery, irrigation, vehicles, storage, sensors."""
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
+    from apps.directory.models import Resource
+    from apps.farm.forms import ResourceForm
+
+    org, memberships = _scope_org(request, user)
+    if org is None:
+        raise Http404
+
+    error = ""
+    if request.method == "POST":
+        if not membership_for(user, org).can_manage:
+            raise Http404
+        form = ResourceForm(request.POST, organization=org)
+        if form.is_valid():
+            Resource.objects.create(
+                tenant=org.tenant, organization=org,
+                name=form.cleaned_data["name"],
+                code=form.cleaned_data["code"],
+                category=form.cleaned_data["category"] or "other",
+                status=form.cleaned_data["status"] or "available",
+                facility=form.cleaned_data["facility"],
+                notes=form.cleaned_data["notes"])
+            return redirect(f"{request.path}?org={org.id}")
+        error = "Please fix the resource form."
+
+    return _render(request, "farm/resources.html", {
+        "user": user, "nav": "resources", "org": org,
+        "farms": [{"organization": m.organization} for m in memberships],
+        "resources": Resource.objects.filter(organization=org).select_related("facility"),
+        "form": ResourceForm(organization=org), "error": error,
     })

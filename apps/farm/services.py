@@ -43,11 +43,33 @@ def membership_for(user, organization: Organization) -> FarmMembership | None:
 def create_crop(*, tenant: Tenant, user, organization: Organization, facility,
                 crop_type: str, variety: str, lot_ref: str, planting_date: date,
                 quantity_planted: float = 0, unit: str = "kg",
-                area_hectares: float | None = None) -> Crop:
-    """Register a new crop season and its planting CTE + traceability lot."""
+                area_hectares: float | None = None, responsible=None) -> Crop:
+    """Register a new crop season and its planting CTE + traceability lot.
+
+    MASTER-DATA-FIRST GATE (docs/22): a crop can only exist on top of the
+    registries — the parcel must sit in a sector, the farm must have people,
+    and a responsible person must be named. No process without masters.
+    """
     membership = membership_for(user, organization)
     if membership is None or not membership.can_manage:
         raise FarmPermissionError("Only managers/owners can create crops")
+
+    from apps.directory.models import Personnel, Sector
+
+    if not Sector.objects.filter(organization=organization, is_active=True).exists():
+        raise FarmPermissionError(
+            "Master data missing: define at least one SECTOR for this farm first")
+    if facility.sector_id is None:
+        raise FarmPermissionError(
+            "Master data missing: assign this parcel to a SECTOR first")
+    if not Personnel.objects.filter(organization=organization, is_active=True).exists():
+        raise FarmPermissionError(
+            "Master data missing: register the farm PEOPLE (personnel) first")
+    if responsible is None:
+        raise FarmPermissionError(
+            "Master data missing: name the responsible person for this crop")
+    if responsible.organization_id != organization.id or not responsible.is_active:
+        raise FarmPermissionError("Responsible person must be active on this farm")
 
     lot, _ = Lot.objects.get_or_create(
         tenant=tenant, lot_ref=lot_ref,
@@ -58,6 +80,7 @@ def create_crop(*, tenant: Tenant, user, organization: Organization, facility,
         crop_type=crop_type, variety=variety, lot=lot, lot_ref=lot_ref,
         planting_date=planting_date, quantity_planted=quantity_planted,
         unit=unit, area_hectares=area_hectares, created_by=user,
+        responsible=responsible,
     )
     record_event(EventEnvelope(
         tenant_slug=tenant.slug,

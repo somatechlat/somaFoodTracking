@@ -1,28 +1,135 @@
-{% extends "portal/base.html" %}
-{% block title %}My farms · {{ branding.app_name }}{% endblock %}
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "farm/base_app.html" %}
+{% block title %}Overview{% endblock %}
 {% block content %}
+
+{% if not farms %}
+<div class="honest" style="margin-bottom:14px;">You are not a member of any farm yet.</div>
+{% endif %}
+
 <div class="hero">
-  <h1>My farms</h1>
-  <p>Logged in as {{ user.display_name|default:user.username }} — multi-farm, multi-user crop management.</p>
-  <div class="mono"><a href="/farm/logout" style="color:#fff;">Sign out</a></div>
+  <div class="eyebrow">Farm overview</div>
+  <h1>Good {{ greeting }}, {{ user.display_name|default:user.username }}</h1>
+  <div class="sub">{{ stats.3.num }} activit{{ stats.3.num|pluralize:"y,ies" }} in the last 30 days ·
+    {{ stats.0.num }} active crop{{ stats.0.num|pluralize }} across {{ farms|length }} farm{{ farms|length|pluralize }}</div>
 </div>
 
-{% for farm in farms %}
-<div class="card">
-  <h2><a href="/farm/farm/{{ farm.organization.id }}">{{ farm.organization.name }}</a>
-    <span class="chip">{{ farm.get_role_display|default:farm.role }}</span></h2>
-  <p style="margin:0 0 8px;color:var(--soma-text-soft);">{{ farm.members.count }} member{{ farm.members.count|pluralize }} · {{ farm.crops|length }} active crop{{ farm.crops|pluralize }}</p>
-  <ul class="link-list">
-    {% for crop in farm.crops %}
-    <li><a href="/farm/crop/{{ crop.id }}">{{ crop.crop_type }} · {{ crop.variety }}</a>
-      <span class="chip">Lot <b>{{ crop.lot_ref }}</b></span>
-      <span class="chip">{{ crop.facility.name }}</span></li>
-    {% empty %}
-    <li>No crops yet — managers can add one.</li>
-    {% endfor %}
-  </ul>
+<div class="grid cols-4">
+  {% for s in stats %}
+  <div class="stat">
+    <div class="ic">{{ s.ic }}</div>
+    <div>
+      <div class="num">{{ s.num }}</div>
+      <div class="lbl">{{ s.lbl }}</div>
+      <div class="meta">{{ s.meta }}</div>
+    </div>
+  </div>
+  {% endfor %}
 </div>
-{% empty %}
-<div class="card">You are not a member of any farm yet.</div>
-{% endfor %}
+
+<div class="grid split-3-2">
+  <div class="card">
+    <h2>Next actions <span class="right soft">from your crop profiles</span></h2>
+    <div class="grid cols-2" style="margin:12px 0 0;">
+      {% for a in actions %}
+      <div class="action-card">
+        <div class="ac-head">
+          <span class="chip accent"><span class="cdot" style="background:var(--accent)"></span>{{ a.stage.label }}</span>
+          <span class="soft" style="font-size:12px;">{{ a.crop.crop_type }} · {{ a.crop.facility.code|default:a.crop.facility.name }}</span>
+        </div>
+        <div class="ac-title">{{ a.action }}</div>
+        <div class="ac-body">Lot <b class="mono">{{ a.crop.lot_ref }}</b>
+          {% if a.inputs %}· suggested input: {% for code in a.inputs %}<span class="mono">{{ code }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+        </div>
+        <div class="ac-ctas">
+          <a class="btn sm" href="/farm/crop/{{ a.crop.id }}">Open crop</a>
+        </div>
+      </div>
+      {% empty %}
+      <div class="honest">No suggestions right now — create a crop and the crop profile
+        (tomato, lettuce, blueberry, cannabis…) will drive stage-by-stage guidance here.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Crop distribution</h2>
+    <div class="seg-bar">
+      {% for d in distribution %}<div class="seg" style="width:{{ d.share }}%;background:{{ d.color }}"></div>{% endfor %}
+    </div>
+    <div class="seg-list">
+      {% for d in distribution %}
+      <div class="seg-row">
+        <span class="name">{{ d.name }}</span>
+        <span class="track"><i style="width:{{ d.share }}%;background:{{ d.color }}"></i></span>
+        <span class="val">{{ d.count }} · {{ d.share }}%</span>
+      </div>
+      {% empty %}
+      <div class="honest">No crops yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="grid split-2-1">
+  <div class="card">
+    <h2>Activity rhythm <span class="right soft">CTE events per week · last 8 weeks</span></h2>
+    <div class="chart-box"><canvas id="activity-chart"></canvas></div>
+  </div>
+
+  <div class="card">
+    <h2>Recent activity</h2>
+    <div class="timeline">
+      {% for e in recent %}
+      <div class="t-row" style="grid-template-columns:34px 1fr 84px;">
+        <div class="t-ic">{% if e.cte_type == "harvest" %}🧺{% elif e.cte_type == "irrigation" %}💧{% elif e.cte_type == "input_application" %}🧪{% elif e.cte_type == "planting" %}🌱{% else %}📓{% endif %}</div>
+        <div>
+          <div class="t-op">{{ e.cte_type|cut:"_"|title }}</div>
+          <div class="t-meta">Lot <span class="mono">{{ e.kdes.batch_id|default:"—" }}</span></div>
+        </div>
+        <div class="t-date">{{ e.occurred_at|date:"d M" }}</div>
+      </div>
+      {% empty %}
+      <div class="honest">Nothing recorded yet — log an activity on a crop card.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{{ activity|json_script:"activity-data" }}
+<script>
+  (function () {
+    var data = JSON.parse(document.getElementById("activity-data").textContent);
+    window.somaMakeChart("activity-chart", function () {
+      var text = window.somaCssVar("--text-soft") || "#9DAA9C";
+      var grid = window.somaCssVar("--border") || "rgba(255,255,255,.1)";
+      return {
+        type: "bar",
+        data: {
+          labels: data.labels,
+          datasets: data.series.map(function (s) {
+            return { label: s.name, data: s.data, backgroundColor: s.color,
+                     borderRadius: 6, borderSkipped: false };
+          })
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true, grid: { display: false },
+                 ticks: { color: text, font: { family: "JetBrains Mono", size: 11 } } },
+            y: { stacked: true, beginAtZero: true, grid: { color: grid },
+                 ticks: { color: text, precision: 0 } }
+          },
+          plugins: {
+            legend: { labels: { color: text, boxWidth: 12, usePointStyle: true } },
+            tooltip: { backgroundColor: "rgba(0,0,0,.8)" }
+          }
+        }
+      };
+    });
+  })();
+</script>
 {% endblock %}

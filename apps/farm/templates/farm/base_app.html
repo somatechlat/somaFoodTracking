@@ -1,0 +1,84 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Farm console{% endblock %} · SomaFoodTracking</title>
+  <script>
+    // Theme pre-paint (DARK/LIGHT toggle, SFT-03) — never flash.
+    try {
+      var t = localStorage.getItem("soma-theme");
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="{% static 'farm/soma-ui.css' %}">
+</head>
+<body>
+<div class="shell">
+  <nav class="side">
+    <div class="brand"><span class="dot"></span> Soma<span style="color:var(--accent)">Farm</span></div>
+    <a class="nav {% if nav == 'farm' %}active{% endif %}" href="{% url 'farm-dashboard' %}">📊 Overview</a>
+    <a class="nav {% if nav == 'land' %}active{% endif %}" href="{% url 'farm-land' %}">🗺️ Land &amp; Map</a>
+
+    <a class="nav {% if nav == 'people' %}active{% endif %}" href="{% url 'farm-people' %}">👥 People</a>
+    <a class="nav {% if nav == 'resources' %}active{% endif %}" href="{% url 'farm-resources' %}">🚜 Resources</a>
+    <a class="nav {% if nav == 'crops' %}active{% endif %}" href="{% url 'farm-crops' %}">🌱 Crops</a>
+    <a class="nav {% if nav == 'inputs' %}active{% endif %}" href="{% url 'farm-inputs' %}">🧪 Inputs</a>
+    <div class="spacer"></div>
+    <button class="theme-toggle" id="theme-btn" type="button">☀️ LIGHT</button>
+    <div class="who">
+      <div class="av">{{ user.display_name|default:user.username|slice:":2"|upper }}</div>
+      <div>
+        <div style="font-weight:650;font-size:13px;">{{ user.display_name|default:user.username }}</div>
+        <div class="soft" style="font-size:11.5px;">{{ farms.0.organization.name|default:"farm member" }}</div>
+      </div>
+    </div>
+    <a class="nav" href="{% url 'farm-logout' %}">← Sign out</a>
+  </nav>
+
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script>
+  (function () {
+    var btn = document.getElementById("theme-btn");
+    function label() {
+      var dark = document.documentElement.dataset.theme !== "light";
+      btn.textContent = dark ? "☀️ LIGHT" : "🌙 DARK";
+    }
+    btn.addEventListener("click", function () {
+      var next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem("soma-theme", next); } catch (e) {}
+      label();
+      window.dispatchEvent(new Event("soma-theme-change"));
+    });
+    label();
+  })();
+</script>
+<script src="{% static 'farm/vendor/chart.umd.min.js' %}"></script>
+<script>
+  // Theme-aware Chart.js helper: charts rebuild when DARK/LIGHT toggles.
+  window.somaCssVar = function (name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  };
+  window.somaMakeChart = function (canvasId, configFactory) {
+    var chart = null;
+    function build() {
+      var el = document.getElementById(canvasId);
+      if (!el || typeof Chart === "undefined") return;
+      if (chart) chart.destroy();
+      chart = new Chart(el, configFactory());
+    }
+    build();
+    window.addEventListener("soma-theme-change", build);
+    return chart;
+  };
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

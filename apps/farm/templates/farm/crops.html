@@ -1,0 +1,60 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "farm/base_app.html" %}
+{% block title %}Crops{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">Crop portfolio</div>
+    <h1>My crops</h1>
+    <p class="soft">Each crop card is personalized by its crop profile — lifecycle,
+      fitted inputs and activities come from the built-in agronomy catalogs.</p>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  {% for e in entries %}
+  <div class="card" style="border-left:4px solid {% if e.profile %}{{ e.profile.ui_color }}{% else %}var(--border){% endif %};">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+      <div>
+        <h2 style="margin-bottom:2px;">
+          {% if e.profile %}{{ e.profile.display_name }}{% else %}{{ e.crop.crop_type|title }}{% endif %}
+          <span class="soft" style="font-weight:500;">· {{ e.crop.variety|default:"—" }}</span>
+        </h2>
+        <div class="soft" style="font-size:13px;">
+          {{ e.crop.facility.code|default:e.crop.facility.name }} ·
+          <span class="mono">lot {{ e.crop.lot_ref }}</span> ·
+          {{ e.crop.get_status_display|default:e.crop.status }}
+        </div>
+      </div>
+      {% if e.profile %}
+      <span class="chip"><span class="cdot" style="background:{{ e.profile.ui_color }}"></span>{{ e.profile.botanical_family }}</span>
+      {% endif %}
+    </div>
+
+    {% if e.stages %}
+    <div class="stepper" style="margin-top:14px;">
+      {% for st in e.stages %}
+      <div class="step {{ st.state }}" style="flex:1 1 90px;min-width:88px;padding:9px 10px;">
+        <div class="s-idx" style="width:18px;height:18px;font-size:10px;">{% if st.state == "done" %}✓{% else %}{{ st.order|add:1 }}{% endif %}</div>
+        <div class="s-name" style="font-size:12px;">{{ st.label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="honest" style="margin-top:12px;">No lifecycle profile for
+      <span class="mono">{{ e.crop.crop_type }}</span> — pick a catalog crop type to
+      unlock stage guidance.</div>
+    {% endif %}
+
+    <div style="margin-top:14px;display:flex;gap:8px;align-items:center;">
+      <a class="btn sm" href="/farm/crop/{{ e.crop.id }}">Open crop</a>
+      <span class="soft" style="font-size:12.5px;">{{ e.events|length }} CTE event{{ e.events|length|pluralize }}</span>
+    </div>
+  </div>
+  {% empty %}
+  <div class="honest">No crops yet — managers can create one from a farm page.</div>
+  {% endfor %}
+</div>
+
+{% endblock %}

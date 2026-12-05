@@ -151,6 +151,10 @@ class Event(models.Model):
         indexes = [
             models.Index(fields=["tenant", "cte_type", "-occurred_at"]),
             models.Index(fields=["tenant", "idempotency_key"]),
+            # REQ-26 query paths (architect F-18): chain-head lookup orders by
+            # chain_index; journeys order by occurred_at across CTE types.
+            models.Index(fields=["tenant", "chain_index"]),
+            models.Index(fields=["tenant", "occurred_at"]),
         ]
         constraints = [
             # Chain integrity (architect F-02): one event per (tenant, chain_index);

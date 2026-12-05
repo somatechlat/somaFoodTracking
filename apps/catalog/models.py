@@ -62,3 +62,94 @@ class ProductProfile(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class CropProfile(models.Model):
+    """Built-in crop profile — the personalization backbone of the UI.
+
+    Global reference data (not tenant-scoped): the agronomy of a tomato does not
+    change per tenant. Each profile drives lifecycle stages, suggested inputs per
+    stage, dashboard KPIs and the crop's UI color across the whole app.
+    Cannabis profiles additionally carry the seed-to-sale overlay fields
+    (plant tags, chemotype, dry/cure) used only by cannabis tenants (SFT-06).
+    """
+
+    CATEGORY_FOOD = "food"
+    CATEGORY_CANNABIS = "cannabis"
+    CATEGORY_CHOICES = [(CATEGORY_FOOD, "Food crop"), (CATEGORY_CANNABIS, "Cannabis")]
+
+    crop_type = models.SlugField(unique=True,
+                                 help_text="Machine key, e.g. 'tomato', 'cannabis'")
+    display_name = models.CharField(max_length=100)
+    botanical_family = models.CharField(max_length=100)
+    rotation_group = models.CharField(
+        max_length=32,
+        help_text="Rotation class: leaf / fruit / root / legume / perennial")
+    category = models.CharField(max_length=16, choices=CATEGORY_CHOICES,
+                                default=CATEGORY_FOOD)
+    ui_color = models.CharField(max_length=7, default="#FF4D00",
+                                help_text="Crop identity color used across the UI")
+    lifecycle = models.JSONField(
+        default=list,
+        help_text="Ordered stages: [{key,label,cta}] — drives the lifecycle stepper")
+    stage_inputs = models.JSONField(
+        default=dict,
+        help_text="{stage_key: [InputMaterial.code]} — catalog inputs fitted per stage")
+    stage_activities = models.JSONField(
+        default=dict,
+        help_text="{stage_key: [activity labels]} — what to do at each stage")
+    dashboard_kpis = models.JSONField(
+        default=list,
+        help_text="KPI keys surfaced on this crop's dashboard")
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["display_name"]
+
+    def __str__(self) -> str:
+        return self.display_name
+
+
+class InputMaterial(models.Model):
+    """Agronomy input catalog — JADAM, permaculture and standard organic inputs.
+
+    Real materials only (JADAM Organic Farming, Y.-H. Kim; established
+    permaculture practice). Application RATES are never prescribed here — they
+    follow label/local agronomic guidance (honest-data rule).
+    """
+
+    SYSTEM_JADAM = "jadam"
+    SYSTEM_PERMACULTURE = "permaculture"
+    SYSTEM_ORGANIC = "organic"
+    SYSTEM_MINERAL = "mineral"
+    SYSTEM_CHOICES = [
+        (SYSTEM_JADAM, "JADAM"), (SYSTEM_PERMACULTURE, "Permaculture"),
+        (SYSTEM_ORGANIC, "Organic"), (SYSTEM_MINERAL, "Mineral"),
+    ]
+
+    code = models.CharField(max_length=16, unique=True,
+                            help_text="Short code, e.g. JMS, JLF, FPJ, compost")
+    name = models.CharField(max_length=200)
+    system = models.CharField(max_length=16, choices=SYSTEM_CHOICES)
+    role = models.CharField(
+        max_length=32,
+        help_text="microbial / nutrient / wetting / pest / soil / mulch / disease")
+    materials = models.TextField(
+        help_text="Real ingredients/materials used to make or source it")
+    application = models.TextField(
+        help_text="How and when it is applied — method, not invented rates")
+    uom = models.CharField(max_length=32, blank=True, help_text="Typical unit, e.g. L/ha")
+    suitable_stages = models.JSONField(
+        default=list, blank=True,
+        help_text="Crop lifecycle stage keys where this input fits")
+    source = models.CharField(
+        max_length=200, blank=True,
+        help_text="Where this practice comes from (book/tradition), never invented")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["system", "code"]
+
+    def __str__(self) -> str:
+        return f"{self.code} — {self.name}"

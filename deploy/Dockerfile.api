@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# sft-api — SomaFoodTracking application image (ASGI: API + console + portal).
+# Naming convention (docs/23): images are sft/<role>, containers sft-<role>.
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim AS deps
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+FROM python:3.12-slim-bookworm
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 10001 sft
+WORKDIR /app
+COPY --from=deps /app/.venv /app/.venv
+COPY . /app
+RUN chmod +x /app/deploy/entrypoint-api.sh \
+    && mkdir -p /app/staticfiles \
+    && chown -R sft:sft /app/staticfiles
+USER sft
+ENV PATH="/app/.venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1
+# secrets.json is mounted read-only at runtime (never baked into the image).
+ENTRYPOINT ["/app/deploy/entrypoint-api.sh"]

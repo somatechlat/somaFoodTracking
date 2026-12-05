@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# Never bake secrets or junk into images (SEC-SFT-06).
+.git
+.gitignore
+.venv
+__pycache__
+*.pyc
+node_modules
+somafoodtracking/secrets.json
+deploy/postgres-init.sql
+backups/
+docs/
+tests/
+*.md

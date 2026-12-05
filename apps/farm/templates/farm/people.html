@@ -1,0 +1,74 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "farm/base_app.html" %}
+{% block title %}People{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">Master data · Persona</div>
+    <h1>People</h1>
+    <p class="soft">Personnel of <b>{{ org.name }}</b> — every worker, agronomist and
+      inspector on record. Crops name their responsible person from this registry.</p>
+  </div>
+  <div>
+    {% for f in farms %}
+    <a class="chip {% if f.organization.id == org.id %}accent{% endif %}" href="?org={{ f.organization.id }}">{{ f.organization.name }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="grid split-2-1">
+  <div class="card">
+    <h2>Personnel registry <span class="right soft">{{ people|length }} on record</span></h2>
+    <table class="data">
+      <thead><tr><th>Code</th><th>Name</th><th>Role</th><th>Phone</th><th>Email</th><th>Login</th></tr></thead>
+      <tbody>
+        {% for p in people %}
+        <tr>
+          <td class="mono">{{ p.employee_code|default:"—" }}</td>
+          <td><b>{{ p.full_name }}</b></td>
+          <td>{% if p.role %}<span class="chip accent">{{ p.role.name }}</span>{% else %}—{% endif %}</td>
+          <td class="mono">{{ p.phone|default:"—" }}</td>
+          <td>{{ p.email|default:"—" }}</td>
+          <td>{% if p.user %}<span class="chip ok">{{ p.user.username }}</span>{% else %}<span class="chip">field crew</span>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="soft">Nobody on record yet — add the farm team.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Add person</h2>
+      {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <div style="margin-bottom:8px;">{{ form.full_name }}</div>
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ form.employee_code }}</div>
+          <div>{{ form.role }}</div>
+        </div>
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ form.phone }}</div>
+          <div>{{ form.email }}</div>
+        </div>
+        <button class="btn sm" type="submit">Register person</button>
+      </form>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>Role catalog</h2>
+      <div class="seg-list">
+        {% for r in roles %}
+        <div class="seg-row"><span class="name mono" style="min-width:130px;">{{ r.code }}</span>
+          <span style="flex:1;">{{ r.name }} <span class="soft" style="font-size:11.5px;">— {{ r.description }}</span></span></div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

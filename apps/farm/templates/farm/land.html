@@ -1,0 +1,276 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "farm/base_app.html" %}
+{% block title %}Land & Map{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">Master data · Land registry</div>
+    <h1>Land &amp; Map</h1>
+    <p class="soft">Sectors and parcels of <b>{{ org.name }}</b>. The map is Leaflet with
+      OpenStreetMap data — search a place, drop the parcel on its real position,
+      digitize its boundary. Everything shown is stored registry data.</p>
+  </div>
+  <div>
+    {% for f in farms %}
+    <a class="chip {% if f.organization.id == org.id %}accent{% endif %}" href="?org={{ f.organization.id }}">{{ f.organization.name }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if error %}<div class="note" style="border-color:var(--alert);color:var(--alert);">{{ error }}</div>{% endif %}
+
+<div class="card" style="padding:0;overflow:hidden;">
+  <div style="display:flex;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;align-items:center;">
+    <input id="place-search" placeholder="Search a place (OpenStreetMap)…"
+           style="max-width:320px;" autocomplete="off">
+    <button class="btn sm ghost" type="button" id="search-btn">🔍 Search</button>
+    <div id="search-results" style="display:none;position:relative;"></div>
+    <div class="spacer" style="flex:1;"></div>
+    <span class="soft" id="mode-hint" style="font-size:12.5px;">Click a parcel row → “Set position” or “Draw boundary”, then edit on the map.</span>
+  </div>
+  <div id="map" style="height:520px;width:100%;background:var(--bg-2);"></div>
+  <div style="padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    <button class="btn sm" id="save-geo" type="button" disabled>💾 Save parcel position / boundary</button>
+    <button class="btn sm ghost" id="cancel-geo" type="button" disabled>Cancel</button>
+    <span class="soft" style="font-size:11.5px;">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ·
+      place search by Nominatim · tiles by the OSM tile service</span>
+  </div>
+</div>
+
+<div class="grid split-2-1">
+  <div class="card">
+    <h2>Parcel registry <span class="right soft">{{ parcels|length }} parcel{{ parcels|length|pluralize }}</span></h2>
+    <table class="data">
+      <thead><tr><th>Code</th><th>Parcel</th><th>Sector</th><th>Area ha</th><th>Soil</th><th>Water</th><th>Coordinates</th><th></th></tr></thead>
+      <tbody>
+        {% for p in geo %}
+        <tr>
+          <td class="mono">{{ p.code|default:"—" }}</td>
+          <td><b>{{ p.name }}</b></td>
+          <td>{{ p.sector|default:"—" }}</td>
+          <td class="mono">{{ p.area|default:"—" }}</td>
+          <td>{{ p.soil|default:"—" }}</td>
+          <td>{{ p.water|default:"—" }}</td>
+          <td>
+            {% if p.lat != None %}
+            <span class="chip ok mono" style="font-size:10.5px;">{{ p.lat }}, {{ p.lng }}{% if p.boundary %} · ⬡{% endif %}</span>
+            {% else %}
+            <span class="chip warn" style="font-size:10.5px;">not georeferenced</span>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap;">
+            <button class="btn sm ghost set-pos" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">Set position</button>
+            <button class="btn sm ghost draw-bnd" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">Draw boundary</button>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="soft">No parcels yet — create one below.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Sectors</h2>
+      <div class="seg-list">
+        {% for s in sectors %}
+        <div class="seg-row"><span class="name mono">{{ s.code|default:"—" }}</span>
+          <span style="flex:1;">{{ s.name }}</span>
+          <span class="val">{{ s.facilities.count }} p</span></div>
+        {% empty %}
+        <div class="honest">No sectors yet — a parcel must sit in a sector before crops can use it.</div>
+        {% endfor %}
+      </div>
+      <form method="post" style="margin-top:12px;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sector_create">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ sector_form.name }}</div>
+          <div>{{ sector_form.code }}</div>
+        </div>
+        {{ sector_form.description }}
+        <button class="btn sm" type="submit" style="margin-top:8px;">Add sector</button>
+      </form>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>New parcel</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="parcel_create">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ parcel_form.name }}</div>
+          <div>{{ parcel_form.code }}</div>
+        </div>
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ parcel_form.sector }}</div>
+          <div>{{ parcel_form.area_hectares }}</div>
+        </div>
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ parcel_form.soil_type }}</div>
+          <div>{{ parcel_form.water_source }}</div>
+        </div>
+        <button class="btn sm" type="submit">Add parcel</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<link rel="stylesheet" href="/static/farm/vendor/leaflet/leaflet.css">
+<script src="/static/farm/vendor/leaflet/leaflet.js"></script>
+{{ geo|json_script:"geo-data" }}
+<script>
+(function () {
+  var parcels = JSON.parse(document.getElementById("geo-data").textContent);
+  var map = L.map("map", { zoomControl: true });
+  var hasCoords = parcels.filter(function (p) { return p.lat !== null; });
+
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+
+  if (hasCoords.length) {
+    var group = [];
+    hasCoords.forEach(function (p) {
+      var marker = L.marker([p.lat, p.lng]).addTo(map)
+        .bindPopup("<b>" + p.name + "</b><br>" + p.code + " · " + p.sector +
+                   "<br>" + p.lat + ", " + p.lng);
+      group.push(marker);
+      if (p.boundary && p.boundary.type) {
+        var layer = L.geoJSON({ type: "Feature", properties: {}, geometry: p.boundary },
+          { color: "#FF4D00", weight: 2, fillOpacity: 0.12 }).addTo(map);
+        group.push(layer);
+      }
+    });
+    map.fitBounds(L.featureGroup(group).getBounds().pad(0.25));
+  } else {
+    map.setView([0.0407, -78.1449], 14); // demo region until parcels are georeferenced
+  }
+
+  // --- Nominatim place search -------------------------------------------
+  function search() {
+    var q = document.getElementById("place-search").value.trim();
+    if (!q) return;
+    fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&q=" + encodeURIComponent(q), {
+      headers: { "Accept": "application/json" }
+    }).then(function (r) { return r.json(); }).then(function (results) {
+      var box = document.getElementById("search-results");
+      box.style.display = "block";
+      box.innerHTML = "";
+      var list = document.createElement("div");
+      list.className = "card tight";
+      list.style.cssText = "position:absolute;z-index:1200;margin-top:6px;min-width:300px;";
+      results.forEach(function (res) {
+        var btn = document.createElement("button");
+        btn.className = "btn sm ghost";
+        btn.style.cssText = "display:block;width:100%;text-align:left;margin:3px 0;";
+        btn.textContent = res.display_name;
+        btn.onclick = function () {
+          map.flyTo([parseFloat(res.lat), parseFloat(res.lon)], 16);
+          box.style.display = "none";
+        };
+        list.appendChild(btn);
+      });
+      if (!results.length) list.textContent = "No results.";
+      box.appendChild(list);
+    }).catch(function () { alert("Place search failed (network). The map itself keeps working."); });
+  }
+  document.getElementById("search-btn").onclick = search;
+  document.getElementById("place-search").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); search(); }
+  });
+
+  // --- position / boundary editing ---------------------------------------
+  var mode = null;           // { id, name, type: 'point'|'polygon' }
+  var editLayers = [];
+  var pending = { lat: null, lng: null, boundary: null };
+  var hint = document.getElementById("mode-hint");
+  var saveBtn = document.getElementById("save-geo");
+  var cancelBtn = document.getElementById("cancel-geo");
+
+  function clearEdit() {
+    editLayers.forEach(function (l) { map.removeLayer(l); });
+    editLayers = [];
+    mode = null;
+    pending = { lat: null, lng: null, boundary: null };
+    saveBtn.disabled = true; cancelBtn.disabled = true;
+    hint.textContent = "Click a parcel row → “Set position” or “Draw boundary”, then edit on the map.";
+    map.off("click"); map.off("dblclick");
+  }
+  cancelBtn.onclick = clearEdit;
+
+  function csrftoken() {
+    var m = document.cookie.match(/csrftoken=([^;]+)/);
+    return m ? m[1] : "";
+  }
+
+  document.querySelectorAll(".set-pos").forEach(function (btn) {
+    btn.onclick = function () {
+      clearEdit();
+      mode = { id: btn.dataset.id, name: btn.dataset.name, type: "point" };
+      hint.textContent = "POINT MODE — " + mode.name + ": click the map at its real position.";
+      cancelBtn.disabled = false;
+      map.on("click", function (e) {
+        editLayers.forEach(function (l) { map.removeLayer(l); });
+        editLayers = [L.marker(e.latlng).addTo(map)];
+        pending.lat = e.latlng.lat; pending.lng = e.latlng.lng; pending.boundary = null;
+        saveBtn.disabled = false;
+      });
+    };
+  });
+
+  document.querySelectorAll(".draw-bnd").forEach(function (btn) {
+    btn.onclick = function () {
+      clearEdit();
+      mode = { id: btn.dataset.id, name: btn.dataset.name, type: "polygon" };
+      hint.textContent = "BOUNDARY MODE — " + mode.name + ": click to add vertices, double-click to close.";
+      cancelBtn.disabled = false;
+      var pts = [];
+      var line = L.polyline([], { color: "#FF4D00", weight: 2, dashArray: "6 6" }).addTo(map);
+      editLayers.push(line);
+      map.on("click", function (e) {
+        pts.push([e.latlng.lat, e.latlng.lng]);
+        line.setLatLngs(pts);
+      });
+      map.on("dblclick", function () {
+        if (pts.length < 3) return;
+        var poly = L.polygon(pts, { color: "#FF4D00", weight: 2, fillOpacity: 0.12 }).addTo(map);
+        editLayers.push(poly);
+        pending.boundary = { type: "Polygon", coordinates: [pts.concat([pts[0]])] };
+        pending.lat = pts.reduce(function (a, p) { return a + p[0]; }, 0) / pts.length;
+        pending.lng = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length;
+        saveBtn.disabled = false;
+      });
+    };
+  });
+
+  saveBtn.onclick = function () {
+    if (!mode) return;
+    fetch("", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": csrftoken()
+      },
+      body: JSON.stringify({
+        action: "geo_save",
+        facility_id: mode.id,
+        lat: pending.lat, lng: pending.lng,
+        boundary: pending.boundary
+      })
+    }).then(function (r) { return r.json(); }).then(function (res) {
+      if (res.ok) { location.reload(); }
+      else { alert("Save failed: " + (res.detail || "unknown error")); }
+    }).catch(function () { alert("Save failed (network)."); });
+  };
+})();
+</script>
+{% endblock %}

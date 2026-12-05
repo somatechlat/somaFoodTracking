@@ -228,9 +228,11 @@ class Command(BaseCommand):
             user, created = SomaUser.objects.get_or_create(
                 username=username, tenant=tenant,
                 defaults={"display_name": username.title(), "role": "field_operator"})
-            if created:
-                user.set_password_checked("SomaFarm!2026")  # G-SEC-07 policy path
-                user.save()
+            # Demo seed contract (documented below): these users always use the
+            # printed password, so set it on every run — not only on creation.
+            # Otherwise re-seeded/adopted databases break the advertised login.
+            user.set_password_checked("SomaFarm!2026")  # G-SEC-07 policy path
+            user.save()
             users[username] = user
             FarmMembership.objects.get_or_create(
                 user=user, organization=farms[farm_name], defaults={"role": role})
@@ -295,9 +297,11 @@ class Command(BaseCommand):
         admin, created = User.objects.get_or_create(
             username="somaadmin",
             defaults={"is_staff": True, "is_superuser": True, "display_name": "Soma Admin"})
-        if created:
-            admin.set_password_checked(admin_password)  # G-SEC-07 policy path
-            admin.save()
+        # Demo seed contract: the printed admin password must always work.
+        admin.set_password_checked(admin_password)  # G-SEC-07 policy path
+        admin.is_staff = True
+        admin.is_superuser = True
+        admin.save()
         self.stdout.write(self.style.SUCCESS(
             f"Django admin: http://localhost:8000/admin/  user=somaadmin  password={admin_password}"))
 

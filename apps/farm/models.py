@@ -95,6 +95,9 @@ class Crop(models.Model):
     unit = models.CharField(max_length=16, default="kg")
     area_hectares = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_GROWING)
+    responsible = models.ForeignKey("directory.Personnel", null=True, blank=True,
+                                    on_delete=models.SET_NULL, related_name="crops",
+                                    help_text="Person responsible for this crop season")
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
                                    on_delete=models.SET_NULL, related_name="crops_created")
     created_at = models.DateTimeField(auto_now_add=True)

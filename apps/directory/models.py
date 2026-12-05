@@ -59,15 +59,31 @@ class Organization(models.Model):
 
 
 class Facility(models.Model):
-    """Physical site: farm plot block, plant, warehouse, store (CTE location KDEs)."""
+    """LAND MASTER — one georeferenced parcel/plot or physical site.
+
+    The land registry of the system (FR-SFT-33): Farm → Sector → Facility.
+    A parcel becomes usable by processes (crops) only once it belongs to a
+    sector and carries its real coordinates/boundary (master-data-first rule).
+    """
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_fac_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="facilities")
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="facilities")
+    sector = models.ForeignKey("Sector", null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="facilities",
+                               help_text="Sector/zone this parcel belongs to (required before use)")
     name = models.CharField(max_length=200)
     code = models.CharField(max_length=64, blank=True, help_text="Field identifier / location code (KDE)")
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    boundary = models.JSONField(
+        default=dict, blank=True,
+        help_text="GeoJSON Polygon/MultiPolygon geometry as digitized on the map")
+    area_hectares = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
+    soil_type = models.CharField(max_length=64, blank=True)
+    slope_degrees = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    elevation_m = models.IntegerField(null=True, blank=True)
+    water_source = models.CharField(max_length=100, blank=True)
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -100,3 +116,163 @@ class License(models.Model):
 
     def __str__(self) -> str:
         return f"{self.number} ({self.license_type})"
+
+
+def _gen_sec_id() -> str:
+    return prefixed_id("sec")
+
+def _gen_per_id() -> str:
+    return prefixed_id("per")
+
+def _gen_rsc_id() -> str:
+    return prefixed_id("rsc")
+
+def _gen_stk_id() -> str:
+    return prefixed_id("stk")
+
+
+class Sector(models.Model):
+    """SECTOR MASTER — zones/blocks inside a farm (Farm → Sector → Parcel).
+
+    Geography hierarchy of the land registry. Sub-sectors allowed via parent.
+    """
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_sec_id, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="sectors")
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="sectors")
+    name = models.CharField(max_length=200)
+    code = models.CharField(max_length=64, blank=True)
+    description = models.TextField(blank=True)
+    parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL,
+                               related_name="subsectors")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["organization", "name"]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "code"], name="uniq_sector_code",
+                                    condition=~models.Q(code="")),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.code})" if self.code else self.name
+
+
+class PersonRole(models.Model):
+    """ROLE CATALOG (global reference data) — what a person does on a farm."""
+
+    code = models.SlugField(unique=True)
+    name = models.CharField(max_length=100)
+    description = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+class Personnel(models.Model):
+    """PERSONA MASTER — people working the farm (workers, agronomists…).
+
+    A person may or may not have a console login (user FK optional); field
+    crews are records even without accounts.
+    """
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_per_id, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="personnel")
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="personnel")
+    user = models.ForeignKey("identity.SomaUser", null=True, blank=True,
+                             on_delete=models.SET_NULL, related_name="personnel_records")
+    full_name = models.CharField(max_length=200)
+    employee_code = models.CharField(max_length=64, blank=True)
+    role = models.ForeignKey(PersonRole, null=True, blank=True, on_delete=models.SET_NULL,
+                             related_name="personnel")
+    phone = models.CharField(max_length=40, blank=True)
+    email = models.EmailField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["full_name"]
+        verbose_name_plural = "personnel"
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "employee_code"],
+                                    name="uniq_personnel_emp_code",
+                                    condition=~models.Q(employee_code="")),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.full_name} — {self.role}" if self.role else self.full_name
+
+
+class Resource(models.Model):
+    """RESOURCE MASTER — machinery, irrigation, vehicles, storage, sensors…"""
+
+    CATEGORY_MACHINERY = "machinery"
+    CATEGORY_IRRIGATION = "irrigation"
+    CATEGORY_VEHICLE = "vehicle"
+    CATEGORY_STORAGE = "storage"
+    CATEGORY_SENSOR = "sensor"
+    CATEGORY_TOOL = "tool"
+    CATEGORY_OTHER = "other"
+    CATEGORY_CHOICES = [
+        (CATEGORY_MACHINERY, "Machinery"), (CATEGORY_IRRIGATION, "Irrigation"),
+        (CATEGORY_VEHICLE, "Vehicle"), (CATEGORY_STORAGE, "Storage"),
+        (CATEGORY_SENSOR, "Sensor"), (CATEGORY_TOOL, "Tool"), (CATEGORY_OTHER, "Other"),
+    ]
+    STATUS_AVAILABLE = "available"
+    STATUS_IN_USE = "in_use"
+    STATUS_MAINTENANCE = "maintenance"
+    STATUS_RETIRED = "retired"
+    STATUS_CHOICES = [
+        (STATUS_AVAILABLE, "Available"), (STATUS_IN_USE, "In use"),
+        (STATUS_MAINTENANCE, "Maintenance"), (STATUS_RETIRED, "Retired"),
+    ]
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_rsc_id, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="resources")
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="resources")
+    name = models.CharField(max_length=200)
+    code = models.CharField(max_length=64, blank=True)
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default=CATEGORY_OTHER)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_AVAILABLE)
+    facility = models.ForeignKey(Facility, null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="resources",
+                                 help_text="Where it is based / deployed")
+    notes = models.TextField(blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["organization", "category", "name"]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "code"], name="uniq_resource_code",
+                                    condition=~models.Q(code="")),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.code})" if self.code else self.name
+
+
+class InputStock(models.Model):
+    """INPUT INVENTORY — stock of a catalog input material at a farm/site."""
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_stk_id, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="input_stocks")
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="input_stocks")
+    material = models.ForeignKey("catalog.InputMaterial", on_delete=models.PROTECT,
+                                 related_name="stocks")
+    facility = models.ForeignKey(Facility, null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="input_stocks")
+    quantity = models.DecimalField(max_digits=14, decimal_places=3)
+    uom = models.CharField(max_length=16, help_text="Unit of measure, e.g. kg, L")
+    updated_at = models.DateTimeField(auto_now=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["organization", "material"]
+
+    def __str__(self) -> str:
+        return f"{self.material.code} × {self.quantity} {self.uom}"

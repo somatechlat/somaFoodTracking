@@ -38,3 +38,6 @@ backups/
 
 # OS
 .DS_Store
+
+# generated DB bootstrap (contains DB credentials) — never commit
+deploy/postgres-init.sql

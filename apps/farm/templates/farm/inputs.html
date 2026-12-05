@@ -1,0 +1,98 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "farm/base_app.html" %}
+{% block title %}Inputs{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">Agronomy catalogs</div>
+    <h1>Inputs — JADAM & permaculture</h1>
+    <p class="soft">Built-in input catalog: real materials and methods (JADAM Organic
+      Farming; permaculture practice). Application <b>rates</b> are intentionally not
+      prescribed — they follow label / local agronomic guidance.</p>
+  </div>
+</div>
+
+<div class="grid split-2-1">
+  <div class="card">
+    <h2>Input applications <span class="right soft">logged per week · last 8 weeks</span></h2>
+    <div class="chart-box"><canvas id="usage-chart"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>How to use</h2>
+    <div class="note">Pick inputs from the crop's own lifecycle — on a crop page the
+      current stage suggests which of these fit (e.g. JMS/JLF/FPJ at vegetative for
+      cannabis, green manure at post-harvest for blueberry).</div>
+    <div class="honest">"Logged" counts come from your real <span class="mono">input_application</span>
+      CTE events matching the input by name — zero means not yet used, not an error.</div>
+  </div>
+</div>
+
+{% for system, materials in systems.items %}
+<div class="section-head">
+  <h2>{{ system }}</h2>
+  <span class="soft" style="font-size:12.5px;">{{ materials|length }} input{{ materials|length|pluralize }}</span>
+</div>
+<div class="grid cols-3">
+  {% for item in materials %}
+  <div class="input-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <span class="code">{{ item.m.code }}</span>
+      {% if item.logged %}
+      <span class="chip ok">logged ×{{ item.logged }}</span>
+      {% else %}
+      <span class="chip">not yet logged</span>
+      {% endif %}
+    </div>
+    <div class="name">{{ item.m.name }}</div>
+    <div class="mats"><b>Materials:</b> {{ item.m.materials }}</div>
+    <div class="appl"><b>Application:</b> {{ item.m.application }}</div>
+    <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">
+      <span class="chip accent">{{ item.m.role }}</span>
+      {% if item.m.uom %}<span class="chip mono">{{ item.m.uom }}</span>{% endif %}
+      {% for stage in item.m.suitable_stages %}<span class="chip" style="font-size:10.5px;">{{ stage }}</span>{% endfor %}
+    </div>
+    {% if item.m.source %}<div class="soft" style="font-size:11px;margin-top:7px;">source: {{ item.m.source }}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endfor %}
+
+{% endblock %}
+
+{% block scripts %}
+{{ usage_series|json_script:"usage-data" }}
+<script>
+  (function () {
+    var data = JSON.parse(document.getElementById("usage-data").textContent);
+    window.somaMakeChart("usage-chart", function () {
+      var text = window.somaCssVar("--text-soft") || "#9DAA9C";
+      var grid = window.somaCssVar("--border") || "rgba(255,255,255,.1)";
+      return {
+        type: "line",
+        data: {
+          labels: data.labels,
+          datasets: [{
+            label: "input applications", data: data.counts,
+            borderColor: "#FF4D00", backgroundColor: "rgba(255,77,0,.15)",
+            fill: true, tension: .35, pointRadius: 4, pointBackgroundColor: "#FF4D00"
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          scales: {
+            x: { grid: { display: false },
+                 ticks: { color: text, font: { family: "JetBrains Mono", size: 11 } } },
+            y: { beginAtZero: true, grid: { color: grid },
+                 ticks: { color: text, precision: 0 } }
+          },
+          plugins: {
+            legend: { labels: { color: text } },
+            tooltip: { backgroundColor: "rgba(0,0,0,.8)" }
+          }
+        }
+      };
+    });
+  })();
+</script>
+{% endblock %}

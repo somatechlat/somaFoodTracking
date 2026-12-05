@@ -29,8 +29,11 @@ SECRET_KEY = SECRETS["SECRET_KEY"]
 ALLOWED_HOSTS = [h for h in os.environ.get("SOMA_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 
 # --- Database: PostgreSQL only (NFR-SFT-01). Credentials come exclusively
-# from secrets.json — never from the environment. ---
-_db = SECRETS["DATABASE"]
+# from secrets.json — never from the environment. Only TOPOLOGY (host/port,
+# not credentials) may be overridden via env for cluster vs host tooling. ---
+_db = dict(SECRETS["DATABASE"])
+_db["HOST"] = os.environ.get("SOMA_DB_HOST", _db["HOST"])
+_db["PORT"] = os.environ.get("SOMA_DB_PORT", _db["PORT"])
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -50,6 +53,14 @@ CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
 CELERY_TASK_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
+# Outbox pump (SFT-03 §3.2): beat drives dispatch_outbox every minute so the
+# transactional outbox is drained continuously (sft-beat + sft-worker).
+CELERY_BEAT_SCHEDULE = {
+    "dispatch-outbox": {
+        "task": "apps.interop.tasks.dispatch_outbox",
+        "schedule": 60.0,
+    },
+}
 
 # --- Cache (login rate limiting, SFT-09 §5). Shared in staging/prod. ---
 if ENV == "dev":

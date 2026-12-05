@@ -1,15 +1,90 @@
-{% extends "portal/base.html" %}
-{% block title %}{{ crop.crop_type }} · {{ crop.lot_ref }} · {{ branding.app_name }}{% endblock %}
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "farm/base_app.html" %}
+{% block title %}{{ crop.crop_type }} · {{ crop.lot_ref }}{% endblock %}
 {% block content %}
-<div class="hero">
-  <h1>{{ crop.crop_type }} · {{ crop.variety }}</h1>
-  <p>{{ crop.organization.name }} — {{ crop.facility.name }} — planted {{ crop.planting_date }}</p>
-  <div class="mono">lot_ref = {{ crop.lot_ref }} · status = {{ crop.status }}</div>
+
+<div class="hero" style="border-left:6px solid {% if profile %}{{ profile.ui_color }}{% else %}var(--accent){% endif %};">
+  <div class="eyebrow">{% if profile %}{{ profile.display_name }} · {{ profile.botanical_family }}{% else %}{{ crop.crop_type|title }}{% endif %}</div>
+  <h1>{{ crop.crop_type|title }} · {{ crop.variety|default:"—" }}</h1>
+  <div class="sub">
+    {{ crop.organization.name }} — {{ crop.facility.name }} — planted {{ crop.planting_date }} ·
+    <span class="mono">lot {{ crop.lot_ref }}</span> ·
+    <a href="/t/{{ crop.lot_ref }}">consumer journey ↗</a>
+  </div>
 </div>
+
+{% if stages %}
+<div class="card" style="margin-top:16px;">
+  <h2>Lifecycle <span class="right soft">stage progress derived from recorded CTE events</span></h2>
+  <div class="stepper">
+    {% for st in stages %}
+    <div class="step {{ st.state }}">
+      <div class="s-idx">{% if st.state == "done" %}✓{% else %}{{ st.order|add:1 }}{% endif %}</div>
+      <div class="s-name">{{ st.label }}</div>
+      <div class="s-cta">{% if st.state == "current" %}← now · {{ st.cta }}{% elif st.state == "done" %}recorded{% else %}upcoming{% endif %}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="grid split-2-1">
+  <div class="card">
+    <h2>{% if stage %}At <span style="color:var(--accent)">{{ stage.label }}</span>{% else %}Suggested work{% endif %}
+      <span class="right soft">from the crop profile</span></h2>
+    {% if stage_activities %}
+    <div class="timeline" style="margin-top:6px;">
+      {% for act in stage_activities %}
+      <div class="t-row" style="grid-template-columns:34px 1fr;">
+        <div class="t-ic">✓</div>
+        <div class="t-op" style="font-weight:550;">{{ act }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="honest">No stage suggestions for this crop yet.</div>
+    {% endif %}
+
+    {% if profile %}
+    <div class="note" style="margin-top:14px;">{{ profile.notes }}</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Fitted inputs</h2>
+    {% if stage_inputs %}
+    {% for m in stage_inputs %}
+    <div class="input-card" style="margin-bottom:10px;">
+      <div class="code">{{ m.code }}</div>
+      <div class="name" style="margin:1px 0 3px;">{{ m.name }}</div>
+      <div class="mats">{{ m.application }}</div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="honest">{% if stage and stage.key == "harvest" %}Harvest stage — no inputs prescribed.{% else %}No inputs fitted for this stage.{% endif %}</div>
+    {% endif %}
+  </div>
+</div>
+
+{% if profile.category == "cannabis" %}
+<div class="card" style="border:1px solid rgba(155,107,201,.5);">
+  <h2>🌿 Cannabis seed-to-sale overlay <span class="right soft">SFT-06 — cannabis tenants only</span></h2>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
+    <span class="chip accent">Compliance plant tag</span>
+    <span class="chip accent">Chemotype (Type I / II / III)</span>
+    <span class="chip accent">THC / CBD lab result</span>
+    <span class="chip">Dry + cure stages past harvest</span>
+    <span class="chip">Photoperiod 12/12 at flower</span>
+  </div>
+  <p class="soft" style="font-size:12.8px;margin-top:10px;">These records attach to the lot and flow
+    into the compliance chain. The lifecycle above extends through dry and cure —
+    unlike food crops, the traceability does not stop at harvest.</p>
+</div>
+{% endif %}
 
 <div class="card">
   <h2>Season counters</h2>
-  <div>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;">
     <span class="chip">Fertilized: <b>{{ counts.fertilized }}×</b></span>
     <span class="chip">Irrigated: <b>{{ counts.irrigated }}×</b></span>
     <span class="chip">Sprayed: <b>{{ counts.sprayed }}×</b></span>
@@ -21,18 +96,20 @@
 {% if membership.can_log %}
 <div class="card">
   <h2>Log an activity</h2>
-  {% if error %}<p style="color:var(--soma-primary);font-weight:600;">{{ error }}</p>{% endif %}
-  <form method="post">
+  {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+  <form method="post" class="grid cols-2" style="margin:10px 0 0;">
     {% csrf_token %}
     {% for field in form %}
-    <p style="margin:8px 0;">
-      <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);">{{ field.label }}</label>
+    <div{% if field.name == "notes" or field.name == "when" %} style="grid-column:1 / -1;"{% endif %}>
+      <label style="display:block;font-size:12px;color:var(--text-soft);font-weight:600;margin-bottom:4px;">{{ field.label }}</label>
       {{ field }}
-    </p>
+    </div>
     {% endfor %}
-    <button type="submit" class="theme-toggle" style="background:var(--soma-primary);color:#fff;border:none;padding:10px 22px;width:100%;cursor:pointer;">Record activity</button>
+    <div style="grid-column:1 / -1;">
+      <button type="submit" class="btn">Record activity</button>
+    </div>
   </form>
-  <p style="margin:10px 0 0;color:var(--soma-text-soft);font-size:.85rem;">
+  <p class="soft" style="font-size:12.5px;margin-top:10px;">
     Each activity is recorded as a verifiable traceability event (CTE/KDE) and
     appears on the consumer journey — <a href="/t/{{ crop.lot_ref }}">preview /t/{{ crop.lot_ref }}</a>.
   </p>
@@ -40,27 +117,24 @@
 {% endif %}
 
 <div class="card">
-  <h2>Timeline ({{ events|length }})</h2>
+  <h2>Timeline <span class="right soft">{{ events|length }} CTE event{{ events|length|pluralize }}</span></h2>
   <div class="timeline">
     {% for event in events %}
-    <div class="step">
-      <div class="card" style="margin-bottom:0;">
-        <strong>{{ event.cte_type|capfirst }}</strong>
-        <div class="when">{{ event.occurred_at|date:"Y-m-d H:i" }} UTC</div>
-        <div style="margin-top:8px;">
-          {% for key, value in event.kdes.items %}
-          <span class="chip">{{ key|cut:"_"|capfirst }}: <b>{{ value }}</b></span>
-          {% endfor %}
-        </div>
+    <div class="t-row" style="grid-template-columns:34px 150px 1fr 90px;">
+      <div class="t-ic">{% if event.cte_type == "harvest" %}🧺{% elif event.cte_type == "irrigation" %}💧{% elif event.cte_type == "input_application" %}🧪{% elif event.cte_type == "planting" %}🌱{% else %}📓{% endif %}</div>
+      <div class="t-op">{{ event.cte_type|cut:"_"|title }}</div>
+      <div class="t-meta">
+        {% for key, value in event.kdes.items %}
+        <span class="chip" style="font-size:10.5px;">{{ key|cut:"_"|title }}: <b>{{ value }}</b></span>
+        {% endfor %}
       </div>
+      <div class="t-date">{{ event.occurred_at|date:"d M Y" }}</div>
     </div>
     {% empty %}
-    <div class="card">No activities recorded yet.</div>
+    <div class="honest">No activities recorded yet.</div>
     {% endfor %}
   </div>
 </div>
 
-<div class="card">
-  <a href="/farm/farm/{{ crop.organization.id }}">← back to {{ crop.organization.name }}</a>
-</div>
+<div class="card"><a href="{% url 'farm-crops' %}">← back to crops</a></div>
 {% endblock %}

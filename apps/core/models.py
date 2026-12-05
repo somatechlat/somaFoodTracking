@@ -90,6 +90,10 @@ class OutboxEntry(models.Model):
     class Meta:
         ordering = ["next_attempt_at"]
         verbose_name_plural = "outbox entries"
+        indexes = [
+            # Dispatch drain path (architect F-18): status filter + due-time order.
+            models.Index(fields=["status", "next_attempt_at"]),
+        ]
 
     def __str__(self) -> str:
         return f"{self.event_type} [{self.status}]"

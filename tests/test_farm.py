@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 from django.test import Client
 
-from apps.directory.models import Facility, Organization
+from apps.directory.models import Facility, Organization, Personnel, PersonRole, Sector
 from apps.farm.models import Crop, FarmMembership
 from apps.farm.services import (
     FarmPermissionError,
@@ -27,8 +27,11 @@ def farm_world(tenant, db):
 
     org_a = Organization.objects.create(tenant=tenant, name="Farm A", kind="farm")
     org_b = Organization.objects.create(tenant=tenant, name="Farm B", kind="farm")
+    sector_a = Sector.objects.create(tenant=tenant, organization=org_a,
+                                     name="North", code="N1")
     field_a = Facility.objects.create(tenant=tenant, organization=org_a,
-                                      name="Block 1", code="B1")
+                                      name="Block 1", code="B1", sector=sector_a)
+    role = PersonRole.objects.create(code="worker", name="Worker")
     users = {}
     for username in ("owner_a", "manager_a", "worker_a", "viewer_a"):
         users[username] = SomaUser.objects.create(
@@ -38,7 +41,11 @@ def farm_world(tenant, db):
     FarmMembership.objects.create(user=users["worker_a"], organization=org_a, role="worker")
     FarmMembership.objects.create(user=users["viewer_a"], organization=org_a, role="viewer")
     FarmMembership.objects.create(user=users["owner_a"], organization=org_b, role="owner")
-    return {"org_a": org_a, "org_b": org_b, "field_a": field_a, "users": users}
+    responsible = Personnel.objects.create(
+        tenant=tenant, organization=org_a, full_name="Responsible A",
+        employee_code="EMP-A", role=role)
+    return {"org_a": org_a, "org_b": org_b, "field_a": field_a, "users": users,
+            "responsible": responsible}
 
 
 def login(client: Client, username: str) -> None:
@@ -56,12 +63,14 @@ class TestMultiUserAccess:
         with pytest.raises(FarmPermissionError):
             create_crop(tenant=tenant, user=farm_world["users"]["worker_a"],
                         organization=farm_world["org_a"], facility=farm_world["field_a"],
+                        responsible=farm_world["responsible"],
                         crop_type="tomato", variety="Roma", lot_ref="L1",
                         planting_date=date(2026, 9, 1))
 
     def test_viewer_cannot_log_activity(self, farm_world, tenant):
         crop = create_crop(tenant=tenant, user=farm_world["users"]["manager_a"],
                            organization=farm_world["org_a"], facility=farm_world["field_a"],
+                        responsible=farm_world["responsible"],
                            crop_type="tomato", variety="Roma", lot_ref="L2",
                            planting_date=date(2026, 9, 1))
         with pytest.raises(FarmPermissionError):
@@ -85,6 +94,7 @@ class TestMultiUserAccess:
         """A member of Farm B cannot see Farm A's crop pages."""
         crop = create_crop(tenant=tenant, user=farm_world["users"]["manager_a"],
                            organization=farm_world["org_a"], facility=farm_world["field_a"],
+                        responsible=farm_world["responsible"],
                            crop_type="tomato", variety="Roma", lot_ref="L3",
                            planting_date=date(2026, 9, 1))
         from django.contrib.auth.hashers import make_password
@@ -104,6 +114,7 @@ class TestCropLifecycle:
     def test_create_crop_records_planting_cte(self, farm_world, tenant):
         crop = create_crop(tenant=tenant, user=farm_world["users"]["owner_a"],
                            organization=farm_world["org_a"], facility=farm_world["field_a"],
+                        responsible=farm_world["responsible"],
                            crop_type="tomato", variety="Roma VF", lot_ref="TOM-9",
                            planting_date=date(2026, 9, 1))
         assert crop.lot is not None
@@ -115,6 +126,7 @@ class TestCropLifecycle:
     def test_fertilize_and_irrigate_count(self, farm_world, tenant):
         crop = create_crop(tenant=tenant, user=farm_world["users"]["owner_a"],
                            organization=farm_world["org_a"], facility=farm_world["field_a"],
+                        responsible=farm_world["responsible"],
                            crop_type="tomato", variety="Roma", lot_ref="TOM-10",
                            planting_date=date(2026, 9, 1))
         worker = farm_world["users"]["worker_a"]
@@ -131,6 +143,7 @@ class TestCropLifecycle:
     def test_harvest_sets_status(self, farm_world, tenant):
         crop = create_crop(tenant=tenant, user=farm_world["users"]["owner_a"],
                            organization=farm_world["org_a"], facility=farm_world["field_a"],
+                        responsible=farm_world["responsible"],
                            crop_type="tomato", variety="Roma", lot_ref="TOM-11",
                            planting_date=date(2026, 9, 1))
         log_activity(crop=crop, user=farm_world["users"]["worker_a"], kind="harvest",
@@ -142,6 +155,7 @@ class TestCropLifecycle:
     def test_activities_are_real_cte_events_in_the_chain(self, farm_world, tenant):
         crop = create_crop(tenant=tenant, user=farm_world["users"]["owner_a"],
                            organization=farm_world["org_a"], facility=farm_world["field_a"],
+                        responsible=farm_world["responsible"],
                            crop_type="tomato", variety="Roma", lot_ref="TOM-12",
                            planting_date=date(2026, 9, 1))
         log_activity(crop=crop, user=farm_world["users"]["worker_a"], kind="spray",
