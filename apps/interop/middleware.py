@@ -32,7 +32,7 @@ class InspectMiddleware:
         # Dev CORS for the Flutter web client (one codebase served on :8080).
         origin = request.headers.get("Origin")
         cors = {}
-        if origin and settings.SOMA_ENV == "dev":
+        if origin and settings.ENV == "dev":
             cors = {
                 "Access-Control-Allow-Origin": origin,
                 "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
