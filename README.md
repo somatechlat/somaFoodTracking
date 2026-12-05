@@ -21,12 +21,28 @@
 | API key (machine) | `Authorization: Bearer soma_61c5a3ee.PN8hDGFfEWQgmxcCc2e36Sv5gXQYRwgZmARSeaRqi8g` + header `X-Tenant: soma-farms` |
 
 ```bash
+# one-time setup: secrets file + PostgreSQL 16 (the only supported database)
+uv run python scripts/init_secrets.py --ai-key "<agent-zero key>"   # writes somafoodtracking/secrets.json (mode 0600, git-ignored)
+docker volume create somafoodtracking-pgdata
+docker run -d --name somafoodtracking-postgres -e POSTGRES_DB=somafoodtracking \
+  -e POSTGRES_USER=somafoodtracking \
+  -e POSTGRES_PASSWORD="$(python3 -c "import json;print(json.load(open('somafoodtracking/secrets.json'))['DATABASE']['PASSWORD'])")" \
+  -v somafoodtracking-pgdata:/var/lib/postgresql/data -p 127.0.0.1:5432:5432 \
+  --restart unless-stopped postgres:16
+uv run python manage.py migrate
+
 # start everything
 uv run uvicorn somafoodtracking.asgi:application --port 8000 &
 python3 scripts/serve_flutter_web.py 8080 &
 # seed demo data (idempotent — reprints credentials)
 uv run python manage.py seed_demo
 ```
+
+Secrets never come from environment variables: `somafoodtracking/secrets.json` is the **only**
+source of secret material (SECRET_KEY, DB credentials, REDIS_URL, AI key, bridge webhook) — the
+settings layer fails closed if it is missing (SFT-09 §5.2). `scripts/init_secrets.py` never
+overwrites an existing file. If port 5432 is already taken on your machine, publish another host
+port and set `DATABASE.PORT` in `secrets.json` accordingly.
 
 **Document ID:** SFT-README-00 · **Version:** 0.1 · **Date:** 2026-12-04
 **Status:** PLANNING + FOUNDATION — documentation set in progress; the **FoodTraze open-source
@@ -156,7 +172,7 @@ black box; our domain never imports its code.
 Build/verify:
 
 ```bash
-# backend
+# backend (first run: generate secrets + start Postgres — see "Running locally" above)
 uv sync && uv run python manage.py migrate && uv run pytest -q
 # clients (same code for every platform)
 cd somaflutter && flutter test && flutter build web   # + apk / ipa / macos / windows
@@ -186,8 +202,10 @@ simulated answers. Capabilities (`/api/v1/ai/*`):
 - New dependencies require a change record (ISO-EC-04 equivalent, SFT-00 §7) —
   recorded in `pyproject.toml` / `pubspec.yaml` and the relevant ADR.
 - Multi-tenant: **1 database = 1 tenant** (ISO-EC-09 TEN-01 pattern).
-- All production credentials are per-tenant secrets; never literals in code or
-  docs (SEC-01 pattern). The demo credentials above are dev-only seeds.
+- All production credentials are per-tenant secrets (`identity.APICredential`, salted-hashed);
+  never literals in code or docs (SEC-01 pattern). Runtime secrets live **only** in
+  `somafoodtracking/secrets.json` — never in environment variables (SFT-09 §5.2). The demo
+  credentials above are dev-only seeds.
 - Implementation status: **phase P1 delivered** — ISO doc set, SomaCommon API,
   TrustQR portal, Flutter client, Odoo bridge slice, SOMA AI layer, CI.
 

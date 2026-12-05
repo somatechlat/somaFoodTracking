@@ -27,6 +27,7 @@ foodtraze-explorer/
 
 # Secrets — never commit
 .env
+secrets.json
 *.pem
 *.key
 *.jks

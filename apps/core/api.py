@@ -9,6 +9,39 @@ from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
 
+class TenantMismatch(APIException):
+    """X-Tenant contradicts the caller's own tenant (architect finding F-01)."""
+
+    status_code = status.HTTP_403_FORBIDDEN
+    default_detail = "X-Tenant does not match the tenant of the presented credential."
+    default_code = "tenant-mismatch"
+
+
+def resolve_tenant(request):
+    """Resolve the request tenant, pinned to the caller's identity (F-01).
+
+    A machine credential (Bearer) or a console session is always bound to its
+    own tenant: an X-Tenant header that contradicts it is rejected with 403.
+    Anonymous callers (public TrustQR journeys) may address a tenant explicitly,
+    or fall back to the single active tenant.
+    """
+    from apps.core.models import Tenant
+
+    auth = getattr(request, "auth", None)
+    bound = getattr(auth, "tenant", None)
+    if bound is None:
+        bound = getattr(getattr(request, "user", None), "tenant", None)
+    slug = (request.headers.get("X-Tenant") or request.query_params.get("tenant") or "").strip()
+    if bound is not None:
+        if slug and slug != bound.slug:
+            raise TenantMismatch()
+        return bound
+    if slug:
+        return Tenant.objects.filter(slug=slug, is_active=True).first()
+    tenants = list(Tenant.objects.filter(is_active=True))
+    return tenants[0] if len(tenants) == 1 else None
+
+
 class CursorPagination(DrfCursorPagination):
     """Cursor-based pagination on the ULID primary key — stable ordering."""
 

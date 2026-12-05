@@ -1,59 +1,71 @@
 # SPDX-License-Identifier: Apache-2.0
 """Settings for SomaFoodTracking (SomaCore).
 
-12-factor, environment-driven. Production requires explicit env vars (secrets are
-never literals — SEC-SFT-06). See SFT-03 §3/§6 and SFT-09.
+Secrets model (SEC-SFT-06, SFT-09 §3): `somafoodtracking/secrets.json` is the
+ONLY source of secret material (SECRET_KEY, PostgreSQL credentials, REDIS_URL,
+AI_API_KEY, BRIDGE_WEBHOOK_URL). No environment-variable fallbacks, no insecure
+default secret key, no SQLite — a missing file or key fails closed with
+ImproperlyConfigured (generate it with `scripts/init_secrets.py`).
+
+Non-secret runtime knobs (topology, tolerances, feature flags) stay on env vars.
+See SFT-03 §3/§6 and SFT-09.
 """
 import os
 from pathlib import Path
+
+from somafoodtracking.secrets_loader import load_secrets
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 ENV = os.environ.get("SOMA_ENV", "dev")  # dev | staging | prod
 DEBUG = ENV == "dev"
 
-SECRET_KEY = os.environ.get("SOMA_SECRET_KEY", "dev-only-insecure-key" if ENV == "dev" else None)
-if SECRET_KEY is None:
-    raise RuntimeError("SOMA_SECRET_KEY is required outside dev (SEC-SFT-06)")
+# --- Secrets: one file, strict (no env fallbacks, no defaults) -------------
+SECRETS_PATH = Path(__file__).resolve().parent / "secrets.json"
+SECRETS = load_secrets(SECRETS_PATH)
+
+SECRET_KEY = SECRETS["SECRET_KEY"]
 
 ALLOWED_HOSTS = [h for h in os.environ.get("SOMA_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
 
-# --- Database: PostgreSQL 16 in all non-dev environments (NFR-SFT-01). ---
-# Dev/tests may use sqlite for a zero-dependency local run; docker-compose.dev.yml
-# provides the real Postgres 16 + Redis stack.
-if os.environ.get("SOMA_DATABASE_URL"):
-    # postgres://user:pass@host:port/dbname
-    import re
-
-    m = re.match(r"postgres(?:ql)?://([^:]+):([^@]+)@([^:/]+):?(\d+)?/(\w+)", os.environ["SOMA_DATABASE_URL"])
-    if not m:
-        raise RuntimeError("SOMA_DATABASE_URL must be postgres://user:pass@host:port/db")
-    user, password, host, port, db = m.groups()
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.postgresql",
-            "NAME": db,
-            "USER": user,
-            "PASSWORD": password,
-            "HOST": host,
-            "PORT": port or "5432",
-            "CONN_MAX_AGE": 60,
-        }
+# --- Database: PostgreSQL only (NFR-SFT-01). Credentials come exclusively
+# from secrets.json — never from the environment. ---
+_db = SECRETS["DATABASE"]
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": _db["NAME"],
+        "USER": _db["USER"],
+        "PASSWORD": _db["PASSWORD"],
+        "HOST": _db["HOST"],
+        "PORT": _db["PORT"],
+        "CONN_MAX_AGE": 60,
     }
-else:
-    DATABASES = {
-        "default": {
-            "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "dev.sqlite3",
-        }
-    }
+}
 
-# --- Redis / Celery (outbox dispatcher, SFT-03 §3.2) ---
-REDIS_URL = os.environ.get("SOMA_REDIS_URL", "redis://localhost:6379/0")
+# --- Redis / Celery (outbox dispatcher, SFT-03 §3.2). The URL may carry a
+# password, so it lives in secrets.json, not the environment. ---
+REDIS_URL = SECRETS["REDIS_URL"]
 CELERY_BROKER_URL = REDIS_URL
 CELERY_RESULT_BACKEND = REDIS_URL
 CELERY_TASK_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]
+
+# --- Cache (login rate limiting, SFT-09 §5). Shared in staging/prod. ---
+if ENV == "dev":
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+            "LOCATION": "somafoodtracking",
+        }
+    }
+else:
+    CACHES = {
+        "default": {
+            "BACKEND": "django.core.cache.backends.redis.RedisCache",
+            "LOCATION": REDIS_URL,
+        }
+    }
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -82,6 +94,9 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # SFT-09 §5: hardening headers on every response (must be first so its
+    # response phase runs last and its headers win).
+    "apps.core.security_middleware.SecurityHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -124,6 +139,17 @@ STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# --- Session & CSRF cookie hardening (SFT-09 §3/§5) ------------------------
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SECURE = ENV != "dev"
+CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SECURE = ENV != "dev"
+X_FRAME_OPTIONS = "DENY"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
 # --- REST framework / SomaCommon API (SFT-07) ---
 REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
@@ -158,11 +184,12 @@ SOMA = {
     ),
     "FABRIC_CHANNEL": os.environ.get("SOMA_FABRIC_CHANNEL", "foodtraze-channel"),
     "FABRIC_CHAINCODE": os.environ.get("SOMA_FABRIC_CHAINCODE", "traze"),
-    # SomaBridge outbound webhook (SFT-04 F8: recall -> credit-note proposal). Empty = queue only.
-    "BRIDGE_WEBHOOK_URL": os.environ.get("SOMA_BRIDGE_WEBHOOK_URL", ""),
+    # SomaBridge outbound webhook (SFT-04 F8: recall -> credit-note proposal).
+    # May embed a token — lives in secrets.json. Empty = queue only.
+    "BRIDGE_WEBHOOK_URL": SECRETS["BRIDGE_WEBHOOK_URL"],
     # SOMA AI — the real Agent Zero agent (ADR-SFT-006, agente.soma.lat external API).
     "AI_API_BASE": os.environ.get("SOMA_AI_API_BASE", "https://agente.soma.lat/api"),
-    "AI_API_KEY": os.environ.get("SOMA_AI_API_KEY", "REMOVED_EXPOSED_KEY" if ENV == "dev" else ""),
+    "AI_API_KEY": SECRETS["AI_API_KEY"],
     "AI_MODEL": os.environ.get("SOMA_AI_MODEL", "agent-zero"),
     "AI_TIMEOUT_S": float(os.environ.get("SOMA_AI_TIMEOUT_S", "300")),
     # Optional Agent Zero project scoping (api_message `project_name`, first message

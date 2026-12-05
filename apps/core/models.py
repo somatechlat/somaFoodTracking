@@ -64,11 +64,13 @@ class OutboxEntry(models.Model):
     SomaLink webhooks and/or Fabric anchoring."""
 
     STATUS_PENDING = "pending"
+    STATUS_RUNNING = "running"
     STATUS_DELIVERED = "delivered"
     STATUS_FAILED = "failed"
     STATUS_DEAD = "dead"
     STATUS_CHOICES = [
         (STATUS_PENDING, "Pending"),
+        (STATUS_RUNNING, "Running (claimed by a worker)"),
         (STATUS_DELIVERED, "Delivered"),
         (STATUS_FAILED, "Failed (will retry)"),
         (STATUS_DEAD, "Dead (retry budget exhausted)"),

@@ -152,6 +152,17 @@ class Event(models.Model):
             models.Index(fields=["tenant", "cte_type", "-occurred_at"]),
             models.Index(fields=["tenant", "idempotency_key"]),
         ]
+        constraints = [
+            # Chain integrity (architect F-02): one event per (tenant, chain_index);
+            # concurrent appends can never fork the hash chain.
+            models.UniqueConstraint(fields=["tenant", "chain_index"],
+                                    name="uniq_tenant_chain_index"),
+            # Idempotency (architect F-04): a key replays at most one event per
+            # tenant. Partial: events recorded without a key are unconstrained.
+            models.UniqueConstraint(fields=["tenant", "idempotency_key"],
+                                    condition=~models.Q(idempotency_key=""),
+                                    name="uniq_tenant_idem_key"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.id} [{self.cte_type}] {self.status}"

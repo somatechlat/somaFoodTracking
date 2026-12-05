@@ -34,11 +34,11 @@ def _problem(code: str, title: str, status_code: int, detail: str = "",
 
 
 def _tenant_from_request(request: Request) -> Tenant | None:
-    slug = (request.headers.get("X-Tenant") or request.query_params.get("tenant") or "").strip()
-    if slug:
-        return Tenant.objects.filter(slug=slug, is_active=True).first()
-    tenants = list(Tenant.objects.filter(is_active=True))
-    return tenants[0] if len(tenants) == 1 else None
+    # Tenant is pinned to the caller's credential/session (architect F-01):
+    # a contradicting X-Tenant header raises 403 TenantMismatch.
+    from apps.core.api import resolve_tenant
+
+    return resolve_tenant(request)
 
 
 class EventTypesView(APIView):
@@ -96,14 +96,21 @@ class EventCollection(APIView):
 
 
 class EventStatusView(APIView):
-    """GET /events/{id}/status — async lifecycle (accepted → … → confirmed, SFT-07 §3)."""
+    """GET /events/{id}/status — async lifecycle (accepted → … → confirmed, SFT-07 §3).
 
-    authentication_classes: list = []
-    permission_classes: list = []
+    Authenticated and tenant-scoped (architect F-03): an event of another
+    tenant is indistinguishable from a missing one (404).
+    """
 
     @extend_schema(responses={200: dict}, description="Event processing status")
     def get(self, request: Request, event_id: str) -> Response:
-        event = get_object_or_404(Event, id=event_id)
+        tenant = _tenant_from_request(request)
+        if tenant is None:
+            return _problem("tenant-required", "Tenant could not be resolved", 400,
+                            "Provide the X-Tenant header when more than one tenant exists.")
+        event = Event.objects.filter(tenant=tenant, id=event_id).first()
+        if event is None:
+            return _problem("event-not-found", "Unknown event", 404)
         return Response({
             "event_id": event.id,
             "status": event.status,

@@ -15,13 +15,10 @@ from apps.ai.adapters import AgentUnavailable
 
 
 def _tenant(request: Request):
-    auth = getattr(request, "auth", None)
-    tenant = getattr(auth, "tenant", None)
-    if tenant is not None:
-        return tenant
-    from apps.core.models import Tenant
+    # Tenant pinned to the caller's credential (architect F-01).
+    from apps.core.api import resolve_tenant
 
-    return Tenant.objects.filter(slug=request.headers.get("X-Tenant", ""), is_active=True).first()
+    return resolve_tenant(request)
 
 
 def _actor(request: Request) -> str:

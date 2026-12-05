@@ -37,13 +37,10 @@ class BridgeIngestView(APIView):
     @extend_schema(request=dict, responses={202: dict},
                    description="Ingest Odoo documents -> CTE events (SFT-04 F1..F6)")
     def post(self, request: Request) -> Response:
-        auth = getattr(request, "auth", None)
-        tenant = getattr(auth, "tenant", None)
-        if tenant is None:
-            from apps.core.models import Tenant
+        # Tenant pinned to the caller's credential (architect F-01).
+        from apps.core.api import resolve_tenant
 
-            slug = request.headers.get("X-Tenant", "")
-            tenant = Tenant.objects.filter(slug=slug, is_active=True).first()
+        tenant = resolve_tenant(request)
         if tenant is None:
             return Response(
                 {"type": "https://somafoodtracking.problems/tenant-required",

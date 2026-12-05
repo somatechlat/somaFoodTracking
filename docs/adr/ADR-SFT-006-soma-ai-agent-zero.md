@@ -62,3 +62,14 @@ intelligence adds value — with **no stubs, no simulated output, no invented da
   real agent round-trip. Nothing in between is simulated.
 - Agent outages degrade to explicit error states (and journey pages render
   without the story section), never to invented content.
+
+## Amendments
+
+- **2026-12-05 (SEC-SFT-06 hardening):** item 7's configuration surface changed —
+  the API key is no longer an environment variable (`SOMA_AI_API_KEY` removed).
+  It now lives in `somafoodtracking/secrets.json` (`AI_API_KEY`) and is loaded by
+  the settings layer fail-closed (`somafoodtracking/secrets_loader.py`); the
+  non-secret knobs `SOMA_AI_API_BASE`, `SOMA_AI_TIMEOUT_S`, `SOMA_AI_PROJECT_NAME`
+  remain env-configurable. Reason: no credentials in environment variables; see
+  SFT-09 §5.2. Rollback: reintroduce the env read in `settings.py` (not
+  recommended).

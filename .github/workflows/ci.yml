@@ -9,15 +9,44 @@ jobs:
   backend:
     name: Django (SomaCommon API)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: somafoodtracking
+          POSTGRES_USER: somafoodtracking
+          # Per-run ephemeral credential for the disposable CI VM only; set the
+          # SOMA_DB_PASSWORD repo secret to pin it. Product secrets are never
+          # committed — secrets.json is generated below and git-ignored.
+          POSTGRES_PASSWORD: ${{ secrets.SOMA_DB_PASSWORD != '' && secrets.SOMA_DB_PASSWORD || format('sft-ci-{0}', github.run_id) }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v4
         with:
           python-version: "3.12"
       - run: uv sync
+      - name: Generate secrets.json (never committed)
+        env:
+          CI_DB_PASSWORD: ${{ secrets.SOMA_DB_PASSWORD != '' && secrets.SOMA_DB_PASSWORD || format('sft-ci-{0}', github.run_id) }}
+          CI_AI_KEY: ${{ secrets.SOMA_AI_API_KEY }}
+          CI_BRIDGE_WEBHOOK: ${{ secrets.SOMA_BRIDGE_WEBHOOK_URL }}
+        run: |
+          uv run python scripts/init_secrets.py \
+            --db-host 127.0.0.1 --db-port 5432 --db-name somafoodtracking \
+            --db-user somafoodtracking --db-password "$CI_DB_PASSWORD" \
+            --ai-key "$CI_AI_KEY" --bridge-webhook "$CI_BRIDGE_WEBHOOK"
       - run: uv run python manage.py check
       - run: uv run python manage.py makemigrations --check --dry-run
       - run: uv run pytest -q
+      - name: Dependency vulnerability gate (SEC-SFT-09)
+        run: uv run pip-audit
 
   flutter:
     name: Flutter (analyze · test · web)

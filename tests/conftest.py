@@ -2,6 +2,15 @@
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def _clear_cache():
+    """Isolate cache-backed state (e.g. login rate limiting) between tests."""
+    from django.core.cache import cache
+
+    cache.clear()
+    yield
+
+
 @pytest.fixture()
 def tenant(db):
     from apps.core.models import Tenant

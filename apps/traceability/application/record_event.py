@@ -52,7 +52,11 @@ def record_event(
     tolerance_pct: float = 0.5,
     idempotency_key: str = "",
 ) -> RecordedEvent:
-    tenant = Tenant.objects.get(slug=envelope.tenant_slug, is_active=True)
+    # Serialize appends per tenant on the tenant row (architect F-02): the
+    # chain head read-modify-write below must never interleave with a
+    # concurrent record_event for the same tenant. The DB constraints
+    # (uniq_tenant_chain_index / uniq_tenant_idem_key) are the backstop.
+    tenant = Tenant.objects.select_for_update().get(slug=envelope.tenant_slug, is_active=True)
 
     # Idempotency: same key within a tenant returns the original record (SFT-07 §2).
     if idempotency_key:

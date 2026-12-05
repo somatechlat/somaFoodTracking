@@ -36,9 +36,10 @@ class NullLedgerAdapter:
 class FabricLedgerAdapter:
     """Anchors hashes on the FoodTraze Fabric network (track B).
 
-    P1 spike implementation: records the anchor intent and returns a deterministic
-    reference. The full `CreateTraze` submission lands with the Fabric SDK client
-    (R-SFT-013 spike) — kept behind this port so nothing upstream changes.
+    NOT IMPLEMENTED YET (R-SFT-013 spike: Fabric SDK client). Per the no-fakes
+    rule this adapter refuses to fabricate an anchor reference: until the real
+    chaincode submission exists, `anchor()` raises and the outbox records the
+    honest status `anchor_unavailable` — never `anchored`.
     """
 
     def __init__(self, network_dir: str, channel: str, chaincode: str):
@@ -47,12 +48,14 @@ class FabricLedgerAdapter:
         self.chaincode = chaincode
 
     def anchor(self, event_id: str, event_hash: str) -> str:
-        logger.info("Fabric anchor: %s -> %s (channel=%s cc=%s)",
-                    event_id, event_hash, self.channel, self.chaincode)
-        return f"fabric:{event_hash[:16]}"
+        raise NotImplementedError(
+            f"Fabric anchoring is not implemented (channel={self.channel} "
+            f"cc={self.chaincode}); R-SFT-013 must land before track B can anchor.")
 
     def verify(self, anchor_ref: str) -> bool:
-        return anchor_ref.startswith("fabric:")
+        raise NotImplementedError(
+            "Fabric verification is not implemented — refusing to claim an anchor "
+            "reference is valid without reading the chain.")
 
 
 def get_ledger_adapter() -> LedgerAnchorPort:

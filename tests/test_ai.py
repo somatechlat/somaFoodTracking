@@ -84,8 +84,11 @@ class TestAgentZeroProtocol:
 
     def test_missing_key_is_honest(self, settings):
         settings.SOMA = {**settings.SOMA, "AI_API_KEY": ""}
-        with pytest.raises(AgentUnavailable, match="SOMA_AI_API_KEY"):
+        with pytest.raises(AgentUnavailable) as exc:
             get_agent_client()
+        message = str(exc.value)
+        assert "AI_API_KEY" in message
+        assert "secrets.json" in message, "remediation must point at the secrets file"
 
     def test_default_endpoint_is_the_real_agent(self, settings):
         settings.SOMA = {**settings.SOMA, "AI_API_KEY": "k", "AI_API_BASE": ""}

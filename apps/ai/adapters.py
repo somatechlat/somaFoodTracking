@@ -104,12 +104,14 @@ DEFAULT_AGENT_PROFILE = "somafoodtracking"
 
 
 def get_agent_client() -> AgentZeroClient:
-    """The SOMA AI agent client. Endpoint/key come from settings (SOMA_AI_*)."""
+    """The SOMA AI agent client. Key comes from secrets.json (AI_API_KEY);
+    endpoint/timeout from the non-secret SOMA_AI_* runtime knobs."""
     conf = settings.SOMA
     api_base = conf.get("AI_API_BASE") or DEFAULT_API_BASE
     api_key = conf.get("AI_API_KEY", "")
     if not api_key:
         raise AgentUnavailable(
-            "SOMA_AI_API_KEY is not configured — set it to the Agent Zero external "
-            "API key (Settings > External Services in the agent UI).")
+            "AI_API_KEY is not configured — set it in somafoodtracking/secrets.json "
+            "to the Agent Zero external API key (Settings > External Services in "
+            "the agent UI).")
     return AgentZeroClient(api_base, api_key, conf.get("AI_TIMEOUT_S", 300.0))

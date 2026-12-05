@@ -71,12 +71,14 @@ Every compliance row produces evidence in one of three forms:
 No sustainability/compliance claim is publicly displayed without a stored evidence reference.
 The rule is enforced in the portal read-model and verified by test (SFT-11 §5).
 
-## 8. REQ Traceability (FSMA 204 core)
+## 8. REQ Traceability (FSMA 204 core + platform requirements)
 
-Rows for the FTR-exactness requirements (REQ baseline, SFT-RFP-01 section 6A) whose current
-deliverable is documentation. Both are backed by the normative sections in SFT-06.
+Rows for the baseline requirements (REQ baseline, SFT-RFP-01 section 6) whose current
+deliverable is documentation. Both FTR rows are backed by the normative sections in SFT-06; the
+REQ-27 row tracks the security baseline (verified against code 2026-12-05).
 
 | ID | Requirement essence | Pointer | Status |
 |---|---|---|---|
 | REQ-1 | SFT CTE catalog maps 1:1 to the 7 FDA-FTR CTEs (harvesting, cooling, initial packing, first land-based receiving, shipping, receiving, transformation); FoodTraze events are extensions, documented as a mapping table | SFT-06 section 11 (FSMA 204 mapping) | Implemented (documentation) - mapping table complete; catalog gaps remain: cooling (REQ-13) and first land-based receiving (REQ-10) |
 | REQ-2 | TLC assigned at initial packing / transformation / first land-based receiving; linked to every event of the lot | SFT-06 section 12 (TLC assignment rules) | Implemented (documentation) - rules N1-N5 formalized; uniqueness per tenant and event-lot linkage enforced in code; stage-restricted minting and lot_ref field-level immutability remain policy |
+| REQ-27 | Security: SEC-SFT-01..10, per-tenant secrets, audit trail; ISO 27001-aligned controls | SFT-09 §3 (SEC-SFT-01..12), SFT-16 (ISO/IEC 27001:2022 Annex A, 93 controls), SFT-17 (test evidence) | Partially implemented - secrets-file model (fail-closed, no env credentials), PostgreSQL-only, security headers/CSP, login lockout, salted-hash credentials, TLS verification and dependency CVE gate are in force and tested (SFT-17, 108 green on PostgreSQL); open: audit-log write path and API-key scope enforcement (G-SEC-01/02), OIDC/MFA (G-SEC-05) - see SFT-09 §11 |
