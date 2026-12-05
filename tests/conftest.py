@@ -26,5 +26,5 @@ def api_key(tenant):
     user = SomaUser.objects.create(username="svc-capture", tenant=tenant,
                                    role=SomaUser.ROLE_FIELD)
     cred, token = APICredential.create_key(
-        name="capture-agent", tenant=tenant, user=user, scopes=["events:write"])
+        name="capture-agent", tenant=tenant, user=user, scopes=["events:write", "events:read"])
     return token

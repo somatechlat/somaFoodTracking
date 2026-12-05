@@ -30,3 +30,16 @@ class TestInspectMiddleware:
         res = client.options("/api/v1/config/event-types", HTTP_ORIGIN="http://localhost:8080")
         assert res.status_code == 204
         assert res["Access-Control-Allow-Methods"].startswith("GET")
+
+
+class TestCorsAllowlistF22:
+    def test_unknown_origin_gets_no_cors_headers(self, db):
+        client = Client()
+        res = client.get("/farm/login", HTTP_ORIGIN="https://evil.example.com")
+        assert res.status_code == 200
+        assert "Access-Control-Allow-Origin" not in res
+
+    def test_allowlisted_origin_still_works(self, db):
+        client = Client()
+        res = client.get("/farm/login", HTTP_ORIGIN="http://localhost:8080")
+        assert res["Access-Control-Allow-Origin"] == "http://localhost:8080"

@@ -6,13 +6,15 @@ Design rules:
 - The agent is a full Agent Zero agent (tools, internet, memory). Its guidance is
   embedded in the message; it may use its own tools to look facts up.
 - Conversations continue via Agent Zero `context_id`: one durable context per
-  (capability, subject) is reused until its `lifetime_hours` TTL expires.
+  (capability, subject, actor) is reused until its `lifetime_hours` TTL expires
+  (never shared between actors — architect F-14).
 - **No invented output, ever**: if the agent cannot be reached the caller gets an
   honest `AgentUnavailable` and the UI shows a real error state.
 """
 from __future__ import annotations
 
 import hashlib
+import logging
 import time
 
 from django.conf import settings
@@ -20,6 +22,8 @@ from django.conf import settings
 from apps.ai.adapters import AgentUnavailable, get_agent_client
 from apps.ai.models import AIInteraction
 from apps.core.models import Tenant
+
+logger = logging.getLogger(__name__)
 
 AGENT_PROFILE = "somafoodtracking"  # the dedicated profile (see ADR-SFT-006)
 DEFAULT_LIFETIME_HOURS = 24.0
@@ -33,10 +37,12 @@ GUIDANCE = (
 )
 
 
-def _last_context(tenant: Tenant, capability: str, subject: str) -> str:
+def _last_context(tenant: Tenant, capability: str, subject: str, actor: str = "") -> str:
+    # Scoped per actor (architect F-14): two users asking about the same subject
+    # must never share one agent chat history.
     row = (AIInteraction.objects
            .filter(tenant=tenant, capability=capability, subject=subject,
-                   context_id__gt="", ok=True)
+                   actor=actor, context_id__gt="", ok=True)
            .order_by("-created_at").first())
     return row.context_id if row else ""
 
@@ -52,7 +58,7 @@ def _engage(tenant: Tenant, capability: str, subject: str, actor: str,
     caller must close them via `end_conversation` when done.
     """
     client = get_agent_client()
-    context_id = _last_context(tenant, capability, subject) if keep_chat else ""
+    context_id = _last_context(tenant, capability, subject, actor) if keep_chat else ""
     message = f"{GUIDANCE}\n\n---\nTask ({capability}): {task}"
     started = time.monotonic()
     try:
@@ -162,11 +168,12 @@ def end_conversation(tenant: Tenant, lot_ref: str = "", actor: str = "") -> dict
     the agent's history.
     """
     subject = lot_ref or "general"
-    context_id = _last_context(tenant, "ask", subject)
+    context_id = _last_context(tenant, "ask", subject, actor)
     if not context_id:
         return {"status": "no_conversation", "subject": subject}
     get_agent_client().terminate_chat(context_id)
     AIInteraction.objects.filter(
-        tenant=tenant, capability="ask", subject=subject, context_id=context_id
+        tenant=tenant, capability="ask", subject=subject, actor=actor,
+        context_id=context_id,
     ).update(context_id="")
     return {"status": "deleted", "subject": subject}

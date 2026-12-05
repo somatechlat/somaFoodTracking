@@ -41,3 +41,24 @@ class TestHashChain:
 
     def test_canonical_json_is_order_independent(self):
         assert canonical_json({"a": 1, "b": 2}) == canonical_json({"b": 2, "a": 1})
+
+
+class TestCanonicalJsonStrictnessF17:
+    """F-17: one hash chain, canonical JSON rejects NaN/Infinity."""
+
+    def test_nan_payload_is_rejected(self):
+        import pytest
+
+        with pytest.raises(ValueError):
+            canonical_json({"qty": float("nan")})
+
+    def test_infinity_payload_is_rejected(self):
+        import pytest
+
+        with pytest.raises(ValueError):
+            canonical_json({"qty": float("inf")})
+
+    def test_core_hashing_module_is_gone(self):
+        import importlib.util
+
+        assert importlib.util.find_spec("apps.core.hashing") is None

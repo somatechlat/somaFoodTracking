@@ -11,6 +11,8 @@ from datetime import date
 
 from django.contrib.auth.hashers import check_password
 from django.http import Http404, HttpRequest, HttpResponse
+from uuid import uuid4
+
 from django.shortcuts import redirect, render
 
 from apps.directory.models import Facility, Organization
@@ -65,6 +67,7 @@ def farm_login(request: HttpRequest) -> HttpResponse:
                 username=form.cleaned_data["username"], is_active=True).first()
             if user is not None and check_password(form.cleaned_data["password"], user.password):
                 clear_login_attempts(username, ip)
+                request.session.cycle_key()  # F-10: prevent session fixation
                 request.session["farm_user_id"] = user.id
                 return redirect("farm-dashboard")
             record_failed_login(username, ip)
@@ -174,19 +177,28 @@ def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
         if form.is_valid():
             data = form.cleaned_data
             try:
-                log_activity(
+                result = log_activity(
                     crop=crop, user=user, kind=data["kind"], when=data["when"],
                     product_name=data["product_name"], quantity=data["quantity"],
                     method=data["method"], water_source=data["water_source"],
                     water_quantity=data["water_quantity"], notes=data["notes"],
+                    submission_id=data.get("submission_id", ""),
                 )
-                return redirect("farm-crop", crop_id=crop.id)
+                if result.get("already_logged"):
+                    # F-20: duplicate submission — visible, not silent.
+                    error = ("Already logged — this activity was recorded "
+                             "earlier; the duplicate submission was ignored.")
+                    form = ActivityForm(initial={"when": date.today(),
+                                                 "submission_id": uuid4().hex})
+                else:
+                    return redirect("farm-crop", crop_id=crop.id)
             except (FarmPermissionError, ValueError) as exc:
                 error = str(exc)
         else:
             error = "Please fix the form fields."
     else:
-        form = ActivityForm(initial={"when": date.today()})
+        form = ActivityForm(initial={"when": date.today(),
+                                     "submission_id": uuid4().hex})
 
     # Timeline: CTE events touching this crop's lot, oldest first.
     event_ids = EventLot.objects.filter(lot=crop.lot).values_list("event_id", flat=True)

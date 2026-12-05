@@ -229,8 +229,7 @@ class Command(BaseCommand):
                 username=username, tenant=tenant,
                 defaults={"display_name": username.title(), "role": "field_operator"})
             if created:
-                from django.contrib.auth.hashers import make_password
-                user.password = make_password("farm1234")
+                user.set_password_checked("SomaFarm!2026")  # G-SEC-07 policy path
                 user.save()
             users[username] = user
             FarmMembership.objects.get_or_create(
@@ -283,12 +282,11 @@ class Command(BaseCommand):
                              water_source=water_source, water_quantity=water_qty)
 
         self.stdout.write(self.style.SUCCESS(
-            f"Farm console seeded: farms={list(farms)}, users(maria/carlos/ana/luis, password farm1234), crops={created_crops}"))
+            f"Farm console seeded: farms={list(farms)}, users(maria/carlos/ana/luis, password SomaFarm!2026), crops={created_crops}"))
 
     def _ensure_credentials(self) -> None:
         """Demo admin + machine API key (printed once — the secret is hashed at rest)."""
         from django.contrib.auth import get_user_model
-        from django.contrib.auth.hashers import make_password
 
         from apps.identity.models import APICredential
 
@@ -298,7 +296,7 @@ class Command(BaseCommand):
             username="somaadmin",
             defaults={"is_staff": True, "is_superuser": True, "display_name": "Soma Admin"})
         if created:
-            admin.password = make_password(admin_password)
+            admin.set_password_checked(admin_password)  # G-SEC-07 policy path
             admin.save()
         self.stdout.write(self.style.SUCCESS(
             f"Django admin: http://localhost:8000/admin/  user=somaadmin  password={admin_password}"))

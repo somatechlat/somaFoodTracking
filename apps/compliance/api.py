@@ -14,9 +14,11 @@ from rest_framework.views import APIView
 
 from apps.compliance.fda_export import build_fda_workbook
 from apps.directory.models import Organization
+from apps.identity.permissions import SCOPE_COMPLIANCE_EXPORT
 
 
 class FDASpreadsheetView(APIView):
+    required_scope = SCOPE_COMPLIANCE_EXPORT
     permission_classes = [IsAuthenticated]
 
     def get(self, request: Request) -> HttpResponse:

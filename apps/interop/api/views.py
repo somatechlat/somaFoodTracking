@@ -2,12 +2,14 @@
 """Interop API views (SFT-07 §7) + SomaBridge ingest (SFT-04 F1..F6)."""
 from __future__ import annotations
 
+from django.conf import settings
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.identity.permissions import SCOPE_BRIDGE_INGEST
 from apps.interop.bridge.mapping import map_document
 from apps.traceability.application.record_event import (
     EventValidationError,
@@ -29,10 +31,13 @@ class HealthView(APIView):
 class BridgeIngestView(APIView):
     """POST /bridge/documents — SomaBridge pushes normalized Odoo documents here.
 
-    Idempotent per (source_model, source_id, write_date): at-least-once bridge
-    delivery never duplicates CTEs (SFT-04 §4). Auth: bridge machine credential
-    (SEC-SFT-02); tenant comes from the credential, X-Tenant as fallback.
+    Idempotent per (source_model, source_id, write_date, envelope position): the
+    document key is suffixed per envelope (architect F-19) so a multi-envelope
+    mapping can never collapse its events into one. Auth: bridge machine
+    credential (SEC-SFT-02); tenant comes from the credential only (F-01).
     """
+
+    required_scope = SCOPE_BRIDGE_INGEST
 
     @extend_schema(request=dict, responses={202: dict},
                    description="Ingest Odoo documents -> CTE events (SFT-04 F1..F6)")
@@ -65,12 +70,16 @@ class BridgeIngestView(APIView):
                 "events": [],
                 "references": mapping.references,
             }
-            for envelope in mapping.envelopes:
+            for idx, envelope in enumerate(mapping.envelopes):
+                # Per-envelope idempotency key (architect F-19): one document can
+                # map to several CTE events — each must replay independently.
+                envelope_key = f"{mapping.idempotency_key}:{idx}:{envelope.cte_type}"
                 try:
                     recorded = record_event(
                         envelope,
-                        late_skew_hours=72, tolerance_pct=0.5,
-                        idempotency_key=mapping.idempotency_key,
+                        late_skew_hours=settings.SOMA["LATE_EVENT_SKEW_HOURS"],
+                        tolerance_pct=settings.SOMA["QTY_TOLERANCE_PCT"],
+                        idempotency_key=envelope_key,
                     )
                     entry["events"].append({"event_id": recorded.event_id,
                                             "status": recorded.status,

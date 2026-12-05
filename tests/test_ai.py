@@ -168,3 +168,52 @@ def test_live_agent_roundtrip(tenant):
     assert result["context_id"]
     # Perfect interaction management: delete the test chat from the agent.
     assert service.end_conversation(tenant)["status"] == "deleted"
+
+
+class TestActorScopingF14:
+    def test_actors_never_share_chat_context(self, tenant, monkeypatch):
+        spy = _spy(monkeypatch, [
+            {"context_id": "ctx-alice", "response": "A1."},
+            {"context_id": "ctx-bob", "response": "B1."},
+            {"context_id": "ctx-alice", "response": "A2."},
+        ])
+        first = service.ask(tenant, "Question A", actor="alice")
+        other = service.ask(tenant, "Question B", actor="bob")
+        again = service.ask(tenant, "Follow-up A", actor="alice")
+
+        assert first["context_id"] == "ctx-alice"
+        assert other["context_id"] == "ctx-bob"
+        # Bob's turn must NOT continue Alice's chat (F-14 regression).
+        bob_body = json.loads(spy.requests[1].data.decode())
+        assert bob_body.get("context_id") in ("", None)
+        # Alice's follow-up continues HER chat.
+        alice_body = json.loads(spy.requests[2].data.decode())
+        assert alice_body["context_id"] == "ctx-alice"
+        assert again["context_id"] == "ctx-alice"
+
+    def test_end_conversation_is_actor_scoped(self, tenant, monkeypatch):
+        spy = _spy(monkeypatch, [
+            {"context_id": "ctx-alice", "response": "A1."},
+            {"context_id": "ctx-bob", "response": "B1."},
+            {"success": True},
+            {"success": True},
+        ])
+        service.ask(tenant, "Q", actor="alice")
+        service.ask(tenant, "Q", actor="bob")
+        assert service.end_conversation(tenant, actor="alice")["status"] == "deleted"
+        assert service.end_conversation(tenant, actor="bob")["status"] == "deleted"
+
+
+class TestCleanupLoggerF13:
+    def test_one_shot_cleanup_failure_does_not_nameerror(self, tenant, monkeypatch):
+        from apps.traceability.models import Lot
+
+        Lot.objects.create(tenant=tenant, lot_ref="LOT-LOG")
+        # send_message ok, but terminate_chat fails -> must log a warning, not crash.
+        _spy(monkeypatch, [
+            {"context_id": "ctx-Z", "response": "Story."},
+            {"error": "agent busy"},
+        ])
+        result = service.lot_story(tenant, "LOT-LOG")  # F-13: would raise NameError before
+        assert result["status"] == "ok"
+        assert result["response"] == "Story."

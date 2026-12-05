@@ -11,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.ai import service
+from apps.identity.permissions import SCOPE_AI_USE
 from apps.ai.adapters import AgentUnavailable
 
 
@@ -39,6 +40,7 @@ def _unavailable(exc: AgentUnavailable) -> Response:
 
 
 class AssistCaptureView(APIView):
+    required_scope = SCOPE_AI_USE
     """POST /ai/assist-capture — free text -> agent-proposed CTE envelope."""
 
     @extend_schema(request=dict, responses={200: dict}, description="AI-assisted event capture")
@@ -55,6 +57,7 @@ class AssistCaptureView(APIView):
 
 
 class LotStoryView(APIView):
+    required_scope = SCOPE_AI_USE
     """POST /ai/lot-story — consumer narrative for one lot (TrustQR)."""
 
     @extend_schema(request=dict, responses={200: dict}, description="AI product story")
@@ -69,6 +72,7 @@ class LotStoryView(APIView):
 
 
 class RecallRiskView(APIView):
+    required_scope = SCOPE_AI_USE
     """POST /ai/recall-risk — risk assessment for a recall."""
 
     @extend_schema(request=dict, responses={200: dict}, description="AI recall risk analysis")
@@ -84,6 +88,7 @@ class RecallRiskView(APIView):
 
 
 class AskView(APIView):
+    required_scope = SCOPE_AI_USE
     """POST /ai/ask — natural-language Q&A over traceability data (multi-turn via context)."""
 
     @extend_schema(request=dict, responses={200: dict}, description="AI traceability Q&A")
@@ -99,6 +104,7 @@ class AskView(APIView):
 
 
 class AskEndView(APIView):
+    required_scope = SCOPE_AI_USE
     """POST /ai/ask/end — delete the Q&A conversation from the agent (chat hygiene)."""
 
     @extend_schema(request=dict, responses={200: dict}, description="Close and delete the AI Q&A conversation")

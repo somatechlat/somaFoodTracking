@@ -35,11 +35,11 @@ Scope notes:
 
 | Theme | Implemented | Partially | Not applicable | Gap | Total |
 |---|---|---|---|---|---|
-| A.5 Organizational | 3 | 19 | 1 | 14 | 37 |
+| A.5 Organizational | 8 | 27 | 1 | 1 | 37 |
 | A.6 People | 0 | 0 | 0 | 8 | 8 |
-| A.7 Physical | 0 | 0 | 11 | 3 | 14 |
+| A.7 Physical | 0 | 1 | 11 | 2 | 14 |
 | A.8 Technological | 9 | 16 | 3 | 6 | 34 |
-| **Total** | **12** | **35** | **15** | **31** | **93** |
+| **Total** | **17** | **44** | **15** | **17** | **93** |
 
 ## 3. A.5 — Organizational controls (37)
 
@@ -49,13 +49,13 @@ Scope notes:
 | A.5.2 | Information security roles and responsibilities | Partially implemented | Role table `docs/00_QUALITY_MANUAL.md` §8 (Security Owner, Compliance Owner…). Open: roles concentrated in the Platform Owner |
 | A.5.3 | Segregation of duties | Partially implemented | SoD rule stated: `docs/00_QUALITY_MANUAL.md` §8 / `docs/11_TEST_STRATEGY.md` §7 (author is not sole sign-off of test evidence). Open: not technically enforced |
 | A.5.4 | Management responsibilities | Partially implemented | Approval duties `docs/00_QUALITY_MANUAL.md` §8; phase reviews `docs/12_ROADMAP.md`. Open: recorded management reviews |
-| A.5.5 | Contact with authorities | Gap | No documented authority contact / regulatory incident-reporting procedure. Remediation: define contacts (e.g. Ecuador CSIRT, sector authority) in SFT-09 |
-| A.5.6 | Contact with special interest groups | Gap | No vendor PSIRT/ISAC/maintainer-security contacts. Remediation: publish a security contact and watch dependency advisories |
-| A.5.7 | Threat intelligence | Gap | No threat-intelligence process (dependency CVE feed via `pip-audit` is a partial input). Remediation: threat-intel review at P3+ |
+| A.5.5 | Contact with authorities | Partially implemented | Authority-contact procedure + verified contacts: `docs/20_SUPPLIER_AND_EXTERNAL_CONTACTS.md` §2 (EcuCERT `incidente@ecucert.gob.ec` verified via official RFC 2350 page; AGROCALIDAD/ARCSA published channels cited; CSIRT Ecuador channel marked "to be confirmed"). Open: confirm remaining channels, counsel-defined reporting deadlines |
+| A.5.6 | Contact with special interest groups | Partially implemented | Security contact `security@somatech.dev` + coordinated-disclosure intake rules (`docs/20` §3); community/vendor feeds listed (GitHub Advisory DB, PyPI/OSV via `pip-audit`, Django, Odoo). Open: vendor PSIRT channels to be confirmed at time of use — no contact data invented |
+| A.5.7 | Threat intelligence | Partially implemented | Threat-intel practice + feed run record: `docs/20` §5 (`uv run pip-audit` CI gate — real output recorded 2026-12-05, 0 known vulns; gitleaks + ruff-S gates `.github/workflows/ci.yml`); triage rule CVSS ≥ 7.0 → `docs/18` §3. Open: broader TI sources, vendor advisory cadence maturity |
 | A.5.8 | Information security in project management | Partially implemented | Security requirements as `SEC-SFT-*`/`NFR-SFT-*` (`docs/02_SRS.md`, `docs/09` §3); ADRs `docs/adr/`. Open: threat modeling per feature (`docs/09` §5.1 `[VERIFY]` P3) |
 | A.5.9 | Inventory of information and other associated assets | Partially implemented | Data classification `docs/09` §4; dependency register rule `docs/00` §7 + `docs/05_REUSE_AND_SOURCE_STRATEGY.md` §6; `uv.lock`. Open: no inventory of hosts/containers/accounts |
-| A.5.10 | Acceptable use of information and other associated assets | Gap | No AUP for staff/agents. Remediation: short acceptable-use policy |
-| A.5.11 | Return of assets | Gap | No asset-return/offboarding procedure (dev machines hold `somafoodtracking/secrets.json`). Remediation: offboarding checklist incl. secret removal |
+| A.5.10 | Acceptable use of information and other associated assets | Implemented | Acceptable-use policy in force 2026-12-05: `docs/19_ENDPOINT_AND_ACCEPTABLE_USE_POLICY.md` §2 (secrets-handling, no shared accounts, no weakening controls, reporting duty); enforcement §6 |
+| A.5.11 | Return of assets | Partially implemented | Asset-return/offboarding checklist incl. `secrets.json` removal + `APICredential.is_active=False` revocation: `docs/19_ENDPOINT_AND_ACCEPTABLE_USE_POLICY.md` §4. Open: no completed offboarding records yet (evidence accumulates at first departure) |
 | A.5.12 | Classification of information | Implemented | Scheme `docs/09` §4; enforcement of "Sensitive" class on public journey: `apps/portal/views.py::_REDACT_KEYS`, tested `tests/test_api_events.py::test_journey_redacts_personnel_kdes` |
 | A.5.13 | Information transfer | Partially implemented | API contract `docs/07_API_SPECIFICATION.md` + `schemas/`; TLS `apps/ai/adapters.py`; webhook URL secret-protected (`docs/09` §5.2). Open: formal transfer policy |
 | A.5.14 | Access control | Implemented | DRF `IsAuthenticated` default (`somafoodtracking/settings.py::REST_FRAMEWORK`); roles `apps/identity/models.py::SomaUser.ROLE_*`; farm membership enforcement `apps/farm/services.py::membership_for`; negative tests `tests/test_farm.py::TestMultiUserAccess`, `tests/test_compliance.py`. Residual: key `scopes` not enforced (G-SEC-01) |
@@ -64,17 +64,17 @@ Scope notes:
 | A.5.17 | Utility programs | Not applicable | No privileged utility programs in scope; workload runs in a managed container runtime. Revisit if staff gain host-level utilities on production systems |
 | A.5.18 | Installation of software on operational systems | Partially implemented | Installs pinned & CI-controlled: `uv sync` from `uv.lock` in `.github/workflows/ci.yml`; migrations reviewed via `makemigrations --check`. Open: image hardening baseline & change approval for prod |
 | A.5.19 | Information security in supplier relationships | Partially implemented | Dependency/license review rule `docs/00` §7, register `docs/05` §6 (Apache-2.0 compatibility `docs/05` §7). Open: supplier security clauses |
-| A.5.20 | Addressing information security within supplier agreements | Gap | No supplier/Cloud agreements with security requirements on file. Remediation: standard security annex |
+| A.5.20 | Addressing information security within supplier agreements | Partially implemented | Supplier security annex template + applicability rule: `docs/20_SUPPLIER_AND_EXTERNAL_CONTACTS.md` §4. Open: no annex signed by any supplier yet (Odoo/bridge, AI agent, hosting are the named targets) |
 | A.5.21 | Managing information security in the ICT supply chain | Partially implemented | Reproducible locked supply chain (`uv.lock`, `uv sync`), license compatibility gate (`docs/00` §7), CVE gate `pip-audit` in CI. Open: supplier assessment |
-| A.5.22 | Monitoring, review and change management of supplier services | Gap | No supplier service review process. Remediation: periodic review of Odoo/bridge/agent dependencies & services |
+| A.5.22 | Monitoring, review and change management of supplier services | Partially implemented | Supplier review cadence (semi-annual critical / annual standard) + review checklist + register schema: `docs/20_SUPPLIER_AND_EXTERNAL_CONTACTS.md` §4.3. Open: first review cycle due 2027-06 |
 | A.5.23 | Information security for use of cloud services | Partially implemented | Trust zones & ingress rules `docs/09` §2; DB published on loopback only (127.0.0.1:5433, dev provisioning 2026-12-05); secrets in file not env (`docs/09` §5.2). Open: provider shared-responsibility attestation on file |
-| A.5.24 | Information security incident management planning and preparation | Gap | No incident-response plan (break-glass also `[VERIFY]` `docs/09` SEC-SFT-04). Remediation: IR runbook with roles/contacts |
-| A.5.25 | Assessment and decision on information security events | Gap | No triage/assessment procedure. Remediation: event classification + decision path in the IR runbook |
-| A.5.26 | Response to information security incidents | Gap | No response procedure. Remediation: containment/eradication/recovery playbooks |
-| A.5.27 | Learning from information security incidents | Gap | No post-incident review process. Remediation: blameless PIR template + register |
+| A.5.24 | Information security incident management planning and preparation | Implemented | IR runbook `docs/18_INCIDENT_RESPONSE_RUNBOOK.md` (2026-12-05): scope/objectives §1, roles & contacts incl. `security@somatech.dev` §2, incident register schema §9; break-glass procedure §8 (supplies SEC-SFT-04) |
+| A.5.25 | Assessment and decision on information security events | Implemented | Event classification (SEV-1..4) + triage decision tree: `docs/18_INCIDENT_RESPONSE_RUNBOOK.md` §3; escalation/notification duties §2 |
+| A.5.26 | Response to information security incidents | Implemented | Containment/eradication/recovery playbooks PB-1..PB-4 (API-key leak → `APICredential` revocation/rotation; hash-chain tamper → `apps/traceability/domain/hashing.py` verification; agent/webhook compromise; DB compromise) + endpoint malware §6: `docs/18_INCIDENT_RESPONSE_RUNBOOK.md` §5–§6 |
+| A.5.27 | Learning from information security incidents | Implemented | Blameless PIR template + incident register schema + mandatory PIR for break-glass: `docs/18_INCIDENT_RESPONSE_RUNBOOK.md` §8–§10; corrective actions must land in tracked registers |
 | A.5.28 | Collection of evidence | Partially implemented | Tamper-evidence: SHA-256 hash chain `apps/traceability/domain/hashing.py` (tested `tests/test_domain_hashing.py`); content-addressed evidence + hash-verified manifests (`docs/08` §5, FR-SFT-27); correlation IDs `apps/interop/middleware.py`. Open: forensic evidence procedure for incidents |
-| A.5.29 | Information security during disruption | Gap | Continuity targets only (`docs/09` §9: RPO ≤ 6 h, RTO ≤ 24 h); untested. Remediation: disruption procedures + DR drill |
-| A.5.30 | ICT readiness for business continuity | Gap | Single Postgres container/volume, no redundancy or failover. Remediation: HA/backups (see A.8.13/A.8.14) |
+| A.5.29 | Information security during disruption | Partially implemented | Backup/restore runbooks + **verified restore drill (PASS, 2026-12-05)** recorded `docs/18_INCIDENT_RESPONSE_RUNBOOK.md` §11 (`scripts/backup_db.sh`, `scripts/restore_db.sh`); disruption response folded into the IR runbook. Open: per-service disruption playbooks, scheduled backups + off-site copy |
+| A.5.30 | ICT readiness for business continuity | Partially implemented | Backup + restore now real and drill-verified (`scripts/backup_db.sh` / `scripts/restore_db.sh`, drill `docs/18_INCIDENT_RESPONSE_RUNBOOK.md` §11). Open: HA/redundancy still a gap — single Postgres instance (see A.8.14), PITR + off-site storage pending |
 | A.5.31 | Legal, statutory, regulatory and contractual requirements | Partially implemented | Regulatory mapping `docs/08_COMPLIANCE_MATRIX.md` with `[VERIFY]` policy (`docs/00` §5); LOPDP alignment `docs/09` §8. Open: counsel confirmation |
 | A.5.32 | Intellectual property rights | Implemented | Apache-2.0 `LICENSE` + `NOTICE`; reuse/license register `docs/05_REUSE_AND_SOURCE_STRATEGY.md`; compatibility rule `docs/00` §7 |
 | A.5.33 | Protection of records | Partially implemented | Hash-chained, immutable-by-convention events (`apps/traceability/domain/hashing.py`); evidence manifests FR-SFT-27. Open: retention schedule (`docs/09` §7 `[VERIFY]`) + backup (A.8.13) |
@@ -117,7 +117,7 @@ decisions must be revisited if SFT procures dedicated premises or equipment.
 | A.7.6 | Working in secure areas | Not applicable | No secure areas operated |
 | A.7.7 | Clear desk and clear screen | Gap | No policy for remote workplaces (screens/passwords on shared spaces). Remediation: short clear-desk rule for remote work |
 | A.7.8 | Equipment siting and protection | Not applicable | Provider-managed |
-| A.7.9 | Security of assets off-premises | Gap | Developer machines hold `somafoodtracking/secrets.json` (mode 0600) with no documented endpoint requirements. Remediation: mandatory full-disk encryption + auto-lock; secrets hygiene checklist |
+| A.7.9 | Security of assets off-premises | Partially implemented | Mandatory endpoint baseline (FDE, ≤ 5-min screen lock, firewall, updates) with per-requirement verification commands + secrets hygiene for `somafoodtracking/secrets.json`: `docs/19_ENDPOINT_AND_ACCEPTABLE_USE_POLICY.md` §3; remote-work rules §5. Open: per-machine attestation records |
 | A.7.10 | Storage media | Not applicable | Provider/host-managed volumes (e.g. Docker volume `somafoodtracking-pgdata`); disposal handled at host level |
 | A.7.11 | Supporting utilities | Not applicable | Provider-managed |
 | A.7.12 | Cabling security | Not applicable | Provider-managed |

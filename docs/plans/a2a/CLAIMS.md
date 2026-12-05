@@ -10,3 +10,7 @@ Append-only. Never delete other agents' entries.
 | scripts/ | MiMoCode (this session) | 2026-12-04 | DONE | setup-fabric-binaries-darwin.sh |
 | somafoodtracking/ apps/ tests/ schemas/ (Django scaffold) | MiMoCode (this session) | 2026-12-04 | ACTIVE | P1/P2 vertical slice: core+traceability+catalog+directory |
 | ../odoo_saas_ecuador/ | MiMo Code (parallel audit agent) | 2026-12-04 | ACTIVE | READ-ONLY for this session; audit findings feed SFT-04 §8 (OI-05) |
+- 2026-12-05 · orchestrator · CLAIMS: docs/plans/*, docs/09,14,15,16,17, apps/{core,identity,traceability,ai,farm,interop,portal,compliance}/ (wave-1 fixes F-09..F-22)
+- 2026-12-05 · agent-POLICY · CLAIMS: docs/ (new policy docs), scripts/backup*, .github/workflows/ci.yml
+- 2026-12-05 · agent-GS1 · CLAIMS: apps/gs1/ (new), tests/test_gs1*, docs section for GS1
+- 2026-12-05 · agent-FLUTTER · CLAIMS: somaflutter/

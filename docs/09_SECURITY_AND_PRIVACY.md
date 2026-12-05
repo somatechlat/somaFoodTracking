@@ -183,13 +183,13 @@ remain open (§11).
 |---|---|---|---|---|
 | G-SEC-01 | API-key `scopes` stored but not enforced per endpoint | `apps/identity/authentication.py` carries scopes; no permission class checks them | Scope-based permission class + negative tests | Security Owner |
 | G-SEC-02 | `AuditLog` write path not wired to mutating endpoints | `apps/core/models.py::AuditLog` unused outside migrations | Audit middleware/service on mutating calls (FR-SFT-42) | Platform Owner |
-| G-SEC-03 | No secret scanning / SAST in CI | `.github/workflows/ci.yml` | Add gitleaks + a Python SAST gate | Security Owner |
-| G-SEC-04 | No automated DB backup / restore drill | single Docker volume | PITR + object storage; DR drill per §9 | Platform Owner |
+| G-SEC-03 | No secret scanning / SAST in CI — **IMPLEMENTED 2026-12-05** | gitleaks full-history scan job (pinned `zricethezav/gitleaks:v8.30.1`) + ruff security-rules (`--select S`) ratchet job in `.github/workflows/ci.yml`; both verified locally 2026-12-05 | Residual finding surfaced by the new gate: historical AI API key leak (commit `b8e6162d`) — rotate + purge history per `docs/20_SUPPLIER_AND_EXTERNAL_CONTACTS.md` §6 #1; gate stays red until then | Security Owner |
+| G-SEC-04 | No automated DB backup / restore drill — **IMPLEMENTED 2026-12-05** (manual run + verified drill) | `scripts/backup_db.sh` + `scripts/restore_db.sh` (executable; credentials read from `secrets.json`, never printed); real drill PASS recorded `docs/18_INCIDENT_RESPONSE_RUNBOOK.md` §11 (dump → scratch restore → identical row counts) | Residual: schedule (cron) + off-site copy + PITR/object storage per §9 | Platform Owner |
 | G-SEC-05 | No MFA; OIDC not yet wired | `SomaUser.oidc_subject` empty | IdP with MFA at P2 (SEC-SFT-01) | Platform Owner |
-| G-SEC-06 | No incident-response runbook / event triage | — | IR plan (SFT-16 A.5.24–A.5.27) | Security Owner |
+| G-SEC-06 | No incident-response runbook / event triage — **RESOLVED 2026-12-05** | `docs/18_INCIDENT_RESPONSE_RUNBOOK.md`: ISO 27001 A.5.24–A.5.27 aligned — roles/contacts, SEV triage tree, PB-1..4 playbooks (API-key revocation, hash-chain verification, agent/webhook, DB compromise), break-glass (supplies SEC-SFT-04), PIR template + incident register schema | Maintain per runbook §12 | Security Owner |
 | G-SEC-07 | No password-complexity policy | password field accepts any length | Policy + IdP policy at P2 | Security Owner |
 | G-SEC-08 | CSP allows `'unsafe-inline'` scripts (portal inline theme JS) | `apps/portal/templates/portal/base.html` | Nonce/hash-based CSP | Platform Owner |
-| G-SEC-09 | No endpoint protection policy for dev machines holding `secrets.json` | file exists on developer hosts | Require full-disk encryption + screen lock (SFT-16 A.7.9) | Platform Owner |
+| G-SEC-09 | No endpoint protection policy for dev machines holding `secrets.json` — **RESOLVED 2026-12-05** | `docs/19_ENDPOINT_AND_ACCEPTABLE_USE_POLICY.md`: acceptable use (A.5.10), dev-machine baseline incl. FDE + screen lock with verification commands (A.7.9), asset-return/offboarding checklist incl. `secrets.json` removal + `APICredential` revocation (A.5.11) | Per-machine attestation records accumulate from onboarding | Platform Owner |
 
 The full control-by-control mapping (ISO/IEC 27001:2022 Annex A, 93 controls) lives in
 `docs/16_ISO_27001_ANNEX_A_CONTROLS.md`; security test evidence is catalogued in

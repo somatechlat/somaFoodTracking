@@ -23,9 +23,13 @@ def render_console(request: HttpRequest, template: str, ctx: dict,
     from apps.portal.views import _branding_context
 
     user = ctx.get("user")
-    tenant = (user.tenant
-              if user is not None and user.tenant_id
-              else Tenant.objects.filter(is_active=True).first())
+    if user is not None and user.tenant_id:
+        tenant = user.tenant
+    else:
+        # No arbitrary-tenant branding (architect F-10): fall back ONLY when the
+        # deployment has exactly one active tenant; otherwise render unbranded.
+        tenants = list(Tenant.objects.filter(is_active=True)[:2])
+        tenant = tenants[0] if len(tenants) == 1 else None
     if tenant is not None:
         ctx = {**_branding_context(tenant), **ctx}
     return render(request, template, ctx, status=status)

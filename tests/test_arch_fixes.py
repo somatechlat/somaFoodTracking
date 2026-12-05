@@ -40,7 +40,8 @@ def _second_tenant_with_key(slug: str = "green-valley"):
     user = SomaUser.objects.create(username=f"svc-{slug}", tenant=tenant,
                                    role=SomaUser.ROLE_FIELD)
     _, token = APICredential.create_key(
-        name=f"key-{slug}", tenant=tenant, user=user, scopes=["events:write"])
+        name=f"key-{slug}", tenant=tenant, user=user,
+        scopes=["events:write", "events:read"])
     return tenant, token
 
 

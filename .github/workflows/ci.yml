@@ -5,6 +5,9 @@ on:
     branches: [main, predev]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     name: Django (SomaCommon API)
@@ -132,3 +135,88 @@ jobs:
           path: |
             build/ios/ipa/*.ipa
             build/ios/iphoneos/*.app
+
+  gitleaks:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # full history: a secret removed at HEAD is still a leak
+      - name: Write gitleaks config (allowlist = documented false positives only)
+        run: |
+          cat > /tmp/gitleaks.toml <<'EOF'
+          title = "SomaFoodTracking gitleaks config (G-SEC-03)"
+          [extend]
+          useDefault = true
+
+          [[allowlists]]
+          description = "docs/07_API_SPECIFICATION.md §4 Idempotency-Key sample UUID - documentation example, not a credential (docs/20_SUPPLIER_AND_EXTERNAL_CONTACTS.md section 6, issue 2)"
+          paths = ['''docs/07_API_SPECIFICATION\.md''']
+          regexes = ['''7c9e6679-7425-40de-944b-e07fc1f90ae7''']
+          EOF
+      - name: gitleaks (pinned v8.30.1, full history)
+        # NOTE: expected RED while docs/20_SUPPLIER_AND_EXTERNAL_CONTACTS.md section 6
+        # issue 1 (AI API key leaked in commit b8e6162d) is unremediated: rotate the
+        # key at the provider and purge git history, then this gate goes green.
+        # Do NOT allowlist the leaked credential - rotate it instead.
+        run: |
+          docker run --rm -v "$PWD:/repo" -v /tmp/gitleaks.toml:/gitleaks.toml:ro \
+            zricethezav/gitleaks:v8.30.1 detect --source=/repo --config=/gitleaks.toml \
+            --redact --no-banner --report-format json --report-path /repo/gitleaks-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gitleaks-report
+          path: gitleaks-report.json
+
+  python-sast:
+    name: Python SAST (ruff security rules)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+      - run: uv sync
+      - name: SAST scan with known-findings ratchet (G-SEC-03)
+        # Scope: apps/ somafoodtracking/ scripts/ (tests are synthetic fixtures,
+        # A.8.33). Rules: ruff flake8-bandit set (S). Ratchet: findings already
+        # known and owned elsewhere are allowlisted below by (rule, file); ANY new
+        # S-finding fails the build. When an allowlisted finding is fixed, remove
+        # its entry (the step prints a reminder).
+        run: |
+          set +e
+          uv run ruff check --select S apps somafoodtracking scripts \
+            --output-format json > /tmp/ruff-s.json
+          rc=$?
+          set -e
+          if [ "$rc" -gt 1 ]; then echo "ruff failed (exit $rc)"; exit "$rc"; fi
+          uv run python - <<'PY'
+          import json, os, sys
+
+          KNOWN = {
+              ("S310", "apps/ai/adapters.py"),                   # urlopen https-only, TLS verified via certifi (apps/ owner)
+              ("S310", "apps/interop/tasks.py"),                 # urlopen fixed internal webhook URL (apps/ owner)
+              ("S105", "apps/core/management/commands/seed_demo.py"),  # seeded demo password, synthetic (apps/ owner)
+              ("S104", "scripts/serve_flutter_web.py"),          # dev-only static file server (scripts/ owner)
+          }
+
+          findings = {}
+          for d in json.load(open("/tmp/ruff-s.json")):
+              code = d.get("code") or "?"
+              fn = os.path.relpath(d.get("filename", "?"), ".")
+              findings.setdefault((code, fn), []).append(
+                  (d.get("location") or {}).get("row") or d.get("row") or "?")
+
+          new = {k: v for k, v in findings.items() if k not in KNOWN}
+          total = sum(len(v) for v in findings.values())
+          if new:
+              print("NEW SAST findings — fix them (or justify + allowlist in ci.yml):")
+              for (code, fn), rows in sorted(new.items()):
+                  print(f"  {code} {fn} lines {rows}")
+              sys.exit(1)
+          print(f"SAST ratchet: {total} known finding(s) allowlisted, 0 new")
+          for key in sorted(KNOWN - findings.keys()):
+              print(f"  note: known finding {key[0]} {key[1]} no longer occurs — drop its ratchet entry")
+          PY

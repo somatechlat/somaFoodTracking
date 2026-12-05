@@ -20,7 +20,7 @@ from apps.traceability.models import Event, EventLot, Lot
 
 @pytest.fixture
 def farm_world(tenant, db):
-    """Two farms, four users with distinct roles (all password 'farm1234')."""
+    """Two farms, four users with distinct roles (all password 'SomaFarm!2026')."""
     from django.contrib.auth.hashers import make_password
 
     from apps.identity.models import SomaUser
@@ -32,7 +32,7 @@ def farm_world(tenant, db):
     users = {}
     for username in ("owner_a", "manager_a", "worker_a", "viewer_a"):
         users[username] = SomaUser.objects.create(
-            username=username, tenant=tenant, password=make_password("farm1234"))
+            username=username, tenant=tenant, password=make_password("SomaFarm!2026"))
     FarmMembership.objects.create(user=users["owner_a"], organization=org_a, role="owner")
     FarmMembership.objects.create(user=users["manager_a"], organization=org_a, role="manager")
     FarmMembership.objects.create(user=users["worker_a"], organization=org_a, role="worker")
@@ -43,7 +43,7 @@ def farm_world(tenant, db):
 
 def login(client: Client, username: str) -> None:
     """Authenticate through the real console login view."""
-    res = client.post("/farm/login", {"username": username, "password": "farm1234"})
+    res = client.post("/farm/login", {"username": username, "password": "SomaFarm!2026"})
     assert res.status_code == 302, "login should redirect to the dashboard"
 
 
@@ -74,7 +74,7 @@ class TestMultiUserAccess:
         from apps.identity.models import SomaUser
 
         outsider = SomaUser.objects.create(
-            username="outsider", tenant=tenant, password=make_password("farm1234"))
+            username="outsider", tenant=tenant, password=make_password("SomaFarm!2026"))
         client = Client()
         login(client, outsider.username)
         res = client.get("/farm/")
@@ -92,7 +92,7 @@ class TestMultiUserAccess:
         from apps.identity.models import SomaUser
 
         worker_b = SomaUser.objects.create(
-            username="worker_b", tenant=tenant, password=make_password("farm1234"))
+            username="worker_b", tenant=tenant, password=make_password("SomaFarm!2026"))
         FarmMembership.objects.create(user=worker_b, organization=farm_world["org_b"],
                                       role="worker")
         client = Client()

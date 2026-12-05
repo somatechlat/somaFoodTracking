@@ -20,7 +20,7 @@ from apps.traceability.models import Lot
 
 @pytest.fixture
 def compliance_world(tenant, db):
-    """One farm with an owner and a worker (password 'farm1234')."""
+    """One farm with an owner and a worker (password 'SomaFarm!2026')."""
     from django.contrib.auth.hashers import make_password
 
     from apps.identity.models import SomaUser
@@ -33,16 +33,16 @@ def compliance_world(tenant, db):
                               defaults={"organization": org, "unit": "kg",
                                         "quantity": 2400})
     owner = SomaUser.objects.create(username="comp_owner", tenant=tenant,
-                                    password=make_password("farm1234"))
+                                    password=make_password("SomaFarm!2026"))
     worker = SomaUser.objects.create(username="comp_worker", tenant=tenant,
-                                     password=make_password("farm1234"))
+                                     password=make_password("SomaFarm!2026"))
     FarmMembership.objects.create(user=owner, organization=org, role="owner")
     FarmMembership.objects.create(user=worker, organization=org, role="worker")
     return {"org": org, "owner": owner, "worker": worker}
 
 
 def login(client: Client, username: str) -> None:
-    res = client.post("/farm/login", {"username": username, "password": "farm1234"})
+    res = client.post("/farm/login", {"username": username, "password": "SomaFarm!2026"})
     assert res.status_code == 302
 
 
@@ -97,7 +97,7 @@ class TestTraceabilityPlan:
         from apps.identity.models import SomaUser
 
         outsider = SomaUser.objects.create(username="comp_out", tenant=tenant,
-                                           password=make_password("farm1234"))
+                                           password=make_password("SomaFarm!2026"))
         client = Client()
         login(client, outsider.username)
         assert client.get(f"/compliance/plan/{compliance_world['org'].id}").status_code == 404

@@ -7,6 +7,8 @@ same TrustQR consumer journey as every other traceability event.
 """
 from __future__ import annotations
 
+import uuid
+
 from datetime import date, datetime, timezone
 
 from apps.core.models import Tenant
@@ -77,8 +79,14 @@ def create_crop(*, tenant: Tenant, user, organization: Organization, facility,
 def log_activity(*, crop: Crop, user, kind: str, when: date,
                  product_name: str = "", quantity: str = "",
                  method: str = "", water_source: str = "", water_quantity: str = "",
-                 notes: str = "") -> dict:
-    """Record one farm activity as a CTE event (fertilize/irrigate/spray/harvest)."""
+                 notes: str = "", submission_id: str = "") -> dict:
+    """Record one farm activity as a CTE event (fertilize/irrigate/spray/harvest).
+
+    Idempotency (architect F-20): the identity is (crop, kind, date, product,
+    submission_id) — one rendered form equals one activity. Replays return the
+    original event with `already_logged=True`; two real same-day sprays of the
+    same product are two events (no silent data loss).
+    """
     membership = membership_for(user, crop.organization)
     if membership is None or not membership.can_log:
         raise FarmPermissionError("Membership does not allow logging activities")
@@ -113,6 +121,16 @@ def log_activity(*, crop: Crop, user, kind: str, when: date,
         if notes:
             kdes["notes"] = notes
 
+    idem_key = (f"farm:{crop.lot_ref}:{kind}:{when.isoformat()}:"
+                f"{product_name}:{submission_id or uuid.uuid4().hex}")
+    from apps.traceability.models import Event
+
+    existing = Event.objects.filter(tenant=crop.tenant, idempotency_key=idem_key).first()
+    if existing is not None:
+        # Honest replay (F-20): tell the console this was already logged —
+        # never create a duplicate, never silently drop a second real activity.
+        return {"kind": kind, "event_id": str(existing.id), "already_logged": True}
+
     event = record_event(EventEnvelope(
         tenant_slug=crop.tenant.slug,
         cte_type=cte_type,
@@ -121,12 +139,12 @@ def log_activity(*, crop: Crop, user, kind: str, when: date,
         inputs=({"lot_ref": crop.lot_ref, "qty": 1, "uom": "unit"},),
         outputs=({"lot_ref": crop.lot_ref, "qty": 1, "uom": "unit"},),
         source={"system": "farm_console"},
-    ), idempotency_key=f"farm:{crop.lot_ref}:{kind}:{when.isoformat()}:{product_name}")
+    ), idempotency_key=idem_key)
 
     if kind == "harvest":
         crop.status = Crop.STATUS_HARVESTED
         crop.save(update_fields=["status"])
-    return {"kind": kind, "event_id": str(event.event_id)}
+    return {"kind": kind, "event_id": str(event.event_id), "already_logged": False}
 
 
 def activity_counts(crop: Crop) -> dict:

@@ -63,14 +63,17 @@ class _CaptureScreenState extends ConsumerState<CaptureScreen> {
     } catch (_) {
       // Offline: queue with a stable idempotency key; flush retries safely.
       final queue = await SyncQueue.load();
-      await queue.enqueue(QueuedEvent(
+      final accepted = await queue.enqueue(QueuedEvent(
         idempotencyKey: key,
         envelope: envelope,
         queuedAt: DateTime.now(),
       ));
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Offline — event queued and will sync automatically')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(accepted
+                ? 'Offline — event queued and will sync automatically'
+                : 'Offline and the sync queue is full — this event was NOT '
+                    'queued. Reconnect to sync, then record it again.')));
         context.go('/');
       }
     } finally {

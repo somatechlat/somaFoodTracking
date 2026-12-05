@@ -123,6 +123,18 @@ class TestMappingTable:
         assert key == "stock.picking:42:2026-12-04-10:00:00"
 
 
+@pytest.fixture()
+def bridge_key(tenant):
+    """Machine credential scoped for bridge ingest (SEC-SFT-02 scopes)."""
+    from apps.identity.models import APICredential, SomaUser
+
+    user = SomaUser.objects.create(username="svc-bridge", tenant=tenant,
+                                   role="process_operator")
+    _, token = APICredential.create_key(
+        name="bridge", tenant=tenant, user=user, scopes=["bridge:ingest"])
+    return token
+
+
 @pytest.mark.django_db
 class TestBridgeIngestEndpoint:
     def _headers(self, api_key):
@@ -130,14 +142,14 @@ class TestBridgeIngestEndpoint:
                 "HTTP_AUTHORIZATION": f"Bearer {api_key}",
                 "HTTP_X_TENANT": "soma-farms"}
 
-    def test_ingest_creates_events_idempotently(self, api_key):
+    def test_ingest_creates_events_idempotently(self, bridge_key):
         client = Client()
         payload = {"documents": [
             base_doc(picking_type="incoming", scheduled_date="2026-12-04"),
             base_doc(picking_type="incoming", scheduled_date="2026-12-04"),  # duplicate
         ]}
         res = client.post("/api/v1/bridge/documents", data=json.dumps(payload),
-                          **self._headers(api_key))
+                          **self._headers(bridge_key))
         assert res.status_code == 202
         body = res.json()
         assert body["accepted"] == 2

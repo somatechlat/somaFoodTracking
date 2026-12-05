@@ -70,9 +70,24 @@ class SomaUser(models.Model):
     def __str__(self) -> str:
         return self.username
 
+    def set_password_checked(self, raw_password: str) -> None:
+        """Hash and store a password only when it satisfies the policy (G-SEC-07).
+
+        Every local password write path must go through this method — it raises
+        ValueError on policy violations, so weak credentials cannot be stored.
+        """
+        from django.contrib.auth.hashers import make_password
+
+        from apps.identity.passwords import validate_password_policy
+
+        validate_password_policy(raw_password)
+        self.password = make_password(raw_password)
+
     @property
     def is_authenticated(self) -> bool:
-        return True
+        """Authenticated only while the account is active (F-22 — the previous
+        unconditional `True` made deactivated accounts look authenticated)."""
+        return self.is_active
 
     @property
     def is_anonymous(self) -> bool:

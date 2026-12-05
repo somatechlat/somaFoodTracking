@@ -14,6 +14,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.models import Tenant
+from apps.identity.permissions import SCOPE_EVENTS_READ, SCOPE_EVENTS_WRITE
 from apps.traceability.application.record_event import (
     EventValidationError,
     record_event,
@@ -54,6 +55,8 @@ class EventTypesView(APIView):
 
 class EventCollection(APIView):
     """POST /events — record one CTE event (202 Accepted, FR-SFT-01)."""
+
+    required_scope = SCOPE_EVENTS_WRITE
 
     @extend_schema(request=dict, responses={202: dict}, description="Record a CTE event")
     def post(self, request: Request) -> Response:
@@ -102,6 +105,8 @@ class EventStatusView(APIView):
     tenant is indistinguishable from a missing one (404).
     """
 
+    required_scope = SCOPE_EVENTS_READ
+
     @extend_schema(responses={200: dict}, description="Event processing status")
     def get(self, request: Request, event_id: str) -> Response:
         tenant = _tenant_from_request(request)
@@ -124,7 +129,11 @@ class LotJourneyView(APIView):
     """GET /lots/{lot_ref}/journey — genealogy timeline behind a QR scan (FR-SFT-11).
 
     Consumer-facing: KDES are summarized and redaction-safe (FR-SFT-16).
+    Anonymous by design (a scanned QR has no credential); machine callers must
+    carry `events:read` (ScopePermission).
     """
+
+    required_scope = SCOPE_EVENTS_READ
 
     authentication_classes: list = []
     permission_classes: list = []
@@ -164,10 +173,9 @@ class LotJourneyView(APIView):
         })
 
 
-_REDACT_KEYS = {"inspector_name", "supplier_name", "receiver_org", "transferring_org",
-                "carrier", "exporter_id"}
+from apps.traceability.domain.redaction import redact_kdes  # noqa: E402 — single source (F-22)
 
 
 def _redacted_summary(kdes: dict) -> dict:
     """Consumer-safe KDE subset (FR-SFT-16): drop personnel/commercial identifiers."""
-    return {k: v for k, v in (kdes or {}).items() if k not in _REDACT_KEYS}
+    return redact_kdes(kdes)

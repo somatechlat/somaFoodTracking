@@ -33,5 +33,8 @@ secrets.json
 *.jks
 secrets/
 
+# Database backups (scripts/backup_db.sh) — contain production data
+backups/
+
 # OS
 .DS_Store

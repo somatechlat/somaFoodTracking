@@ -91,6 +91,7 @@ INSTALLED_APPS = [
     "apps.portal",
     "apps.ai",
     "apps.farm",
+    "apps.gs1",
 ]
 
 MIDDLEWARE = [
@@ -106,6 +107,8 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # SomaInspect (PIPE feature): capture/redact API traffic (FR-SFT-49)
     "apps.interop.middleware.InspectMiddleware",
+    # Audit trail of every mutating request (FR-SFT-42, G-SEC-02) — metadata only.
+    "apps.core.audit.AuditMiddleware",
 ]
 
 ROOT_URLCONF = "somafoodtracking.urls"
@@ -159,6 +162,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
+        "apps.identity.permissions.ScopePermission",
     ],
     "DEFAULT_PAGINATION_CLASS": "apps.core.api.CursorPagination",
     "PAGE_SIZE": 50,
@@ -196,4 +200,9 @@ SOMA = {
     # only). Must name a project activated in the agent — the SomaFoodTracking
     # project was created there (ADR-SFT-006).
     "AI_PROJECT_NAME": os.environ.get("SOMA_AI_PROJECT_NAME", "somafoodtracking"),
+    # Dev-only CORS allowlist for the Flutter web client (F-22: never echo
+    # arbitrary Origins). Topology, not a credential — env-overridable.
+    "DEV_CORS_ORIGINS": [o.strip() for o in os.environ.get(
+        "SOMA_DEV_CORS_ORIGINS", "http://localhost:8080,http://127.0.0.1:8080"
+    ).split(",") if o.strip()],
 }

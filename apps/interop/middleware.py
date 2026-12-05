@@ -30,9 +30,10 @@ class InspectMiddleware:
         request.correlation_id = correlation_id  # type: ignore[attr-defined]
 
         # Dev CORS for the Flutter web client (one codebase served on :8080).
+        # Pinned allowlist (architect F-22) — an unknown Origin gets no CORS headers.
         origin = request.headers.get("Origin")
         cors = {}
-        if origin and settings.ENV == "dev":
+        if origin and settings.ENV == "dev" and origin in settings.SOMA["DEV_CORS_ORIGINS"]:
             cors = {
                 "Access-Control-Allow-Origin": origin,
                 "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",

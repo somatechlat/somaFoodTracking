@@ -28,13 +28,23 @@ class ApiClient {
   ApiClient({
     required this.baseUrl,
     this.bearerToken,
+    this.tenantSlug,
     http.Client? httpClient,
   }) : _http = httpClient ?? http.Client();
 
   /// Base URL of SomaCommon API, e.g. `https://api.somafoodtracking.pro/api/v1`.
   final String baseUrl;
   final String? bearerToken;
+
+  /// Tenant slug sent as [tenantHeader] on every request when set (F-15).
+  /// Resolved from the app's tenant config (`tenantProvider`) and updated on a
+  /// tenant switch (QR deep link), mirroring how [bearerToken] is applied.
+  final String? tenantSlug;
   final http.Client _http;
+
+  /// Multi-tenant routing header understood by SomaCommon API
+  /// (`X-Tenant: <slug>`, e.g. `soma-farms`).
+  static const tenantHeader = 'X-Tenant';
 
   static String newCorrelationId() {
     final rnd = Random.secure();
@@ -49,6 +59,8 @@ class ApiClient {
         'Accept': 'application/json',
         'X-Correlation-ID': newCorrelationId(),
         if (bearerToken != null) 'Authorization': 'Bearer $bearerToken',
+        if (tenantSlug != null && tenantSlug!.isNotEmpty)
+          tenantHeader: tenantSlug!,
       };
 
   Uri _uri(String path, [Map<String, String>? query]) =>

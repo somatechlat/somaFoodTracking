@@ -17,11 +17,8 @@ logger = logging.getLogger(__name__)
 
 from apps.core.models import Tenant
 from apps.portal.models import BrandingConfig
+from apps.traceability.domain.redaction import redact_kdes
 from apps.traceability.models import Event, EventLot, Lot
-
-# Consumer-safe KDE subset — must stay in lockstep with the API redaction (FR-SFT-16).
-_REDACT_KEYS = {"inspector_name", "supplier_name", "receiver_org", "transferring_org",
-                "carrier", "exporter_id"}
 
 
 def _single_tenant() -> Tenant:
@@ -81,7 +78,7 @@ def journey(request: HttpRequest, lot_ref: str) -> HttpResponse:
         steps.append({
             "event": event,
             "side": link.side,
-            "summary": {k: v for k, v in (event.kdes or {}).items() if k not in _REDACT_KEYS},
+            "summary": redact_kdes(event.kdes),
         })
 
     ctx = _branding_context(tenant)

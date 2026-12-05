@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from django.contrib.auth.hashers import identify_hasher, make_password
 
+import pytest
+
 from apps.identity.models import APICredential, SomaUser
 
 STRONG_HASHERS = {"pbkdf2_sha256", "argon2", "bcrypt", "scrypt"}
@@ -76,3 +78,41 @@ class TestAPICredentialHashing:
         c2, _ = APICredential.create_key(name="b", tenant=tenant, user=user, scopes=[])
         assert c1.salt != c2.salt
         assert c1.secret_hash != c2.secret_hash
+
+
+class TestPasswordPolicyG07:
+    """G-SEC-07: password policy enforced at the only local write path."""
+
+    def test_short_or_simple_passwords_rejected(self):
+        from apps.identity.passwords import password_policy_errors
+
+        assert password_policy_errors("short1A")
+        assert password_policy_errors("alllowercaseonly")   # 1 class
+        assert password_policy_errors("123456789012")        # 1 class
+        assert password_policy_errors("")                    # empty
+
+    def test_compliant_password_accepted(self):
+        from apps.identity.passwords import password_policy_errors
+
+        assert password_policy_errors("SomaFarm!2026") == []
+        assert password_policy_errors("Tr4ceability") == []
+
+    def test_set_password_checked_enforces_policy(self, tenant):
+        from apps.identity.models import SomaUser
+
+        user = SomaUser.objects.create(username="policy-u", tenant=tenant)
+        with pytest.raises(ValueError):
+            user.set_password_checked("weak")
+        user.set_password_checked("SomaFarm!2026")
+        user.save()
+        user.refresh_from_db()
+        from django.contrib.auth.hashers import check_password
+
+        assert check_password("SomaFarm!2026", user.password)
+
+    def test_inactive_user_is_not_authenticated(self, tenant):
+        from apps.identity.models import SomaUser
+
+        user = SomaUser.objects.create(username="inactive-u", tenant=tenant,
+                                       is_active=False)
+        assert user.is_authenticated is False

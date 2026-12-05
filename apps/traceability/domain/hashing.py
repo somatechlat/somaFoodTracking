@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Event hash chain (NFR-SFT-11, SFT-06 §4) — pure functions over canonical JSON.
 
-`canonical_json` matches `apps/core/hashing.py` (sorted keys, compact separators).
+SINGLE source of truth for chain hashing (architect F-17): the former duplicate
+`apps/core/hashing.py` was deleted. Canonical JSON: sorted keys, compact
+separators, UTF-8, no NaN/Infinity (`allow_nan=False`).
 """
 from __future__ import annotations
 
@@ -12,7 +14,8 @@ GENESIS_HASH = "0" * 64
 
 
 def canonical_json(payload: dict) -> str:
-    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=False, allow_nan=False)
 
 
 def event_hash(prev_hash: str, payload: dict) -> str:

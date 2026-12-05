@@ -41,3 +41,7 @@ class ActivityForm(forms.Form):
     water_source = forms.CharField(max_length=100, required=False)
     water_quantity = forms.CharField(max_length=32, required=False)
     notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False)
+    # Double-submit identity (architect F-20): one rendered form = one activity.
+    # A browser retry/double-click replays the SAME key instead of silently
+    # collapsing two real same-day sprays into one event.
+    submission_id = forms.CharField(widget=forms.HiddenInput, required=False)
