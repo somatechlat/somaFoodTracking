@@ -46,14 +46,14 @@
       <form method="post">
         {% csrf_token %}
         <input type="hidden" name="org" value="{{ org.id }}">
-        <div style="margin-bottom:8px;">{{ form.full_name }}</div>
+        <div style="margin-bottom:8px;">{{ form.full_name.label_tag }}{{ form.full_name }}</div>
         <div class="grid cols-2" style="margin:0 0 8px;">
-          <div>{{ form.employee_code }}</div>
-          <div>{{ form.role }}</div>
+          <div>{{ form.employee_code.label_tag }}{{ form.employee_code }}</div>
+          <div>{{ form.role.label_tag }}{{ form.role }}</div>
         </div>
         <div class="grid cols-2" style="margin:0 0 8px;">
-          <div>{{ form.phone }}</div>
-          <div>{{ form.email }}</div>
+          <div>{{ form.phone.label_tag }}{{ form.phone }}</div>
+          <div>{{ form.email.label_tag }}{{ form.email }}</div>
         </div>
         <button class="btn sm" type="submit">Register person</button>
       </form>

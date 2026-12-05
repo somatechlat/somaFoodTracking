@@ -20,3 +20,13 @@ class TraceabilityPlanForm(forms.ModelForm):
             "farm_map_description": forms.Textarea(attrs={"rows": 2}),
             "effective_date": forms.DateInput(attrs={"type": "date"}),
         }
+        labels = {
+            "ftl_identification": "FTL identification",
+            "procedures": "Procedures",
+            "tlc_assignment_method": "TLC assignment method",
+            "farm_map_description": "Farm map description",
+            "poc_name": "Point of contact (name)",
+            "poc_email": "Point of contact (email)",
+            "poc_phone": "Point of contact (phone)",
+            "effective_date": "Effective date",
+        }

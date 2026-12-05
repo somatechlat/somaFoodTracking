@@ -26,8 +26,7 @@
     {% csrf_token %}
     {% for field in form %}
     <p style="margin:10px 0;">
-      <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
-      {{ field }}
+      <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);"><span style="display:block;">{{ field.label }}{% if field.field.required %} *{% endif %}</span>{{ field }}</label>
       {% if field.help_text %}<small style="color:var(--soma-text-soft);">{{ field.help_text }}</small>{% endif %}
     </p>
     {% endfor %}

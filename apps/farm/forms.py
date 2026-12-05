@@ -16,8 +16,8 @@ ACTIVITY_CHOICES = [
 
 
 class LoginForm(forms.Form):
-    username = forms.CharField(max_length=150)
-    password = forms.CharField(widget=forms.PasswordInput)
+    username = forms.CharField(max_length=150, label="Username")
+    password = forms.CharField(widget=forms.PasswordInput, label="Password")
 
 
 class CropForm(forms.ModelForm):
@@ -30,43 +30,71 @@ class CropForm(forms.ModelForm):
             "planting_date": forms.DateInput(attrs={"type": "date"}),
             "expected_harvest_date": forms.DateInput(attrs={"type": "date"}),
         }
+        labels = {
+            "facility": "Section (planting area)",
+            "crop_type": "Crop type",
+            "variety": "Variety",
+            "lot_ref": "Lot reference",
+            "planting_date": "Planting date",
+            "expected_harvest_date": "Expected harvest date",
+            "quantity_planted": "Quantity planted",
+            "unit": "Unit",
+            "area_hectares": "Area (hectares)",
+            "responsible": "Responsible person",
+        }
+        help_texts = {
+            "variety": "Optional cultivar or variety name",
+            "quantity_planted": "How much was planted, in the unit below",
+            "area_hectares": "Optional — planted area in hectares",
+        }
 
 
 class ActivityForm(forms.Form):
-    kind = forms.ChoiceField(choices=ACTIVITY_CHOICES)
-    when = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
-    product_name = forms.CharField(max_length=200, required=False,
+    kind = forms.ChoiceField(choices=ACTIVITY_CHOICES, label="Activity")
+    when = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}), label="Date")
+    product_name = forms.CharField(max_length=200, required=False, label="Product name",
                                    help_text="Fertilizer / pesticide product")
-    quantity = forms.CharField(max_length=32, required=False)
-    method = forms.CharField(max_length=64, required=False,
+    quantity = forms.CharField(max_length=32, required=False, label="Quantity")
+    method = forms.CharField(max_length=64, required=False, label="Method",
                              help_text="Irrigation method (drip, sprinkler…)")
-    water_source = forms.CharField(max_length=100, required=False)
-    water_quantity = forms.CharField(max_length=32, required=False)
-    notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False)
+    water_source = forms.CharField(max_length=100, required=False, label="Water source")
+    water_quantity = forms.CharField(max_length=32, required=False, label="Water quantity")
+    notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False,
+                            label="Notes")
     # Double-submit identity (architect F-20): one rendered form = one activity.
     # A browser retry/double-click replays the SAME key instead of silently
     # collapsing two real same-day sprays into one event.
-    submission_id = forms.CharField(widget=forms.HiddenInput, required=False)
+    submission_id = forms.CharField(widget=forms.HiddenInput, required=False,
+                                    label="Submission id")
 
 
 class SectorForm(forms.Form):
     """Create a farm sector/zone (master data)."""
-    name = forms.CharField(max_length=200)
-    code = forms.CharField(max_length=64, required=False)
-    description = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False)
+    name = forms.CharField(max_length=200, label="Sector name")
+    code = forms.CharField(max_length=64, required=False, label="Code",
+                           help_text="Optional short code, e.g. N1")
+    description = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False,
+                                  label="Description")
+
+    def __init__(self, *args, **kwargs):
+        # Distinct auto_id so its labels never collide with ParcelForm's on the
+        # land page (both have a "name"/"code" field).
+        super().__init__(*args, auto_id="id_sector_%s", **kwargs)
 
 
 class ParcelForm(forms.Form):
     """Create a land parcel (master data). Coordinates are set on the map."""
-    name = forms.CharField(max_length=200)
-    code = forms.CharField(max_length=64, required=False)
-    sector = forms.ModelChoiceField(queryset=None)
-    area_hectares = forms.DecimalField(max_digits=12, decimal_places=4, required=False)
-    soil_type = forms.CharField(max_length=64, required=False)
-    water_source = forms.CharField(max_length=100, required=False)
+    name = forms.CharField(max_length=200, label="Parcel name")
+    code = forms.CharField(max_length=64, required=False, label="Code")
+    sector = forms.ModelChoiceField(queryset=None, label="Sector")
+    area_hectares = forms.DecimalField(max_digits=12, decimal_places=4, required=False,
+                                       label="Area (hectares)",
+                                       help_text="Optional — computed when you draw the boundary")
+    soil_type = forms.CharField(max_length=64, required=False, label="Soil type")
+    water_source = forms.CharField(max_length=100, required=False, label="Water source")
 
     def __init__(self, *args, organization=None, **kwargs):
-        super().__init__(*args, **kwargs)
+        super().__init__(*args, auto_id="id_parcel_%s", **kwargs)
         from apps.directory.models import Sector
 
         self.fields["sector"].queryset = Sector.objects.filter(
@@ -75,21 +103,26 @@ class ParcelForm(forms.Form):
 
 class PersonnelForm(forms.Form):
     """Register a person (master data)."""
-    full_name = forms.CharField(max_length=200)
-    employee_code = forms.CharField(max_length=64, required=False)
-    role = forms.ModelChoiceField(queryset=PersonRole.objects.all(), required=False)
-    phone = forms.CharField(max_length=40, required=False)
-    email = forms.EmailField(required=False)
+    full_name = forms.CharField(max_length=200, label="Full name")
+    employee_code = forms.CharField(max_length=64, required=False, label="Employee code")
+    role = forms.ModelChoiceField(queryset=PersonRole.objects.all(), required=False,
+                                  label="Role")
+    phone = forms.CharField(max_length=40, required=False, label="Phone")
+    email = forms.EmailField(required=False, label="Email")
 
 
 class ResourceForm(forms.Form):
     """Register a resource (master data)."""
-    name = forms.CharField(max_length=200)
-    code = forms.CharField(max_length=64, required=False)
-    category = forms.ChoiceField(choices=Resource.CATEGORY_CHOICES, required=False)
-    status = forms.ChoiceField(choices=Resource.STATUS_CHOICES, required=False)
-    facility = forms.ModelChoiceField(queryset=None, required=False)
-    notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False)
+    name = forms.CharField(max_length=200, label="Resource name")
+    code = forms.CharField(max_length=64, required=False, label="Code")
+    category = forms.ChoiceField(choices=Resource.CATEGORY_CHOICES, required=False,
+                                 label="Category")
+    status = forms.ChoiceField(choices=Resource.STATUS_CHOICES, required=False,
+                               label="Status")
+    facility = forms.ModelChoiceField(queryset=None, required=False,
+                                      label="Based at (section)")
+    notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False,
+                            label="Notes")
 
     def __init__(self, *args, organization=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -106,7 +139,8 @@ class SensorForm(forms.Form):
     name = forms.CharField(max_length=160, label="Sensor name")
     sensor_type = forms.ChoiceField(choices=[], label="Metric it measures")
     facility = forms.ModelChoiceField(
-        queryset=None, required=False, label="Section (planting area)")
+        queryset=None, required=False, label="Section (planting area)",
+        help_text="Optional — the section where the device is installed")
 
     def __init__(self, *args, organization=None, **kwargs):
         super().__init__(*args, **kwargs)

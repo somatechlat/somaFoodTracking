@@ -12,8 +12,7 @@
     {% csrf_token %}
     {% for field in form %}
     <p style="margin:10px 0;">
-      <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);">{{ field.label }}</label>
-      {{ field }}
+      <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);"><span style="display:block;">{{ field.label }}</span>{{ field }}</label>
     </p>
     {% endfor %}
     <button type="submit" class="theme-toggle" style="background:var(--soma-primary);color:#fff;border:none;padding:10px 22px;width:100%;cursor:pointer;">Sign in</button>
