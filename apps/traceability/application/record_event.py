@@ -20,7 +20,7 @@ from apps.traceability.domain.events import (
     validate_envelope,
 )
 from apps.traceability.domain.hashing import GENESIS_HASH, event_hash
-from apps.traceability.models import Event, EventLot, Lot
+from apps.traceability.models import Event, EventLot, Lot, LotRelation
 
 
 class EventValidationError(Exception):
@@ -105,6 +105,8 @@ def record_event(
         warnings=[w.code for w in result.warnings],
     )
 
+    in_lots: list[Lot] = []
+    out_lots: list[Lot] = []
     for side, lots in ((EventLot.SIDE_INPUT, envelope.inputs),
                        (EventLot.SIDE_OUTPUT, envelope.outputs)):
         for entry in lots:
@@ -115,6 +117,19 @@ def record_event(
                 side=side,
                 quantity=entry.get("qty"),
                 unit=str(entry.get("uom", "")),
+            )
+            (in_lots if side == EventLot.SIDE_INPUT else out_lots).append(lot)
+
+    # Genealogy edges (FR-SFT-05, architect F-06): every input→output pairing of
+    # one event is a LotRelation, so recalls can traverse the blast radius.
+    relation = (LotRelation.REL_MERGE if len(in_lots) > 1 else
+                LotRelation.REL_SPLIT if len(out_lots) > 1 else
+                LotRelation.REL_TRANSFORMATION)
+    for parent in in_lots:
+        for child in out_lots:
+            LotRelation.objects.get_or_create(
+                tenant=tenant, parent=parent, child=child, relation=relation,
+                defaults={"event": event},
             )
 
     # Ledger anchoring is asynchronous (ADR-SFT-001): outbox → Celery → Fabric adapter.

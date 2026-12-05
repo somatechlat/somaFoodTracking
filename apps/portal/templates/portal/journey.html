@@ -36,11 +36,27 @@
   </div>
 </div>
 
-{% if ai_story %}
-<div class="card">
+<div id="soma-ai-story" {% if ai_story %}class="card"{% else %}class="card" hidden{% endif %}>
   <h2>✦ SOMA AI — the story of this product</h2>
-  <p style="margin:0;">{{ ai_story }}</p>
+  <p id="soma-ai-story-text" style="margin:0;">{{ ai_story }}</p>
 </div>
+{% if ai_story_pending %}
+<script>
+(function () {
+  var box = document.getElementById("soma-ai-story");
+  var out = document.getElementById("soma-ai-story-text");
+  fetch("{% url 'portal-story' lot.lot_ref %}", { headers: { "Accept": "application/json" } })
+    .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+    .then(function (x) {
+      out.textContent = x.ok && x.d.story ? x.d.story : "AI story temporarily unavailable.";
+      box.hidden = false;
+    })
+    .catch(function () {
+      out.textContent = "AI story temporarily unavailable.";
+      box.hidden = false;
+    });
+})();
+</script>
 {% endif %}
 
 <div class="card">

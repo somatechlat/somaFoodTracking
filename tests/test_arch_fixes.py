@@ -21,7 +21,7 @@ from django.test import Client
 from apps.core.models import OutboxEntry, Tenant
 from apps.interop.adapters.ledger import FabricLedgerAdapter
 from apps.interop.tasks import MAX_ATTEMPTS, _handle_event_anchor, dispatch_outbox
-from apps.traceability.models import Event
+from apps.traceability.models import Event, EventLot, Lot, LotRelation
 
 OCCURRED = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
@@ -209,3 +209,113 @@ class TestOutboxDispatchF07:
         dispatch_outbox()
         entry.refresh_from_db()
         assert entry.status == OutboxEntry.STATUS_DEAD
+
+
+class TestGenealogyF06:
+    def _record(self, tenant, inputs, outputs):
+        from apps.traceability.application.record_event import record_event
+        from apps.traceability.domain.events import EventEnvelope
+
+        return record_event(EventEnvelope(
+            tenant_slug=tenant.slug, cte_type="processing",
+            occurred_at=OCCURRED,
+            kdes={"processing_method": "wash", "processing_date": "2026-12-05",
+                  "input_batch": "in", "output_batch": "out"},
+            inputs=tuple(inputs), outputs=tuple(outputs)), idempotency_key="")
+
+    def test_transformation_edge_created(self, db, tenant):
+        self._record(tenant,
+                     [{"lot_ref": "RAW-1", "qty": 10, "uom": "kg"}],
+                     [{"lot_ref": "WASHED-1", "qty": 10, "uom": "kg"}])
+        rel = LotRelation.objects.get(parent__lot_ref="RAW-1", child__lot_ref="WASHED-1")
+        assert rel.relation == LotRelation.REL_TRANSFORMATION
+        assert rel.event is not None
+
+    def test_merge_and_split_relations(self, db, tenant):
+        self._record(tenant,
+                     [{"lot_ref": "A", "qty": 5, "uom": "kg"},
+                      {"lot_ref": "B", "qty": 5, "uom": "kg"}],
+                     [{"lot_ref": "MIX", "qty": 10, "uom": "kg"}])
+        assert LotRelation.objects.get(parent__lot_ref="A", child__lot_ref="MIX").relation \
+            == LotRelation.REL_MERGE
+        self._record(tenant,
+                     [{"lot_ref": "MIX", "qty": 10, "uom": "kg"}],
+                     [{"lot_ref": "S1", "qty": 5, "uom": "kg"},
+                      {"lot_ref": "S2", "qty": 5, "uom": "kg"}])
+        assert LotRelation.objects.get(parent__lot_ref="MIX", child__lot_ref="S1").relation \
+            == LotRelation.REL_SPLIT
+
+    def test_blast_radius_traverses_both_ways(self, db, tenant):
+        self._record(tenant,
+                     [{"lot_ref": "RAW-1", "qty": 10, "uom": "kg"}],
+                     [{"lot_ref": "WASHED-1", "qty": 10, "uom": "kg"}])
+        self._record(tenant,
+                     [{"lot_ref": "WASHED-1", "qty": 10, "uom": "kg"}],
+                     [{"lot_ref": "PACK-1", "qty": 10, "uom": "kg"}])
+        from apps.recall.services import blast_radius
+
+        radius = blast_radius(tenant, ["WASHED-1"])
+        assert {d["lot_ref"] for d in radius["upstream"]} == {"RAW-1"}
+        assert {d["lot_ref"] for d in radius["downstream"]} == {"PACK-1"}
+        depths = {d["lot_ref"]: d["depth"] for d in radius["all"]}
+        assert depths == {"RAW-1": 1, "PACK-1": 1}
+
+    def test_blast_radius_cycle_safe(self, db, tenant):
+        a = _mk_event(tenant, chain_index=1)  # event required for edges
+        raw = Lot.objects.create(tenant=tenant, lot_ref="CYC-A")
+        mid = Lot.objects.create(tenant=tenant, lot_ref="CYC-B")
+        LotRelation.objects.create(tenant=tenant, parent=raw, child=mid, event=a)
+        LotRelation.objects.create(tenant=tenant, parent=mid, child=raw, event=a)
+        from apps.recall.services import blast_radius
+
+        radius = blast_radius(tenant, ["CYC-A"])  # must terminate
+        assert {d["lot_ref"] for d in radius["all"]} == {"CYC-B"}
+
+
+class TestPortalAiDecouplingF08:
+    def _lot_with_event(self, tenant, lot_ref="QR-AI-1"):
+        lot = Lot.objects.create(tenant=tenant, lot_ref=lot_ref)
+        event = _mk_event(tenant, chain_index=1)
+        EventLot.objects.create(event=event, lot=lot, side="output")
+        return lot
+
+    def test_journey_renders_without_calling_ai(self, db, tenant, monkeypatch):
+        from apps.ai import service as ai_service
+
+        self._lot_with_event(tenant)
+        calls = []
+        monkeypatch.setattr(ai_service, "lot_story",
+                            lambda *a, **k: calls.append(1) or {"status": "ok", "response": "x"})
+        res = Client().get("/t/QR-AI-1")
+        assert res.status_code == 200
+        assert calls == []  # F-08: no inline AI on the scan path
+        assert b"soma-ai-story" in res.content
+
+    def test_story_endpoint_caches(self, db, tenant, monkeypatch):
+        from apps.ai import service as ai_service
+
+        self._lot_with_event(tenant, "QR-AI-2")
+        calls = []
+        monkeypatch.setattr(
+            ai_service, "lot_story",
+            lambda *a, **k: calls.append(1) or {"status": "ok", "response": "fresh story"})
+        res1 = Client().get("/t/QR-AI-2/story")
+        assert res1.status_code == 200
+        assert res1.json()["story"] == "fresh story"
+        assert res1.json()["cached"] is False
+        res2 = Client().get("/t/QR-AI-2/story")
+        assert res2.json()["cached"] is True
+        assert len(calls) == 1  # second hit served from cache
+
+    def test_story_endpoint_honest_503(self, db, tenant, monkeypatch):
+        from apps.ai import service as ai_service
+
+        self._lot_with_event(tenant, "QR-AI-3")
+
+        def boom(*a, **k):
+            raise RuntimeError("agent down")
+
+        monkeypatch.setattr(ai_service, "lot_story", boom)
+        res = Client().get("/t/QR-AI-3/story")
+        assert res.status_code == 503
+        assert res.json()["status"] == "unavailable"
