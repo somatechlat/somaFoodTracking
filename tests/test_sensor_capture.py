@@ -226,3 +226,19 @@ class TestSensorConsole:
         data = res.json()
         assert data["sensor"] == "eui-modal-1"
         assert data["readings"][0]["value"] == 42.0
+
+    def test_land_map_shows_sensors_toggle(self, console):
+        from apps.sensors import services as svc
+
+        stype = __import__("apps.sensors.models", fromlist=["SensorType"]).SensorType.objects.first()
+        sensor, _ = svc.register_sensor(
+            tenant=console["org"].tenant, organization=console["org"],
+            external_id="eui-map-1", name="Map probe",
+            sensor_type_code=stype.metric_key, location_lat=-2.172249, location_lng=-79.922656)
+        svc.store_reading(sensor=sensor, values={"soil_moisture": 44.0}, ts="2026-12-05T21:00:00Z")
+        res = console["client"].get(f"/farm/land?org={console['org'].id}")
+        assert res.status_code == 200
+        content = res.content.decode()
+        assert "Show sensors" in content
+        assert "sensor-geo-data" in content
+        assert "Map probe" in content          # real sensor rendered into the map layer

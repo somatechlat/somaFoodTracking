@@ -404,11 +404,31 @@ def land_registry(request: HttpRequest) -> HttpResponse:
         "water": p.water_source,
         "boundary": p.boundary or None,
     } for p in parcels]
+
+    from apps.sensors.models import Sensor
+    sensor_geo = []
+    sensors_qs = Sensor.objects.filter(organization=org, is_active=True) \
+        .select_related("sensor_type", "facility")
+    for s in sensors_qs:
+        if s.location_lat is None or s.location_lng is None:
+            continue
+        latest = {}
+        for r in s.readings.order_by("metric", "-ts"):
+            latest.setdefault(r.metric, r.value)
+        sensor_geo.append({
+            "id": s.id, "name": s.name, "external_id": s.external_id,
+            "metric": s.sensor_type.name, "unit": s.unit,
+            "section": s.facility.name if s.facility else "",
+            "lat": float(s.location_lat), "lng": float(s.location_lng),
+            "online": s.is_online, "latest": latest,
+        })
+
     return _render(request, "farm/land.html", {
         "user": user, "nav": "land", "org": org,
         "farms": [{"organization": m.organization} for m in memberships],
         "parcels": parcels,
         "geo": geo,
+        "sensor_geo": sensor_geo,
         "farm_geo": {
             "id": org.id,
             "name": org.name,

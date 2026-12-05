@@ -27,6 +27,7 @@
     <button class="btn sm ghost" type="button" id="search-btn">🔍 Search</button>
     <button class="btn sm ghost" type="button" id="locate-me">📍 Locate me</button>
     <button class="btn sm" type="button" id="draw-farm">✏️ Draw farm boundary</button>
+    <button class="btn sm ghost" type="button" id="toggle-sensors">📡 Show sensors</button>
     <div id="search-results" style="display:none;position:relative;"></div>
     <div class="spacer" style="flex:1;"></div>
     <span class="soft" id="mode-hint" style="font-size:12.5px;">“Draw farm boundary” maps the whole property; a section row → “Draw boundary” maps a planting area. GPS + drawn shapes only — real coordinates.</span>
@@ -123,6 +124,15 @@
   </div>
 </div>
 
+<!-- Sensor read modal -->
+<div id="sensor-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;">
+  <div class="card" style="max-width:560px;margin:10vh auto;max-height:78vh;overflow:auto;">
+    <h2>📡 <span id="sensor-modal-title">Sensor</span>
+      <button class="btn sm ghost right" id="sensor-modal-close" type="button">✕ Close</button></h2>
+    <div id="sensor-modal-body"><p class="soft">Loading readings…</p></div>
+  </div>
+</div>
+
 {% endblock %}
 
 {% block scripts %}
@@ -130,6 +140,7 @@
 <script src="/static/farm/vendor/leaflet/leaflet.js"></script>
 {{ geo|json_script:"geo-data" }}
 {{ farm_geo|json_script:"farm-geo-data" }}
+{{ sensor_geo|json_script:"sensor-geo-data" }}
 <script>
 (function () {
   var parcels = JSON.parse(document.getElementById("geo-data").textContent);
@@ -333,6 +344,58 @@
         setTimeout(function () { location.reload(); }, 600);
       } else { alert("Save failed: " + (res.detail || "unknown error")); }
     }).catch(function () { alert("Save failed (network)."); });
+  };
+
+  // --- sensors layer: toggle + click-to-read ------------------------------
+  var sensorGeo = JSON.parse(document.getElementById("sensor-geo-data").textContent);
+  var sensorLayer = L.layerGroup();
+  sensorGeo.forEach(function (s) {
+    var latestText = Object.keys(s.latest).map(function (m) {
+      return m + ": " + s.latest[m] + " " + s.unit;
+    }).join("<br>") || "no readings yet";
+    var marker = L.circleMarker([s.lat, s.lng], {
+      radius: 8, color: "#FF4D00", weight: 2,
+      fillColor: s.online ? "#FF4D00" : "#8A6BFF", fillOpacity: 0.85
+    }).bindPopup("<b>" + s.name + "</b><br>" + s.metric + " · " + s.section +
+                 "<br><span class='soft'>" + latestText + "</span>" +
+                 "<br><button class='btn sm' onclick=\"window.__readSensor('" + s.id + "','" + s.name + "')\">📈 Read</button>");
+    marker._sensor = s;
+    sensorLayer.addLayer(marker);
+  });
+  var sensorsOn = false;
+  document.getElementById("toggle-sensors").onclick = function () {
+    if (sensorsOn) { map.removeLayer(sensorLayer); this.textContent = "📡 Show sensors"; }
+    else {
+      sensorLayer.addTo(map);
+      this.textContent = "📡 Hide sensors";
+      if (sensorGeo.length) map.fitBounds(L.featureGroup(sensorLayer.getLayers()).getBounds().pad(0.3));
+    }
+    sensorsOn = !sensorsOn;
+  };
+
+  // read modal (shared with the sensors page behaviour)
+  var smModal = document.getElementById("sensor-modal");
+  var smBody = document.getElementById("sensor-modal-body");
+  var smTitle = document.getElementById("sensor-modal-title");
+  document.getElementById("sensor-modal-close").onclick = function () { smModal.style.display = "none"; };
+  smModal.addEventListener("click", function (e) { if (e.target === smModal) smModal.style.display = "none"; });
+  window.__readSensor = function (id, name) {
+    smTitle.textContent = name;
+    smBody.innerHTML = '<p class="soft">Loading readings…</p>';
+    smModal.style.display = "block";
+    fetch("/farm/sensors/" + id + "/readings?limit=50")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (!d.readings || !d.readings.length) {
+          smBody.innerHTML = '<p class="soft">No readings captured yet.</p>'; return;
+        }
+        var html = "<table class='data'><thead><tr><th>At</th><th>Metric</th><th>Value</th><th>Quality</th></tr></thead><tbody>";
+        d.readings.forEach(function (r) {
+          html += "<tr><td class='soft'>" + r.ts + "</td><td>" + r.metric + "</td><td class='mono'>" + r.value + "</td><td>" + r.quality + "</td></tr>";
+        });
+        smBody.innerHTML = html + "</tbody></table>";
+      })
+      .catch(function () { smBody.innerHTML = '<p style="color:var(--alert);">Could not load readings.</p>'; });
   };
 })();
 </script>
