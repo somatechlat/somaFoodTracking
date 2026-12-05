@@ -14,3 +14,5 @@ Append-only. Never delete other agents' entries.
 - 2026-12-05 · agent-POLICY · CLAIMS: docs/ (new policy docs), scripts/backup*, .github/workflows/ci.yml
 - 2026-12-05 · agent-GS1 · CLAIMS: apps/gs1/ (new), tests/test_gs1*, docs section for GS1
 - 2026-12-05 · agent-FLUTTER · CLAIMS: somaflutter/
+- 2026-12-05 · MiMoCode (SFT) · CLAIMS: apps/sensors/ (new), apps/directory/models+migrations, apps/farm/{views,ui,land.html}, apps/identity/permissions, tests/test_sensor_capture.py (map + native sensor capture, commit c0d3e9b)
+- 2026-12-05 · MiMoCode (SFT) · CLAIMS (next): apps/farm/sensor UI + read modal, apps/interop/voyant connector, docs/INTEGRATION_SOMAFOOD (SomaFood<->Voyant)
