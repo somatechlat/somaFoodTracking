@@ -102,6 +102,7 @@ INSTALLED_APPS = [
     "apps.portal",
     "apps.ai",
     "apps.farm",
+    "apps.sensors",
     "apps.gs1",
 ]
 

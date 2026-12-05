@@ -388,7 +388,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
                 return redirect(f"{request.path}?org={org.id}")
             error = "Please fix the parcel form."
         elif action == "geo_save":
-            return _geo_save(request, org)
+            return _geo_save(request, org, user)
 
     parcels = Facility.objects.filter(organization=org, is_active=True) \
                               .select_related("sector").order_by("name")
@@ -409,6 +409,14 @@ def land_registry(request: HttpRequest) -> HttpResponse:
         "farms": [{"organization": m.organization} for m in memberships],
         "parcels": parcels,
         "geo": geo,
+        "farm_geo": {
+            "id": org.id,
+            "name": org.name,
+            "boundary": org.boundary or None,
+            "area": str(org.area_hectares) if org.area_hectares is not None else "",
+            "lat": float(org.latitude) if org.latitude is not None else None,
+            "lng": float(org.longitude) if org.longitude is not None else None,
+        },
         "sectors": Sector.objects.filter(organization=org),
         "sector_form": SectorForm(),
         "parcel_form": ParcelForm(organization=org),
@@ -417,10 +425,14 @@ def land_registry(request: HttpRequest) -> HttpResponse:
 
 
 def _geo_save(request: HttpRequest, org, user) -> HttpResponse:
-    """Store a parcel's real map position/boundary (manager only, JSON in)."""
+    """Store a real map position/boundary for a SECTION (Facility) or the whole
+    FARM (Organization). Manager only. The area is COMPUTED from the drawn
+    geometry — never accepted as an invented number (docs/22)."""
     import json
 
     from django.http import JsonResponse
+
+    from apps.farm import ui
 
     if membership_for(user, org) is None or not membership_for(user, org).can_manage:
         return JsonResponse({"detail": "manager role required"}, status=403)
@@ -428,22 +440,44 @@ def _geo_save(request: HttpRequest, org, user) -> HttpResponse:
         body = json.loads(request.body or "{}")
     except ValueError:
         return JsonResponse({"detail": "invalid JSON"}, status=400)
+
+    boundary = body.get("boundary") or {}
+    lat, lng = body.get("lat"), body.get("lng")
+    if boundary and (not isinstance(boundary, dict)
+                     or boundary.get("type") not in ("Polygon", "MultiPolygon")):
+        return JsonResponse({"detail": "boundary must be GeoJSON Polygon/MultiPolygon"},
+                            status=400)
+    centroid = ui.geom_centroid(boundary) if boundary else None
+
+    def _apply(obj):
+        if boundary:
+            obj.boundary = boundary
+            obj.area_hectares = ui.polygon_area_hectares(boundary)
+        if lat is not None:
+            obj.latitude = round(float(lat), 6)
+        elif centroid:
+            obj.latitude = centroid[0]
+        if lng is not None:
+            obj.longitude = round(float(lng), 6)
+        elif centroid:
+            obj.longitude = centroid[1]
+        obj.save()
+
+    # Whole-farm outline.
+    if body.get("organization_id") == org.id:
+        _apply(org)
+        return JsonResponse({"ok": True, "target": "farm",
+                             "area_hectares": str(org.area_hectares),
+                             "lat": org.latitude, "lng": org.longitude})
+
+    # A section / parcel.
     facility = Facility.objects.filter(id=body.get("facility_id"), organization=org).first()
     if facility is None:
         return JsonResponse({"detail": "parcel not found"}, status=404)
-    lat, lng = body.get("lat"), body.get("lng")
-    boundary = body.get("boundary") or {}
-    if lat is not None:
-        facility.latitude = round(float(lat), 6)
-    if lng is not None:
-        facility.longitude = round(float(lng), 6)
-    if boundary:
-        if not isinstance(boundary, dict) or boundary.get("type") not in ("Polygon", "MultiPolygon"):
-            return JsonResponse({"detail": "boundary must be GeoJSON Polygon/MultiPolygon"},
-                                status=400)
-        facility.boundary = boundary
-    facility.save()
-    return JsonResponse({"ok": True, "lat": facility.latitude, "lng": facility.longitude})
+    _apply(facility)
+    return JsonResponse({"ok": True, "target": "section",
+                         "area_hectares": str(facility.area_hectares),
+                         "lat": facility.latitude, "lng": facility.longitude})
 
 
 def people_registry(request: HttpRequest) -> HttpResponse:

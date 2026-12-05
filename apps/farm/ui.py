@@ -180,3 +180,57 @@ def next_actions(crop_entries: list[dict], limit: int = 4) -> list[dict]:
             })
     return out[:limit]
 
+
+
+# --- real geometry: area from a drawn polygon -------------------------------
+# Areas are COMPUTED from the actual GeoJSON the manager draws — never typed in
+# or invented. Equirectangular projection scaled at the polygon's centroid
+# latitude (spherical Earth, R = 6378137 m) with the shoelace formula; accurate
+# to well under 1% at farm scale. Holes (interior rings) are subtracted.
+import math
+
+_EARTH_R = 6378137.0
+
+
+def _ring_area_m2(ring: list) -> float:
+    """Signed shoelace area (m^2) of a ring of [lng, lat] points."""
+    if len(ring) < 3:
+        return 0.0
+    lat0 = math.radians(sum(p[1] for p in ring) / len(ring))
+    k = _EARTH_R * math.cos(lat0)
+    pts = [(math.radians(p[0]) * k, math.radians(p[1]) * _EARTH_R) for p in ring]
+    s = 0.0
+    for i in range(len(pts)):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % len(pts)]
+        s += x1 * y2 - x2 * y1
+    return abs(s) / 2.0
+
+
+def polygon_area_hectares(geom: dict) -> float:
+    """Hectares of a GeoJSON Polygon / MultiPolygon geometry (real area)."""
+    if not geom or geom.get("type") not in ("Polygon", "MultiPolygon"):
+        return 0.0
+    polys = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
+    total_m2 = 0.0
+    for poly in polys:
+        if not poly:
+            continue
+        total_m2 += _ring_area_m2(poly[0])          # outer ring
+        for hole in poly[1:]:                        # subtract holes
+            total_m2 -= _ring_area_m2(hole)
+    return round(max(total_m2, 0.0) / 10000.0, 4)
+
+
+def geom_centroid(geom: dict) -> tuple[float, float] | None:
+    """Centroid (lat, lng) of the outer ring — used to centre the map."""
+    if not geom or geom.get("type") not in ("Polygon", "MultiPolygon"):
+        return None
+    polys = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
+    for poly in polys:
+        if poly and len(poly[0]) >= 3:
+            outer = poly[0]
+            lng = sum(p[0] for p in outer) / len(outer)
+            lat = sum(p[1] for p in outer) / len(outer)
+            return (round(lat, 6), round(lng, 6))
+    return None

@@ -44,6 +44,16 @@ class Organization(models.Model):
     kind = models.CharField(max_length=20, choices=KIND_CHOICES)
     erp_ref = models.CharField(max_length=64, blank=True, help_text="Odoo res.partner id (anchor)")
     country = models.CharField(max_length=2, blank=True)
+    # --- farm map (docs/22): the whole-property outline the manager draws on
+    # the map. Only stored/drawn geometry is ever shown — nothing invented. ---
+    boundary = models.JSONField(
+        default=dict, blank=True,
+        help_text="GeoJSON Polygon/MultiPolygon of the whole farm perimeter")
+    area_hectares = models.DecimalField(
+        max_digits=12, decimal_places=4, null=True, blank=True,
+        help_text="Total farm area in hectares, computed from the drawn boundary")
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

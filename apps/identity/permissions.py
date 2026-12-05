@@ -21,8 +21,11 @@ SCOPE_EVENTS_WRITE = "events:write"
 SCOPE_BRIDGE_INGEST = "bridge:ingest"
 SCOPE_AI_USE = "ai:use"
 SCOPE_COMPLIANCE_EXPORT = "compliance:export"
+SCOPE_SENSORS_READ = "sensors:read"
+SCOPE_SENSORS_WRITE = "sensors:write"
 ALL_SCOPES = [SCOPE_EVENTS_READ, SCOPE_EVENTS_WRITE, SCOPE_BRIDGE_INGEST,
-              SCOPE_AI_USE, SCOPE_COMPLIANCE_EXPORT]
+              SCOPE_AI_USE, SCOPE_COMPLIANCE_EXPORT,
+              SCOPE_SENSORS_READ, SCOPE_SENSORS_WRITE]
 
 
 class ScopePermission(BasePermission):

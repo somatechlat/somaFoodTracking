@@ -25,14 +25,17 @@
     <input id="place-search" placeholder="Search a place (OpenStreetMap)…"
            style="max-width:320px;" autocomplete="off">
     <button class="btn sm ghost" type="button" id="search-btn">🔍 Search</button>
+    <button class="btn sm ghost" type="button" id="locate-me">📍 Locate me</button>
+    <button class="btn sm" type="button" id="draw-farm">✏️ Draw farm boundary</button>
     <div id="search-results" style="display:none;position:relative;"></div>
     <div class="spacer" style="flex:1;"></div>
-    <span class="soft" id="mode-hint" style="font-size:12.5px;">Click a parcel row → “Set position” or “Draw boundary”, then edit on the map.</span>
+    <span class="soft" id="mode-hint" style="font-size:12.5px;">“Draw farm boundary” maps the whole property; a section row → “Draw boundary” maps a planting area. GPS + drawn shapes only — real coordinates.</span>
   </div>
-  <div id="map" style="height:520px;width:100%;background:var(--bg-2);"></div>
+  <div id="map" style="height:560px;width:100%;background:var(--bg-2);"></div>
   <div style="padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-    <button class="btn sm" id="save-geo" type="button" disabled>💾 Save parcel position / boundary</button>
+    <button class="btn sm" id="save-geo" type="button" disabled>💾 Save boundary / position</button>
     <button class="btn sm ghost" id="cancel-geo" type="button" disabled>Cancel</button>
+    <span class="chip ok" id="area-readout" style="display:none;"></span>
     <span class="soft" style="font-size:11.5px;">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ·
       place search by Nominatim · tiles by the OSM tile service</span>
   </div>
@@ -126,9 +129,11 @@
 <link rel="stylesheet" href="/static/farm/vendor/leaflet/leaflet.css">
 <script src="/static/farm/vendor/leaflet/leaflet.js"></script>
 {{ geo|json_script:"geo-data" }}
+{{ farm_geo|json_script:"farm-geo-data" }}
 <script>
 (function () {
   var parcels = JSON.parse(document.getElementById("geo-data").textContent);
+  var farmGeo = JSON.parse(document.getElementById("farm-geo-data").textContent);
   var map = L.map("map", { zoomControl: true });
   var hasCoords = parcels.filter(function (p) { return p.lat !== null; });
 
@@ -137,23 +142,63 @@
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);
 
-  if (hasCoords.length) {
-    var group = [];
-    hasCoords.forEach(function (p) {
-      var marker = L.marker([p.lat, p.lng]).addTo(map)
-        .bindPopup("<b>" + p.name + "</b><br>" + p.code + " · " + p.sector +
-                   "<br>" + p.lat + ", " + p.lng);
-      group.push(marker);
-      if (p.boundary && p.boundary.type) {
-        var layer = L.geoJSON({ type: "Feature", properties: {}, geometry: p.boundary },
-          { color: "#FF4D00", weight: 2, fillOpacity: 0.12 }).addTo(map);
-        group.push(layer);
-      }
-    });
-    map.fitBounds(L.featureGroup(group).getBounds().pad(0.25));
-  } else {
-    map.setView([0.0407, -78.1449], 14); // demo region until parcels are georeferenced
+  function ringAreaHa(ring) {
+    if (ring.length < 3) return 0;
+    var R = 6378137, lat0 = 0, i;
+    for (i = 0; i < ring.length; i++) lat0 += ring[i][0];
+    lat0 = (lat0 / ring.length) * Math.PI / 180;
+    var k = R * Math.cos(lat0), s = 0;
+    for (i = 0; i < ring.length; i++) {
+      var a = ring[i], b = ring[(i + 1) % ring.length];
+      var x1 = a[1] * Math.PI / 180 * k, y1 = a[0] * Math.PI / 180 * R;
+      var x2 = b[1] * Math.PI / 180 * k, y2 = b[0] * Math.PI / 180 * R;
+      s += x1 * y2 - x2 * y1;
+    }
+    return Math.abs(s) / 2 / 10000;
   }
+
+  var fitItems = [];
+
+  if (farmGeo.boundary && farmGeo.boundary.type) {
+    var farmLayer = L.geoJSON({ type: "Feature", properties: {}, geometry: farmGeo.boundary },
+      { color: "#FF4D00", weight: 3, fillOpacity: 0.08, dashArray: "2 6" }).addTo(map);
+    fitItems.push(farmLayer);
+    farmLayer.bindPopup("<b>" + farmGeo.name + "</b><br>Whole farm · " +
+      (farmGeo.area ? farmGeo.area + " ha" : "area computed on save"));
+  }
+
+  hasCoords.forEach(function (p) {
+    var marker = L.marker([p.lat, p.lng]).addTo(map)
+      .bindPopup("<b>" + p.name + "</b><br>" + p.code + " · " + p.sector +
+                 "<br>" + (p.area ? p.area + " ha" : "no area yet"));
+    fitItems.push(marker);
+    if (p.boundary && p.boundary.type) {
+      var layer = L.geoJSON({ type: "Feature", properties: {}, geometry: p.boundary },
+        { color: "#8A6BFF", weight: 2, fillOpacity: 0.16 }).addTo(map);
+      fitItems.push(layer);
+    }
+  });
+
+  if (fitItems.length) {
+    map.fitBounds(L.featureGroup(fitItems).getBounds().pad(0.2));
+  } else {
+    map.setView([20, 0], 2);  // nothing georeferenced yet — neutral view
+  }
+
+  var meMarker = null;
+  document.getElementById("locate-me").onclick = function () {
+    if (!navigator.geolocation) { alert("Geolocation is not available in this browser."); return; }
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      var ll = [pos.coords.latitude, pos.coords.longitude];
+      if (meMarker) map.removeLayer(meMarker);
+      meMarker = L.marker(ll, { title: "My location" }).addTo(map)
+        .bindPopup("<b>You are here</b><br>" + ll[0].toFixed(6) + ", " + ll[1].toFixed(6));
+      map.flyTo(ll, 16);
+      meMarker.openPopup();
+    }, function () {
+      alert("Could not read your location (permission denied or unavailable).");
+    }, { enableHighAccuracy: true, timeout: 10000 });
+  };
 
   // --- Nominatim place search -------------------------------------------
   function search() {
@@ -189,12 +234,13 @@
   });
 
   // --- position / boundary editing ---------------------------------------
-  var mode = null;           // { id, name, type: 'point'|'polygon' }
+  var mode = null;           // { kind:'farm'|'section', id, name, type:'point'|'polygon' }
   var editLayers = [];
   var pending = { lat: null, lng: null, boundary: null };
   var hint = document.getElementById("mode-hint");
   var saveBtn = document.getElementById("save-geo");
   var cancelBtn = document.getElementById("cancel-geo");
+  var areaReadout = document.getElementById("area-readout");
 
   function clearEdit() {
     editLayers.forEach(function (l) { map.removeLayer(l); });
@@ -202,7 +248,8 @@
     mode = null;
     pending = { lat: null, lng: null, boundary: null };
     saveBtn.disabled = true; cancelBtn.disabled = true;
-    hint.textContent = "Click a parcel row → “Set position” or “Draw boundary”, then edit on the map.";
+    areaReadout.style.display = "none";
+    hint.textContent = "“Draw farm boundary” maps the whole property; a section row → “Draw boundary” maps a planting area.";
     map.off("click"); map.off("dblclick");
   }
   cancelBtn.onclick = clearEdit;
@@ -212,16 +259,47 @@
     return m ? m[1] : "";
   }
 
+  function startPolygonDraw(m) {
+    clearEdit();
+    mode = m;
+    hint.textContent = "BOUNDARY MODE — " + mode.name + ": click to add vertices, double-click to close.";
+    cancelBtn.disabled = false;
+    var pts = [];
+    var line = L.polyline([], { color: "#FF4D00", weight: 2, dashArray: "6 6" }).addTo(map);
+    editLayers.push(line);
+    map.on("click", function (e) {
+      pts.push([e.latlng.lat, e.latlng.lng]);
+      line.setLatLngs(pts);
+    });
+    map.on("dblclick", function () {
+      if (pts.length < 3) return;
+      var poly = L.polygon(pts, { color: "#FF4D00", weight: 2, fillOpacity: 0.12 }).addTo(map);
+      editLayers.push(poly);
+      pending.boundary = { type: "Polygon", coordinates: [pts.concat([pts[0]])] };
+      pending.lat = pts.reduce(function (a, p) { return a + p[0]; }, 0) / pts.length;
+      pending.lng = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length;
+      var ha = ringAreaHa(pts);
+      areaReadout.style.display = "inline";
+      areaReadout.textContent = "≈ " + ha.toFixed(4) + " ha (computed from shape)";
+      saveBtn.disabled = false;
+    });
+  }
+
+  document.getElementById("draw-farm").onclick = function () {
+    startPolygonDraw({ kind: "farm", id: farmGeo.id, name: farmGeo.name, type: "polygon" });
+  };
+
   document.querySelectorAll(".set-pos").forEach(function (btn) {
     btn.onclick = function () {
       clearEdit();
-      mode = { id: btn.dataset.id, name: btn.dataset.name, type: "point" };
+      mode = { kind: "section", id: btn.dataset.id, name: btn.dataset.name, type: "point" };
       hint.textContent = "POINT MODE — " + mode.name + ": click the map at its real position.";
       cancelBtn.disabled = false;
       map.on("click", function (e) {
         editLayers.forEach(function (l) { map.removeLayer(l); });
         editLayers = [L.marker(e.latlng).addTo(map)];
         pending.lat = e.latlng.lat; pending.lng = e.latlng.lng; pending.boundary = null;
+        areaReadout.style.display = "none";
         saveBtn.disabled = false;
       });
     };
@@ -229,46 +307,31 @@
 
   document.querySelectorAll(".draw-bnd").forEach(function (btn) {
     btn.onclick = function () {
-      clearEdit();
-      mode = { id: btn.dataset.id, name: btn.dataset.name, type: "polygon" };
-      hint.textContent = "BOUNDARY MODE — " + mode.name + ": click to add vertices, double-click to close.";
-      cancelBtn.disabled = false;
-      var pts = [];
-      var line = L.polyline([], { color: "#FF4D00", weight: 2, dashArray: "6 6" }).addTo(map);
-      editLayers.push(line);
-      map.on("click", function (e) {
-        pts.push([e.latlng.lat, e.latlng.lng]);
-        line.setLatLngs(pts);
-      });
-      map.on("dblclick", function () {
-        if (pts.length < 3) return;
-        var poly = L.polygon(pts, { color: "#FF4D00", weight: 2, fillOpacity: 0.12 }).addTo(map);
-        editLayers.push(poly);
-        pending.boundary = { type: "Polygon", coordinates: [pts.concat([pts[0]])] };
-        pending.lat = pts.reduce(function (a, p) { return a + p[0]; }, 0) / pts.length;
-        pending.lng = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length;
-        saveBtn.disabled = false;
-      });
+      startPolygonDraw({ kind: "section", id: btn.dataset.id, name: btn.dataset.name, type: "polygon" });
     };
   });
 
   saveBtn.onclick = function () {
     if (!mode) return;
+    var body = {
+      action: "geo_save",
+      lat: pending.lat, lng: pending.lng,
+      boundary: pending.boundary
+    };
+    if (mode.kind === "farm") body.organization_id = mode.id;
+    else body.facility_id = mode.id;
     fetch("", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRFToken": csrftoken()
-      },
-      body: JSON.stringify({
-        action: "geo_save",
-        facility_id: mode.id,
-        lat: pending.lat, lng: pending.lng,
-        boundary: pending.boundary
-      })
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrftoken() },
+      body: JSON.stringify(body)
     }).then(function (r) { return r.json(); }).then(function (res) {
-      if (res.ok) { location.reload(); }
-      else { alert("Save failed: " + (res.detail || "unknown error")); }
+      if (res.ok) {
+        if (res.area_hectares) {
+          areaReadout.style.display = "inline";
+          areaReadout.textContent = "Saved · " + res.area_hectares + " ha (computed)";
+        }
+        setTimeout(function () { location.reload(); }, 600);
+      } else { alert("Save failed: " + (res.detail || "unknown error")); }
     }).catch(function () { alert("Save failed (network)."); });
   };
 })();
