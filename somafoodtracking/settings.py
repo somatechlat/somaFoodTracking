@@ -212,6 +212,11 @@ SOMA = {
     # only). Must name a project activated in the agent — the SomaFoodTracking
     # project was created there (ADR-SFT-006).
     "AI_PROJECT_NAME": os.environ.get("SOMA_AI_PROJECT_NAME", "somafoodtracking"),
+    # Voyant analysis engine (integration VOYANT-INT-SOMAFOOD-1.0): SomaFood
+    # captures readings natively and syncs them to Voyant for analytics. URL +
+    # service key live in secrets.json (fail-closed: empty = sync disabled).
+    "VOYANT_BASE_URL": (SECRETS.get("VOYANT") or {}).get("BASE_URL", ""),
+    "VOYANT_API_KEY": (SECRETS.get("VOYANT") or {}).get("API_KEY", ""),
     # Dev-only CORS allowlist for the Flutter web client (F-22: never echo
     # arbitrary Origins). Topology, not a credential — env-overridable.
     "DEV_CORS_ORIGINS": [o.strip() for o in os.environ.get(

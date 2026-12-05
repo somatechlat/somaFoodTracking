@@ -552,3 +552,84 @@ def resources_registry(request: HttpRequest) -> HttpResponse:
         "resources": Resource.objects.filter(organization=org).select_related("facility"),
         "form": ResourceForm(organization=org), "error": error,
     })
+
+
+def sensors_registry(request: HttpRequest) -> HttpResponse:
+    """Sensor registry: place devices on sections, view live readings.
+
+    Registration issues the device push token ONCE (shown once, hash-only in
+    the DB). Readings come from real device captures — nothing simulated.
+    """
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
+    from apps.farm.forms import SensorForm
+    from apps.sensors import services as sensor_services
+    from apps.sensors.models import Sensor
+    from apps.sensors.services import SensorError
+
+    org, memberships = _scope_org(request, user)
+    if org is None:
+        raise Http404
+
+    error = ""
+    new_token = request.session.pop("sensor_device_token", None)
+    form = SensorForm(organization=org)
+    if request.method == "POST":
+        if not membership_for(user, org).can_manage:
+            raise Http404
+        form = SensorForm(request.POST, organization=org)
+        if form.is_valid():
+            facility = form.cleaned_data.get("facility")
+            try:
+                _, token = sensor_services.register_sensor(
+                    tenant=org.tenant, organization=org,
+                    external_id=form.cleaned_data["external_id"],
+                    name=form.cleaned_data["name"],
+                    sensor_type_code=form.cleaned_data["sensor_type"],
+                    facility_id=facility.id if facility else None)
+                request.session["sensor_device_token"] = token
+                return redirect(f"{request.path}?org={org.id}")
+            except SensorError as exc:
+                error = str(exc)
+        else:
+            error = "Please fix the sensor form."
+
+    sensors = []
+    for s in Sensor.objects.filter(organization=org).select_related("sensor_type", "facility"):
+        latest_map = {}
+        for r in s.readings.order_by("metric", "-ts"):
+            latest_map.setdefault(r.metric, r)
+        sensors.append({"sensor": s, "latest": latest_map})
+
+    return _render(request, "farm/sensors.html", {
+        "user": user, "nav": "sensors", "org": org,
+        "farms": [{"organization": m.organization} for m in memberships],
+        "sensors": sensors, "form": form, "error": error,
+        "new_token": new_token,
+    })
+
+
+def sensor_readings_json(request: HttpRequest, sensor_id: str) -> HttpResponse:
+    """Recent readings for the sensor read-modal (session-auth, org-scoped)."""
+    from django.http import JsonResponse
+
+    user = _current_user(request)
+    if user is None:
+        return JsonResponse({"detail": "auth required"}, status=401)
+    org, _ = _scope_org(request, user)
+    from apps.sensors.models import Sensor, SensorReading
+
+    s = Sensor.objects.filter(id=sensor_id, organization=org).first()
+    if s is None:
+        return JsonResponse({"detail": "sensor not found"}, status=404)
+    qs = SensorReading.objects.filter(sensor=s).order_by("-ts")
+    if request.GET.get("metric"):
+        qs = qs.filter(metric=request.GET["metric"])
+    try:
+        limit = min(max(int(request.GET.get("limit", 50)), 1), 1000)
+    except ValueError:
+        limit = 50
+    rows = [{"metric": r.metric, "value": r.value,
+             "ts": r.ts.isoformat(), "quality": r.quality} for r in qs[:limit]]
+    return JsonResponse({"sensor": s.external_id, "name": s.name, "readings": rows})

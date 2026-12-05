@@ -167,3 +167,62 @@ class TestReadingQuery:
             data=json.dumps({"values": {"soil_moisture": 1}}),
             content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {new_token}")
         assert new_push.status_code == 201
+
+
+class TestSensorConsole:
+    """Sensor registry page + read modal (session console)."""
+
+    @pytest.fixture
+    def console(self, tenant, db):
+        from django.contrib.auth.hashers import make_password
+
+        from apps.directory.models import Organization
+        from apps.farm.models import FarmMembership
+        from apps.identity.models import SomaUser
+        from tests.test_farm import login
+
+        org = Organization.objects.create(tenant=tenant, name="Console Farm", kind="farm")
+        user = SomaUser.objects.create(
+            username="sensor-boss", tenant=tenant,
+            password=make_password("SomaFarm!2026"))
+        FarmMembership.objects.create(user=user, organization=org, role="manager")
+        client = Client()
+        login(client, "sensor-boss")
+        return {"org": org, "client": client, "user": user}
+
+    def test_registry_page_renders_with_labels(self, console):
+        res = console["client"].get(f"/farm/sensors?org={console['org'].id}")
+        assert res.status_code == 200
+        content = res.content.decode()
+        assert "Sensor registry" in content
+        assert "Device ID (hardware EUI)" in content    # explicit label rendered
+        assert "Metric it measures" in content
+
+    def test_register_shows_token_once(self, console):
+        from apps.farm.forms import SensorForm
+
+        sensor_type = __import__("apps.sensors.models", fromlist=["SensorType"]).SensorType.objects.first()
+        res = console["client"].post(
+            f"/farm/sensors?org={console['org'].id}",
+            {"org": console["org"].id, "external_id": "eui-console-1",
+             "name": "Console probe", "sensor_type": sensor_type.metric_key})
+        assert res.status_code == 302
+        follow = console["client"].get(f"/farm/sensors?org={console['org'].id}")
+        assert "shown once" in follow.content.decode().lower() or "sft_" in follow.content.decode()
+
+    def test_read_modal_json(self, console):
+        from apps.sensors import services as svc
+        from apps.sensors.models import SensorType
+
+        stype = SensorType.objects.first()
+        sensor, token = svc.register_sensor(
+            tenant=console["org"].tenant, organization=console["org"],
+            external_id="eui-modal-1", name="Modal probe",
+            sensor_type_code=stype.metric_key)
+        svc.store_reading(sensor=sensor, values={"soil_moisture": 42.0},
+                          ts="2026-12-05T21:00:00Z")
+        res = console["client"].get(f"/farm/sensors/{sensor.id}/readings")
+        assert res.status_code == 200
+        data = res.json()
+        assert data["sensor"] == "eui-modal-1"
+        assert data["readings"][0]["value"] == 42.0

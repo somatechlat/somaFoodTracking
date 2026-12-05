@@ -81,6 +81,9 @@ class Sensor(models.Model):
         max_length=128, blank=True,
         help_text="Hash of the device push token — the plaintext is shown once at creation")
     last_seen_at = models.DateTimeField(null=True, blank=True)
+    voyant_synced_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Watermark: readings up to here have been synced to Voyant")
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

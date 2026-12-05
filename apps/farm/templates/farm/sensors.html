@@ -1,0 +1,139 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "farm/base_app.html" %}
+{% block title %}Sensors{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">Master data · Sensors</div>
+    <h1>Sensors</h1>
+    <p class="soft">Field devices on the sections of <b>{{ org.name }}</b>. Each device
+      pushes real readings with its own token; read them live here or on the map.</p>
+  </div>
+  <div>
+    {% for f in farms %}
+    <a class="chip {% if f.organization.id == org.id %}accent{% endif %}" href="?org={{ f.organization.id }}">{{ f.organization.name }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if new_token %}
+<div class="card" style="border-color:var(--accent);">
+  <h2>🔑 Device token — shown once</h2>
+  <p class="soft">Copy this now — it is stored only as a hash and cannot be shown again.
+    Configure the device (or the MQTT bridge) to send it as a bearer token.</p>
+  <div class="mono" style="background:var(--bg-2);padding:10px;border-radius:8px;word-break:break-all;">{{ new_token }}</div>
+  <p class="honest" style="margin-top:8px;">Send a reading:
+    <code class="mono">POST /api/v1/sensors/<device-id>/readings</code> with header
+    <code class="mono">Authorization: Bearer {{ new_token|slice:":18" }}…</code></p>
+</div>
+{% endif %}
+
+<div class="grid split-2-1">
+  <div class="card">
+    <h2>Sensor registry <span class="right soft">{{ sensors|length }} device{{ sensors|length|pluralize }}</span></h2>
+    <table class="data">
+      <thead><tr><th>Name</th><th>Device ID</th><th>Metric</th><th>Section</th><th>Status</th><th>Latest</th><th></th></tr></thead>
+      <tbody>
+        {% for row in sensors %}
+        <tr>
+          <td><b>{{ row.sensor.name }}</b></td>
+          <td class="mono">{{ row.sensor.external_id }}</td>
+          <td><span class="chip">{{ row.sensor.sensor_type.name }}</span></td>
+          <td>{% if row.sensor.facility %}{{ row.sensor.facility.code|default:row.sensor.facility.name }}{% else %}—{% endif %}</td>
+          <td>{% if row.sensor.is_online %}<span class="chip ok">Online</span>
+              {% else %}<span class="chip">Idle</span>{% endif %}</td>
+          <td class="mono">
+            {% for metric, r in row.latest.items %}{{ r.value }} {{ r.sensor.unit }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+          </td>
+          <td><button class="btn sm ghost read-sensor"
+                      data-id="{{ row.sensor.id }}" data-name="{{ row.sensor.name }}"
+                      type="button">📈 Read</button></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="soft">No sensors yet — register a device to start capturing real field data.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="honest" style="margin-top:12px;">
+      Readings are recorded only when a device actually pushes them — never simulated.
+      Map sensors on <a href="{% url 'farm-land' %}">Land & Map</a>.
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Add sensor</h2>
+    {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="org" value="{{ org.id }}">
+      <div style="margin-bottom:10px;">
+        {{ form.external_id.label_tag }}{{ form.external_id }}
+        {% if form.external_id.help_text %}<div class="soft" style="font-size:12px;">{{ form.external_id.help_text }}</div>{% endif %}
+      </div>
+      <div style="margin-bottom:10px;">{{ form.name.label_tag }}{{ form.name }}</div>
+      <div style="margin-bottom:10px;">{{ form.sensor_type.label_tag }}{{ form.sensor_type }}</div>
+      <div style="margin-bottom:10px;">{{ form.facility.label_tag }}{{ form.facility }}</div>
+      <button class="btn sm" type="submit">Register sensor</button>
+    </form>
+    <div class="honest" style="margin-top:12px;">
+      Registering issues a one-time device token. Devices then
+      <code class="mono">POST /api/v1/sensors/<device-id>/readings</code>
+      with <code class="mono">{"values": {"soil_moisture": 42.1}}</code>.
+    </div>
+  </div>
+</div>
+
+<!-- Read modal -->
+<div id="sensor-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;">
+  <div class="card" style="max-width:640px;margin:8vh auto;max-height:80vh;overflow:auto;">
+    <h2>📈 <span id="modal-title">Sensor</span>
+      <button class="btn sm ghost right" id="modal-close" type="button">✕ Close</button></h2>
+    <div id="modal-body"><p class="soft">Loading readings…</p></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var modal = document.getElementById("sensor-modal");
+  var body = document.getElementById("modal-body");
+  var title = document.getElementById("modal-title");
+  document.getElementById("modal-close").onclick = function () { modal.style.display = "none"; };
+  modal.addEventListener("click", function (e) { if (e.target === modal) modal.style.display = "none"; });
+
+  document.querySelectorAll(".read-sensor").forEach(function (btn) {
+    btn.onclick = function () {
+      title.textContent = btn.dataset.name;
+      body.innerHTML = '<p class="soft">Loading readings…</p>';
+      modal.style.display = "block";
+      fetch("/farm/sensors/" + btn.dataset.id + "/readings?limit=100")
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!d.readings || !d.readings.length) {
+            body.innerHTML = '<p class="soft">No readings captured yet. The device must push data first.</p>';
+            return;
+          }
+          var latest = {};
+          d.readings.forEach(function (r) { if (!(r.metric in latest)) latest[r.metric] = r; });
+          var html = '<h3>Latest</h3><table class="data"><thead><tr><th>Metric</th><th>Value</th><th>At</th></tr></thead><tbody>';
+          Object.keys(latest).forEach(function (m) {
+            var r = latest[m];
+            html += "<tr><td>" + m + "</td><td class='mono'>" + r.value + "</td><td class='soft'>" + r.ts + "</td></tr>";
+          });
+          html += "</tbody></table><h3 style='margin-top:14px;'>Recent readings</h3>" +
+            "<table class='data'><thead><tr><th>At</th><th>Metric</th><th>Value</th><th>Quality</th></tr></thead><tbody>";
+          d.readings.forEach(function (r) {
+            html += "<tr><td class='soft'>" + r.ts + "</td><td>" + r.metric + "</td><td class='mono'>" + r.value + "</td><td>" + r.quality + "</td></tr>";
+          });
+          html += "</tbody></table>";
+          body.innerHTML = html;
+        })
+        .catch(function () { body.innerHTML = '<p style="color:var(--alert);">Could not load readings.</p>'; });
+    };
+  });
+})();
+</script>
+{% endblock %}

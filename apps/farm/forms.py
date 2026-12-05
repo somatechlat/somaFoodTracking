@@ -95,3 +95,25 @@ class ResourceForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.fields["facility"].queryset = Facility.objects.filter(
             organization=organization, is_active=True)
+
+
+class SensorForm(forms.Form):
+    """Register a field sensor (device) on a section — master data first."""
+
+    external_id = forms.CharField(
+        max_length=128, label="Device ID (hardware EUI)",
+        help_text="The device's unique hardware id, e.g. eui-0004a30b001c0530")
+    name = forms.CharField(max_length=160, label="Sensor name")
+    sensor_type = forms.ChoiceField(choices=[], label="Metric it measures")
+    facility = forms.ModelChoiceField(
+        queryset=None, required=False, label="Section (planting area)")
+
+    def __init__(self, *args, organization=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.sensors.models import SensorType
+
+        self.fields["sensor_type"].choices = [
+            (t.metric_key, f"{t.name} ({t.unit})")
+            for t in SensorType.objects.filter(is_active=True)]
+        self.fields["facility"].queryset = Facility.objects.filter(
+            organization=organization, is_active=True)
