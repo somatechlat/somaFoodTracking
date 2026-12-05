@@ -11,3 +11,5 @@
 - NOTE (incident, resolved): uncommitted apps/compliance/models.py|apps.py|__init__.py were overwritten mid-session and RESTORED from b8e6162; TraceabilityPlan merged alongside CompliancePack/EvidenceDocument (migration compliance.0003). No loss.
 - Shared console glue moved to apps/portal/console.py (render_console, current_console_user); farm views rewired.
 - 70 tests green. Farm console /farm/ now redirects to login (was 404 for anonymous).
+- 2026-12-05 · orchestrator · commit 6cee057 — security hardening (secrets.json-only, Postgres 16 on :5433, no env credentials, headers, rate limit), ISO docs 15/16/17, arch fixes F-01..F-05,F-07 (tenant pinning, chain/idempotency constraints, honest Fabric, outbox rewrite)
+- 2026-12-05 · orchestrator · commit 15f529a — arch fixes F-06,F-08 (LotRelation genealogy writer + recall blast_radius; QR journey decoupled from inline AI, /t/<lot>/story cached endpoint)
