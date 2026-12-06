@@ -38,6 +38,7 @@
     <span class="soft" style="font-size:12.5px;">Save to:</span>
     <span class="chip accent" id="target-label" style="font-size:11.5px;">none selected</span>
     <button class="btn sm" id="save-geo" type="button" disabled>💾 Save shape</button>
+    <button class="btn sm ghost" id="delete-shape" type="button" disabled>🗑 Delete shape</button>
     <button class="btn sm ghost" id="clear-draw" type="button" disabled>🧹 Clear drawing</button>
     <button class="btn sm ghost" id="remove-shape" type="button" disabled>⌫ Remove saved shape</button>
     <button class="btn sm ghost" id="cancel-geo" type="button">Cancel</button>
@@ -246,6 +247,7 @@
   var saveBtn = document.getElementById("save-geo");
   var clearBtn = document.getElementById("clear-draw");
   var removeBtn = document.getElementById("remove-shape");
+  var deleteBtn = document.getElementById("delete-shape");
   var cancelBtn = document.getElementById("cancel-geo");
   var areaReadout = document.getElementById("area-readout");
   var targetLabel = document.getElementById("target-label");
@@ -305,6 +307,7 @@
     saveBtn.disabled = !(hasShape && target);
     removeBtn.disabled = !target;
     clearBtn.disabled = drawnItems.getLayers().length === 0;
+    deleteBtn.disabled = !(currentPolygon() || currentMarker());
   }
 
   function clearDrawing() {
@@ -548,6 +551,17 @@
   };
 
   clearBtn.onclick = function () { clearDrawing(); };
+
+  // 🗑 Delete the currently selected/working shape (pin or polygon) immediately.
+  deleteBtn.onclick = function () {
+    var poly = currentPolygon(), mk = currentMarker(), removed = false;
+    if (poly) { drawnItems.removeLayer(poly); removed = true; }
+    if (mk) { drawnItems.removeLayer(mk); removed = true; }
+    syncPending();
+    hint.innerHTML = removed
+      ? "🗑 Working shape removed. <b>The saved shape on the record is untouched</b> — use ⌫ Remove saved shape to clear that from the record."
+      : "No shape selected to delete — draw or load a shape first.";
+  };
 
   removeBtn.onclick = function () {
     if (!target) return;
