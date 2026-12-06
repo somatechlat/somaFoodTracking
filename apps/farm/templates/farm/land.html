@@ -259,13 +259,57 @@
     return m ? m[1] : "";
   }
 
-  // Make a polygon's corners draggable (vertex editing) and keep pending in sync.
+  // Recursively shift nested LatLng arrays (polygon rings / holes).
+  function shiftRing(latlngs, dLat, dLng) {
+    return latlngs.map(function (ll) {
+      return Array.isArray(ll) ? shiftRing(ll, dLat, dLng)
+                               : L.latLng(ll.lat + dLat, ll.lng + dLng);
+    });
+  }
+
+  // Drag a polygon's BODY to move the whole shape to a new coordinate.
+  function enableShapeTranslate(layer) {
+    if (layer._translateBound) return layer;
+    layer._translateBound = true;
+    layer.on("mousedown", function (e) {
+      if (pointMode || !layer._map) return;
+      var map = layer._map;
+      var start = e.latlng;
+      var orig = layer.getLatLngs();
+      map.dragging.disable();
+      function move(ev) {
+        layer.setLatLngs(shiftRing(orig, ev.latlng.lat - start.lat, ev.latlng.lng - start.lng));
+      }
+      function up() {
+        map.off("mousemove", move).off("mouseup", up);
+        map.dragging.enable();
+        if (layer.editing && layer.editing.enabled()) layer.editing.updateMarkers();
+        syncPending();
+      }
+      map.on("mousemove", move).on("mouseup", up);
+      L.DomEvent.stop(e.originalEvent || e);
+    });
+    return layer;
+  }
+
+  // Make a polygon's corners draggable (vertex editing) + body movable + keep pending in sync.
   function enableVertexEdit(layer) {
     if (layer.editing) {
       layer.editing.enable();
       layer.on("edit", syncPending);
     }
+    if (layer instanceof L.Polygon || layer instanceof L.Rectangle) {
+      enableShapeTranslate(layer);
+    }
     return layer;
+  }
+
+  // Hide/show a record's read-only saved copy while it is loaded for editing.
+  function setSavedVisible(id, visible) {
+    (savedShapes[id] || []).forEach(function (l) {
+      if (visible) { if (!map.hasLayer(l)) savedLayer.addLayer(l); }
+      else { savedLayer.removeLayer(l); }
+    });
   }
 
   function currentPolygon() {
@@ -333,7 +377,10 @@
     }
   }
 
+  var editingSavedId = null;   // record whose read-only saved copy is hidden while editing
   function setTarget(t) {
+    // switching targets: re-show the previously hidden read-only copy first
+    if (editingSavedId !== null) { setSavedVisible(editingSavedId, true); editingSavedId = null; }
     target = t;
     targetLabel.textContent = t.name + (t.kind === "farm" ? " (whole farm)" : " (section)");
     clearDrawing();
@@ -348,9 +395,13 @@
       L.geoJSON({ type: "Feature", properties: {}, geometry: geom })
         .eachLayer(function (l) { enableVertexEdit(l); drawnItems.addLayer(l); });
     } else if (lat !== null && lng !== null) {
-      var m = L.marker([lat, lng]);
-      if (m.dragging) m.dragging.enable();
+      var m = L.marker([lat, lng], { draggable: true }).on("drag", syncPending).on("dragend", syncPending);
       drawnItems.addLayer(m);
+    }
+    // hide the read-only saved copy — it is now loaded editable in the working layer
+    if (t.kind === "section" && savedShapes[t.id] && savedShapes[t.id].length) {
+      setSavedVisible(t.id, false);
+      editingSavedId = t.id;
     }
     syncPending();
     return { geom: geom, lat: lat, lng: lng };
@@ -394,8 +445,7 @@
     var drop = [];
     drawnItems.eachLayer(function (l) { if (l instanceof L.Marker) drop.push(l); });
     drop.forEach(function (l) { drawnItems.removeLayer(l); });
-    var m = L.marker(e.latlng);
-    if (m.dragging) m.dragging.enable();
+    var m = L.marker(e.latlng, { draggable: true }).on("drag", syncPending).on("dragend", syncPending);
     drawnItems.addLayer(m);
     syncPending();
     hint.innerHTML = "📍 Pin set for <b>" + target.name + "</b> — drag it to fine-tune, then 💾 Save.";
@@ -409,28 +459,35 @@
       if (isMarker ? (l instanceof L.Marker) : (l instanceof L.Polygon || l instanceof L.Rectangle)) drop.push(l);
     });
     drop.forEach(function (l) { drawnItems.removeLayer(l); });
-    if (isMarker && e.layer.dragging) e.layer.dragging.enable();
-    if (!isMarker) enableVertexEdit(e.layer);
-    drawnItems.addLayer(e.layer);
+    if (isMarker) {
+      var mk = L.marker(e.layer.getLatLng(), { draggable: true }).on("drag", syncPending).on("dragend", syncPending);
+      drawnItems.addLayer(mk);
+    } else {
+      enableVertexEdit(e.layer);
+      drawnItems.addLayer(e.layer);
+    }
     syncPending();
     if (!target) hint.textContent = "Shape drawn — now pick where to save it (a row’s 📍 Set position / ⬡ Draw boundary, or Draw farm boundary), then 💾 Save.";
   });
   map.on(L.Draw.Event.EDITED, function () { syncPending(); });
   map.on(L.Draw.Event.DELETED, function () { syncPending(); });
+  map.on(L.Draw.Event.EDITMOVE, function () { syncPending(); });
+  map.on(L.Draw.Event.EDITVERTEX, function () { syncPending(); });
 
-  // 🎯 Show on map: fly to a row's saved position/area and open its popup.
+  // 🎯 Show on map: fly to the row, load its saved shape EDITABLE (drag to move,
+  //    corners to reshape) and set it as the save target.
   document.querySelectorAll(".show-geo").forEach(function (btn) {
     btn.onclick = function () {
       var t = { kind: "section", id: btn.dataset.id, name: btn.dataset.name };
-      target = null;
       pointMode = false;
       map.getContainer().style.cursor = "";
-      targetLabel.textContent = "none selected";
+      var rec = byId[t.id] || {};
+      setTarget(t);                 // loads the saved shape editable + sets target
       flyToTarget(t);
-      var group = savedShapes[btn.dataset.id] || [];
-      if (group.length && group[0].openPopup) { group[0].openPopup(); }
-      hint.innerHTML = "🎯 SHOWING <b>" + btn.dataset.name + "</b>" +
-        (group.length ? " — its saved area is highlighted below." : " — no saved position/area yet. Use 📍 Set position or ⬡ Draw boundary.");
+      var has = (rec.boundary && rec.boundary.type) || rec.lat !== null;
+      hint.innerHTML = has
+        ? "🎯 <b>" + btn.dataset.name + "</b> loaded — <b>drag the shape to move it</b>, drag the corners to reshape, or 📐 type an area. 💾 Save when done."
+        : "🎯 <b>" + btn.dataset.name + "</b> — no saved shape yet. 📍 Set position or ⬡ Draw boundary, then 💾 Save.";
     };
   });
 
@@ -532,11 +589,11 @@
   });
 
   function post(body, okMsg) {
-    fetch("", {
+    fetch(location.pathname + location.search, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-CSRFToken": csrftoken() },
       body: JSON.stringify(body)
-    }).then(function (r) { return r.json(); }).then(function (res) {
+    }).then(function (r) { return r.json().catch(function () { return { ok: false, detail: "HTTP " + r.status }; }); }).then(function (res) {
       if (res.ok) { setTimeout(function () { location.reload(); }, 500); }
       else { alert((okMsg || "Save") + " failed: " + (res.detail || "unknown error")); }
     }).catch(function () { alert((okMsg || "Save") + " failed (network)."); });
@@ -573,13 +630,14 @@
   };
 
   cancelBtn.onclick = function () {
+    if (editingSavedId !== null) { setSavedVisible(editingSavedId, true); editingSavedId = null; }
     clearDrawing();
     target = null;
     pointMode = false;
     map.getContainer().style.cursor = "";
     targetLabel.textContent = "none selected";
     removeBtn.disabled = true;
-    hint.textContent = "Pick a save target (a row’s 📍 Set position / ⬡ Draw boundary, or Draw farm boundary), then draw · edit · delete with the map toolbar.";
+    hint.textContent = "Pick a save target (a row’s 📍 Set position / ⬡ Draw boundary, or 🎯 Show on map), then draw · edit · delete with the map toolbar.";
   };
 
   // --- locate me ---------------------------------------------------------
