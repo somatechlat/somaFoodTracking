@@ -26,9 +26,7 @@ from django.http import HttpRequest, HttpResponse
 # (least privilege) and let deployments extend via env.
 _MAP_IMG_SRCS = os.environ.get(
     "SOMA_CSP_MAP_IMG_SRCS",
-    "https://tile.openstreetmap.org https://*.tile.openstreetmap.org "
-    "https://basemaps.cartocdn.com https://*.basemaps.cartocdn.com "
-    "https://tile.openstreetmap.fr https://*.tile.openstreetmap.fr",
+    "https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
 )
 _MAP_CONNECT_SRCS = os.environ.get(
     "SOMA_CSP_MAP_CONNECT_SRCS",

@@ -44,7 +44,7 @@
     <span class="chip ok" id="area-readout" style="display:none;"></span>
     <div class="spacer" style="flex:1;"></div>
     <span class="soft" style="font-size:11.5px;">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ·
-      search Nominatim · tiles: OSM / CARTO / HOT</span>
+      search Nominatim · tiles: OpenStreetMap</span>
   </div>
 </div>
 
@@ -70,8 +70,9 @@
             {% endif %}
           </td>
           <td style="white-space:nowrap;">
-            <button class="btn sm ghost set-pos" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">Set position</button>
-            <button class="btn sm ghost draw-bnd" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">Draw boundary</button>
+            <button class="btn sm ghost show-geo" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">🎯 Show on map</button>
+            <button class="btn sm ghost set-pos" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">📍 Set position</button>
+            <button class="btn sm ghost draw-bnd" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">⬡ Draw boundary</button>
           </td>
         </tr>
         {% empty %}
@@ -157,22 +158,12 @@
   var byId = {};
   parcels.forEach(function (p) { byId[p.id] = p; });
 
-  // --- base layers (all OpenStreetMap data; choose a style) ---------------
-  var voyager = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    maxZoom: 20, subdomains: "abcd",
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>'
-  });
+  // --- base layer: OpenStreetMap only (no third-party map, no API key) ----
   var osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   });
-  var hot = L.tileLayer("https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png", {
-    maxZoom: 19, subdomains: "abc",
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · style HOT'
-  });
-  var map = L.map("map", { zoomControl: true, layers: [voyager] });
-  L.control.layers({ "Street (Voyager)": voyager, "OpenStreetMap": osm, "Humanitarian": hot },
-    null, { position: "topright", collapsed: false }).addTo(map);
+  var map = L.map("map", { zoomControl: true, layers: [osm] });
 
   function ringAreaHa(ring) {
     if (ring.length < 3) return 0;
@@ -191,6 +182,7 @@
 
   // --- saved shapes (read-only display) ----------------------------------
   var savedLayer = L.layerGroup().addTo(map);
+  var savedShapes = {};
   var fitItems = [];
   if (farmGeo.boundary && farmGeo.boundary.type) {
     var farmLayer = L.geoJSON({ type: "Feature", properties: {}, geometry: farmGeo.boundary },
@@ -201,18 +193,23 @@
     fitItems.push(farmLayer);
   }
   parcels.forEach(function (p) {
-    if (p.lat === null) return;
-    var marker = L.marker([p.lat, p.lng])
-      .bindPopup("<b>" + p.name + "</b><br>" + p.code + " · " + p.sector +
-                 "<br>" + (p.area ? p.area + " ha" : "no area yet"));
-    savedLayer.addLayer(marker);
-    fitItems.push(marker);
+    var group = [];
+    if (p.lat !== null && p.lng !== null) {
+      var marker = L.marker([p.lat, p.lng])
+        .bindPopup("<b>" + p.name + "</b><br>" + p.code + " · " + p.sector +
+                   "<br>" + (p.area ? p.area + " ha" : "no area yet"));
+      savedLayer.addLayer(marker);
+      fitItems.push(marker);
+      group.push(marker);
+    }
     if (p.boundary && p.boundary.type) {
       var layer = L.geoJSON({ type: "Feature", properties: {}, geometry: p.boundary },
         { color: "#8A6BFF", weight: 2, fillOpacity: 0.16 });
-      layer.eachLayer(function (l) { savedLayer.addLayer(l); });
+      layer.bindPopup("<b>" + p.name + "</b><br>" + p.code + " boundary · " + (p.area ? p.area + " ha" : "area on save"));
+      layer.eachLayer(function (l) { savedLayer.addLayer(l); group.push(l); });
       fitItems.push(layer);
     }
+    savedShapes[p.id] = group;
   });
   if (fitItems.length) {
     map.fitBounds(L.featureGroup(fitItems).getBounds().pad(0.2));
@@ -286,6 +283,23 @@
     syncPending();
   }
 
+  // Bring the map to a record's real position/area (point or boundary).
+  function flyToTarget(t) {
+    var geom = null, lat = null, lng = null;
+    if (t.kind === "farm") {
+      geom = farmGeo.boundary; lat = farmGeo.lat; lng = farmGeo.lng;
+    } else {
+      var rec = byId[t.id];
+      if (rec) { geom = rec.boundary; lat = rec.lat; lng = rec.lng; }
+    }
+    if (geom && geom.type) {
+      var gl = L.geoJSON({ type: "Feature", properties: {}, geometry: geom });
+      map.fitBounds(gl.getBounds().pad(0.3), { maxZoom: 18 });
+    } else if (lat !== null && lng !== null) {
+      map.flyTo([lat, lng], 18);
+    }
+  }
+
   function setTarget(t) {
     target = t;
     targetLabel.textContent = t.name + (t.kind === "farm" ? " (whole farm)" : " (section)");
@@ -301,39 +315,102 @@
       L.geoJSON({ type: "Feature", properties: {}, geometry: geom })
         .eachLayer(function (l) { drawnItems.addLayer(l); });
     } else if (lat !== null && lng !== null) {
-      drawnItems.addLayer(L.marker([lat, lng]));
+      var m = L.marker([lat, lng]);
+      if (m.dragging) m.dragging.enable();
+      drawnItems.addLayer(m);
     }
     syncPending();
-    hint.innerHTML = "EDITING <b>" + t.name + "</b> — use the toolbar ✏️ to draw, drag the vertices to reshape, or 🗑 to delete the shape. 💾 Save writes it to the record; ⌫ Remove clears the saved shape (keeps the record).";
+    return { geom: geom, lat: lat, lng: lng };
   }
 
+  // Direct point mode: click the map to drop/move a single draggable pin.
+  var pointMode = false;
+  function enterPointMode(t) {
+    setTarget(t);
+    // point mode edits a pin only — drop any polygon
+    var rm = [];
+    drawnItems.eachLayer(function (l) { if (l instanceof L.Polygon || l instanceof L.Rectangle) rm.push(l); });
+    rm.forEach(function (l) { drawnItems.removeLayer(l); });
+    flyToTarget(t);
+    pointMode = true;
+    map.getContainer().style.cursor = "crosshair";
+    syncPending();
+    hint.innerHTML = "📍 SET POSITION — <b>" + t.name + "</b>: <b>click on the map</b> to drop the pin (drag it to fine-tune). 💾 Save when done.";
+  }
+  function enterBoundaryMode(t) {
+    setTarget(t);
+    // boundary mode edits an area only — drop any stray pin
+    var rm = [];
+    drawnItems.eachLayer(function (l) { if (l instanceof L.Marker) rm.push(l); });
+    rm.forEach(function (l) { drawnItems.removeLayer(l); });
+    flyToTarget(t);
+    pointMode = false;
+    map.getContainer().style.cursor = "";
+    syncPending();
+    hint.innerHTML = "⬡ DRAW BOUNDARY — <b>" + t.name + "</b>: <b>click to add corners, double-click to close</b> the area (drag corners to reshape). 💾 Save when done.";
+    var poly = new L.Draw.Polygon(map, {
+      shapeOptions: { color: "#FF4D00", weight: 2, fillOpacity: 0.12 },
+      showArea: true, allowIntersection: false, metric: true
+    });
+    poly.enable();
+  }
+
+  // Map click = drop the pin when in point mode (no toolbar hunting needed).
+  map.on("click", function (e) {
+    if (!pointMode || !target) return;
+    var drop = [];
+    drawnItems.eachLayer(function (l) { if (l instanceof L.Marker) drop.push(l); });
+    drop.forEach(function (l) { drawnItems.removeLayer(l); });
+    var m = L.marker(e.latlng);
+    if (m.dragging) m.dragging.enable();
+    drawnItems.addLayer(m);
+    syncPending();
+    hint.innerHTML = "📍 Pin set for <b>" + target.name + "</b> — drag it to fine-tune, then 💾 Save.";
+  });
+
   map.on(L.Draw.Event.CREATED, function (e) {
+    if (e.layerType === "marker") { pointMode = false; map.getContainer().style.cursor = ""; }
     var isMarker = e.layerType === "marker";
     var drop = [];
     drawnItems.eachLayer(function (l) {
       if (isMarker ? (l instanceof L.Marker) : (l instanceof L.Polygon || l instanceof L.Rectangle)) drop.push(l);
     });
     drop.forEach(function (l) { drawnItems.removeLayer(l); });
+    if (isMarker && e.layer.dragging) e.layer.dragging.enable();
     drawnItems.addLayer(e.layer);
     syncPending();
-    if (!target) hint.textContent = "Shape drawn — now pick where to save it (a row’s Set position / Draw boundary, or Draw farm boundary), then 💾 Save.";
+    if (!target) hint.textContent = "Shape drawn — now pick where to save it (a row’s 📍 Set position / ⬡ Draw boundary, or Draw farm boundary), then 💾 Save.";
   });
   map.on(L.Draw.Event.EDITED, function () { syncPending(); });
   map.on(L.Draw.Event.DELETED, function () { syncPending(); });
 
+  // 🎯 Show on map: fly to a row's saved position/area and open its popup.
+  document.querySelectorAll(".show-geo").forEach(function (btn) {
+    btn.onclick = function () {
+      var t = { kind: "section", id: btn.dataset.id, name: btn.dataset.name };
+      target = null;
+      pointMode = false;
+      map.getContainer().style.cursor = "";
+      targetLabel.textContent = "none selected";
+      flyToTarget(t);
+      var group = savedShapes[btn.dataset.id] || [];
+      if (group.length && group[0].openPopup) { group[0].openPopup(); }
+      hint.innerHTML = "🎯 SHOWING <b>" + btn.dataset.name + "</b>" +
+        (group.length ? " — its saved area is highlighted below." : " — no saved position/area yet. Use 📍 Set position or ⬡ Draw boundary.");
+    };
+  });
+
   document.getElementById("draw-farm").onclick = function () {
-    setTarget({ kind: "farm", id: farmGeo.id, name: farmGeo.name });
+    enterBoundaryMode({ kind: "farm", id: farmGeo.id, name: farmGeo.name });
   };
   document.querySelectorAll(".set-pos").forEach(function (btn) {
     btn.onclick = function () {
-      setTarget({ kind: "section", id: btn.dataset.id, name: btn.dataset.name });
-      hint.innerHTML = "POINT MODE — <b>" + btn.dataset.name + "</b>: click the marker tool, then drop it at the real position. 💾 Save when done.";
+      enterPointMode({ kind: "section", id: btn.dataset.id, name: btn.dataset.name });
     };
   });
   document.querySelectorAll(".draw-bnd").forEach(function (btn) {
     btn.onclick = function () {
-      setTarget({ kind: "section", id: btn.dataset.id, name: btn.dataset.name });
-      hint.innerHTML = "BOUNDARY MODE — <b>" + btn.dataset.name + "</b>: use the polygon/rectangle tool to digitize the planting area. 💾 Save when done.";
+      enterBoundaryMode({ kind: "section", id: btn.dataset.id, name: btn.dataset.name });
     };
   });
 
@@ -370,9 +447,11 @@
   cancelBtn.onclick = function () {
     clearDrawing();
     target = null;
+    pointMode = false;
+    map.getContainer().style.cursor = "";
     targetLabel.textContent = "none selected";
     removeBtn.disabled = true;
-    hint.textContent = "Pick a save target (a row’s Set position / Draw boundary, or Draw farm boundary), then draw ✏️ · edit · delete with the map toolbar.";
+    hint.textContent = "Pick a save target (a row’s 📍 Set position / ⬡ Draw boundary, or Draw farm boundary), then draw · edit · delete with the map toolbar.";
   };
 
   // --- locate me ---------------------------------------------------------
