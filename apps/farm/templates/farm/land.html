@@ -42,6 +42,16 @@
     <button class="btn sm ghost" id="remove-shape" type="button" disabled>⌫ Remove saved shape</button>
     <button class="btn sm ghost" id="cancel-geo" type="button">Cancel</button>
     <span class="chip ok" id="area-readout" style="display:none;"></span>
+    <span style="width:1px;height:22px;background:var(--border);margin:0 2px;"></span>
+    <label for="target-area" class="soft" style="font-size:12.5px;">Target area</label>
+    <input id="target-area" type="number" min="0" step="any" placeholder="e.g. 50"
+           style="width:92px;max-width:110px;" autocomplete="off"
+           title="Type an area — the selected shape is drawn/corrected to exactly this size">
+    <select id="target-area-unit" style="width:66px;" title="Area unit">
+      <option value="m2">m²</option>
+      <option value="ha">ha</option>
+    </select>
+    <button class="btn sm" id="apply-area" type="button" title="Draw or correct the selected shape to this area">📐 Apply area</button>
     <div class="spacer" style="flex:1;"></div>
     <span class="soft" style="font-size:11.5px;">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ·
       search Nominatim · tiles: OpenStreetMap</span>
@@ -247,13 +257,32 @@
     return m ? m[1] : "";
   }
 
-  function syncPending() {
-    var poly = null, marker = null;
+  // Make a polygon's corners draggable (vertex editing) and keep pending in sync.
+  function enableVertexEdit(layer) {
+    if (layer.editing) {
+      layer.editing.enable();
+      layer.on("edit", syncPending);
+    }
+    return layer;
+  }
+
+  function currentPolygon() {
+    var poly = null;
     drawnItems.eachLayer(function (l) {
-      if (l instanceof L.Marker) { marker = l; }
-      else if (l instanceof L.Polygon || l instanceof L.Rectangle) { poly = l; }
+      if (l instanceof L.Polygon || l instanceof L.Rectangle) { poly = l; }
     });
+    return poly;
+  }
+  function currentMarker() {
+    var mk = null;
+    drawnItems.eachLayer(function (l) { if (l instanceof L.Marker) { mk = l; } });
+    return mk;
+  }
+
+  function syncPending() {
+    var poly = currentPolygon(), marker = currentMarker();
     if (poly) {
+      enableVertexEdit(poly);
       var ring = poly.getLatLngs()[0];
       if (ring && ring.length >= 3) {
         var pts = ring.map(function (ll) { return [ll.lat, ll.lng]; });
@@ -261,7 +290,8 @@
         pending.lat = pts.reduce(function (a, p) { return a + p[0]; }, 0) / pts.length;
         pending.lng = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length;
         areaReadout.style.display = "inline";
-        areaReadout.textContent = "≈ " + ringAreaHa(pts).toFixed(4) + " ha (computed from shape)";
+        areaReadout.textContent = "≈ " + ringAreaHa(pts).toFixed(4) + " ha · " +
+          (ringAreaHa(pts) * 10000).toFixed(1) + " m² (computed from shape)";
       }
     } else if (marker) {
       var ll = marker.getLatLng();
@@ -313,7 +343,7 @@
     }
     if (geom && geom.type) {
       L.geoJSON({ type: "Feature", properties: {}, geometry: geom })
-        .eachLayer(function (l) { drawnItems.addLayer(l); });
+        .eachLayer(function (l) { enableVertexEdit(l); drawnItems.addLayer(l); });
     } else if (lat !== null && lng !== null) {
       var m = L.marker([lat, lng]);
       if (m.dragging) m.dragging.enable();
@@ -377,6 +407,7 @@
     });
     drop.forEach(function (l) { drawnItems.removeLayer(l); });
     if (isMarker && e.layer.dragging) e.layer.dragging.enable();
+    if (!isMarker) enableVertexEdit(e.layer);
     drawnItems.addLayer(e.layer);
     syncPending();
     if (!target) hint.textContent = "Shape drawn — now pick where to save it (a row’s 📍 Set position / ⬡ Draw boundary, or Draw farm boundary), then 💾 Save.";
@@ -412,6 +443,89 @@
     btn.onclick = function () {
       enterBoundaryMode({ kind: "section", id: btn.dataset.id, name: btn.dataset.name });
     };
+  });
+
+  // --- target-area engine: draw or correct a shape to an exact area --------
+  function areaToSquare(center, areaM2) {
+    // A square of areaM2 centred at center → ring [ [lat,lng] ... ]
+    var side = Math.sqrt(areaM2);                       // metres per side
+    var dLat = side / 111320;                            // m → degrees lat
+    var dLng = side / (111320 * Math.cos(center.lat * Math.PI / 180)); // m → degrees lng
+    var hLat = dLat / 2, hLng = dLng / 2;
+    return [
+      [center.lat - hLat, center.lng - hLng],
+      [center.lat - hLat, center.lng + hLng],
+      [center.lat + hLat, center.lng + hLng],
+      [center.lat + hLat, center.lng - hLng]
+    ];
+  }
+
+  function scaleRingToArea(ring, areaM2) {
+    // Uniformly scale a ring about its centroid so its computed area == areaM2.
+    var pts = ring.map(function (ll) { return [ll.lat, ll.lng]; });
+    var cur = ringAreaHa(pts) * 10000;                   // current area in m²
+    if (cur <= 0) return ring;
+    var k = Math.sqrt(areaM2 / cur);                     // area scales with k²
+    var clat = 0, clng = 0, i;
+    for (i = 0; i < pts.length; i++) { clat += pts[i][0]; clng += pts[i][1]; }
+    clat /= pts.length; clng /= pts.length;
+    return ring.map(function (ll) {
+      return L.latLng(clat + (ll.lat - clat) * k, clng + (ll.lng - clng) * k);
+    });
+  }
+
+  function applyArea() {
+    var val = parseFloat(document.getElementById("target-area").value);
+    if (!isFinite(val) || val <= 0) {
+      alert("Enter a positive area first (e.g. 50), then pick m² or ha.");
+      return;
+    }
+    var unit = document.getElementById("target-area-unit").value;
+    var areaM2 = unit === "ha" ? val * 10000 : val;
+
+    var poly = currentPolygon();
+    if (poly) {
+      // Correct the existing selected shape to exactly this area (keeps its centre).
+      var ring = poly.getLatLngs()[0];
+      poly.setLatLngs([scaleRingToArea(ring, areaM2)]);
+      enableVertexEdit(poly);
+      syncPending();
+      hint.innerHTML = "📐 Area set to <b>" + val + " " + (unit === "ha" ? "ha" : "m²") +
+        "</b> for " + (target ? target.name : "the shape") + " — drag corners to fine-tune, then 💾 Save.";
+      return;
+    }
+
+    // No shape yet → draw a square of this area at the target's position.
+    var center = null;
+    var mk = currentMarker();
+    if (mk) { center = mk.getLatLng(); }
+    else if (target) {
+      var g = null, lat = null, lng = null;
+      if (target.kind === "farm") { g = farmGeo.boundary; lat = farmGeo.lat; lng = farmGeo.lng; }
+      else { var rec = byId[target.id]; if (rec) { g = rec.boundary; lat = rec.lat; lng = rec.lng; } }
+      if (lat !== null && lng !== null) center = L.latLng(lat, lng);
+      else if (g && g.type) { center = L.geoJSON({ type: "Feature", properties: {}, geometry: g }).getBounds().getCenter(); }
+    }
+    if (!center) {
+      alert("No position yet — click 📍 Set position (or 🎯 Show on map) for a row first, or drop a point, then apply the area.");
+      return;
+    }
+    var sq = L.polygon(areaToSquare(center, areaM2), { color: "#FF4D00", weight: 2, fillOpacity: 0.12 });
+    // replace any stray shape, then register the square as the working shape
+    drawnItems.clearLayers();
+    enableVertexEdit(sq);
+    drawnItems.addLayer(sq);
+    syncPending();
+    hint.innerHTML = "📐 Drew a <b>" + val + " " + (unit === "ha" ? "ha" : "m²") + "</b> shape" +
+      (target ? " for " + target.name : "") + " — drag corners to reshape, then 💾 Save.";
+    if (!target) {
+      hint.innerHTML += " Now pick where to save it (a row’s 📍 Set position / ⬡ Draw boundary, or Draw farm boundary).";
+    }
+  }
+
+  document.getElementById("apply-area").onclick = applyArea;
+  document.getElementById("target-area").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); applyArea(); }
   });
 
   function post(body, okMsg) {
