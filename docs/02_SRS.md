@@ -166,6 +166,51 @@ for tenants whose crop type is cannabis — as configuration/data, never schema 
 | FR-SFT-51 | The system SHALL validate every API request/response against the published JSON-Schema and reject contract violations with structured errors (contract = source of truth). | Must | api spec |
 | FR-SFT-52 | POS/retail flows SHALL be satisfied by the existing Odoo POS via the bridge; no separate POS is built in v1. | Won't (v1) | /pos (explicitly deferred) |
 
+### 5.9 C8 — Farm Operations & Agronomy Management
+
+Operator-facing farm-management scope (owner brief, 2026-12-06). Builds on C1 traceability and the
+land map (SFT-22). Governing rules that apply throughout C8:
+**master data first** · **real data only, no mocks/fakes** · **never physically delete a record**
+(soft-delete with reason + audit) · **catalog-backed fields are cross-referenced, never free-typed** ·
+**every action is role-checked with a clear warning when a role blocks it**.
+
+**C8.1 Crop lifecycle & agronomy**
+
+| ID | Requirement | Priority | Notes |
+|---|---|---|---|
+| FR-SFT-53 | The system SHALL model a crop lifecycle as a per-crop-type ordered stage sequence (e.g. cannabis: Germinating → Vegetative → Pre-Flower → Flowering → Harvest), driving the stage display from CTE evidence where it exists. | Must | Extends `ui.stage_state`/`STAGE_EVIDENCE` |
+| FR-SFT-54 | The system SHALL provide a role-gated **"advance lifecycle"** action on the crop detail page to move a crop to its next stage manually, in addition to evidence-driven advancement. Every advance SHALL be an append-only audit + CTE event (actor, timestamp, from/to stage, reason). | Must | Lifecycle state is never silently edited |
+| FR-SFT-55 | Crop-type lifecycles SHALL be **standardized but tunable**: each crop type carries a default stage sequence with per-stage **expected durations** (e.g. cannabis ≈ 4 months to Pre-Flower, ≈ 2 weeks to full Flowering), editable per crop type in the UI. | Must | Durations are data, not code |
+| FR-SFT-56 | The system SHALL derive and display a **probable timeline** per crop (projected stage dates from the crop type's durations + planting date), presented as an estimate, not a guarantee. | Should | Timeline = estimate; real dates come from events |
+| FR-SFT-57 | **Crop types SHALL be manageable from the Crops page** — create/edit crop types and tune their lifecycles/durations without leaving the crops workflow. | Must | Operator requirement |
+| FR-SFT-58 | The system SHALL support an optional per-farm **nursery/germination area**: seedling lots, a **germination success-rate** metric, and a planting-method flag (germinate→transplant vs. direct-seed). The nursery is a per-farm **option** (small farms may skip it). | Must | Config flag per farm |
+| FR-SFT-59 | The system SHALL add a **GERMINATING** lifecycle state and model seedling lots as first-class traceability units linked to the transplanted crop. | Must | |
+
+**C8.2 Catalogs, forms & role-based management**
+
+| ID | Requirement | Priority | Notes |
+|---|---|---|---|
+| FR-SFT-60 | Every catalog-backed field (crop inputs, fertilizers, products, people roles, soil/water types, units, metrics) SHALL use a **cross-referenced combobox (typeahead against the catalog)** — no free-text entry of catalog values. | Must | Replaces free-text like `ActivityForm.product_name` |
+| FR-SFT-61 | Comboboxes SHALL offer an inline **"create new"** action (modal) to add a missing catalog value on the fly, subject to the role rules below. | Must | |
+| FR-SFT-62 | All models and catalogs SHALL support **role-based create / edit / delete**, with a **clear warning** when the user's role blocks an action (e.g. can create but not edit/delete people). | Must | |
+| FR-SFT-63 | The system SHALL provide a **page-by-page management surface** for each page's catalogs, types, and lifecycles: every dropdown/type/lifecycle that drives a page is either manageable in the UI or explicitly documented as a fixed code constant. | Must | Manageability inventory (SFT-23) |
+
+**C8.3 Records: QR, soft-delete & audit → ledger**
+
+| ID | Requirement | Priority | Notes |
+|---|---|---|---|
+| FR-SFT-64 | The system SHALL generate a **centralized QR code for every record** — person, tractor/resource, item, crop, lot — encoding the record's code (GS1 Digital Link where applicable). | Must | Extends FR-SFT-14 to all records |
+| FR-SFT-65 | No record SHALL be physically deleted. Delete = **soft-delete with a mandatory reason**, moving the record to a `removed`/`deleted` state, retaining the row, and writing an append-only audit entry. | Must | Applies to crops, people, catalogs, everything |
+| FR-SFT-66 | Every create/edit/soft-delete SHALL be captured as an append-only, hash-chained audit event and **anchored to the Hyperledger (FoodTraze `traze`) ledger** via the ledger port (ADR-SFT-001), for later on-chain review in Odoo. | Must | "All ledgers → Hyperledger" (owner brief) |
+
+**C8.4 Commerce via the Odoo bridge**
+
+| ID | Requirement | Priority | Notes |
+|---|---|---|---|
+| FR-SFT-67 | The system SHALL let a farm **sell, transport, and emit SRI documents** (factura, guía de remisión) from the Flutter app through the Odoo bridge, scoped **per user · per farm · per RUC**. | Must | SFT-04; coordinated with the Odoo agent |
+| FR-SFT-68 | The system SHALL register production lots in Odoo (via the bridge) so farm output is a first-class ERP lot. | Must | |
+| FR-SFT-69 | The system SHALL provide a **farm-setup wizard** driven by the per-farm options (nursery on/off, crop types, lifecycle tuning, RUC/tenant, map). | Should | Deferred "at the end" per owner |
+
 ## 6. Non-Functional Requirements
 
 | ID | Category (25010) | Requirement | Target |
@@ -223,4 +268,4 @@ scenarios style of the FAME/YACHAQ demo (SRS-BRIDGE-2026-001 §8 pattern) is reu
 | OI-02 | Carbon methodology selection (GHG Protocol vs ISO 14064) | Compliance Owner | P2 |
 | OI-03 | EU DPP schema selection (ESPR delegated acts status) `[VERIFY]` | Compliance Owner | P4 |
 | OI-04 | FoodTraze OSS license confirmation (SFT-05 §7) `[VERIFY]` | Integration Owner | P1 |
-| OI-05 | Incorporate Odoo localization audit findings into SFT-04/08/10 | Integration Owner | P0 |
+| OI-05 | Incorporate Odoo localization audit findings into SFT-04/08/10 | Integration Owner | **SFT-04 done 2026-12-06** (§8 confirmed); SFT-08/10 pending |

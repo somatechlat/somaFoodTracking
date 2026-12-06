@@ -203,3 +203,28 @@ in `08_COMPLIANCE_MATRIX.md` row. The RFP is the traceability matrix source.
 Approve this baseline → I execute the **Top-5 build list** in order
 (P2 phase), each with tests + artifacts, then commit/push and re-benchmark the
 platform against §6 as "done". Alternatives: reorder, or descope SHOULD items.
+
+## 11. Recurring competitive benchmark cadence
+
+The owner requirement (2026-12-06): *"we need to do this every so often to make sure we are creating
+the best farm management platform."* Benchmarking is therefore a **recurring control**, not a
+one-time RFP step. It is added to the management-review cycle (SFT-00) and the ISO evidence pack.
+
+| Item | Cadence | Method | Output |
+|---|---|---|---|
+| Market scan (competitors §6 + new entrants) | **Quarterly** | Re-scan the commercial + open-source set; note funding, features, FSMA/GS1 posture | Updated §6 table + changelog |
+| Feature-parity gap (vs seed-to-table / farm-mgmt leaders) | **Quarterly** | Compare SFT C1–C8 capability set to leaders (Farmforce, Cropin, SourceTrace, Trustwell, TE-FOOD, Wholechain) | Gap rows → Top-5 build list refresh |
+| Standards drift (FSMA 204, GS1 EPCIS 2.0, EU DPP/ESPR) | **Semi-annual** | Check regulation + standard versions | Update REQ rows + `08_COMPLIANCE_MATRIX` |
+| Open-source reuse review (SFT-05) | **Semi-annual** | Re-evaluate FoodTraze, OpenTHC-class, GS1 libs for reuse vs build | ADR updates |
+| Benchmark report | **Per phase gate (P2–P6)** | Score SFT vs baseline §7; record evidence | `docs/reviews/` benchmark report + this doc changelog |
+
+Each run updates §6/§7 and appends a dated row to the changelog below. The benchmark is the
+traceability-matrix source for "state of the art," so the platform is always measured against the
+real market — not assumptions.
+
+## 12. Change Log
+
+| Version | Date | Change |
+|---|---|---|
+| 0.1 | 2026-12-04 | Initial RFP baseline + market benchmark + gap analysis. |
+| 0.2 | 2026-12-06 | Added §11 recurring competitive-benchmark cadence (quarterly market/parity scan, semi-annual standards/reuse review, per-gate report) per owner "benchmark every so often." |

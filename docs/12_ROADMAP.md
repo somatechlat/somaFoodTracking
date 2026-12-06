@@ -58,8 +58,28 @@
 
 Reviewed at each gate; targets per KPI-SFT-01..05. Gate reports stored as evidence (SFT-11 §7).
 
-## 6. Change Log
+## 6. C8 Farm-Operations Feature Epic (owner brief, 2026-12-06)
+
+Sequencing rule from the owner: finish the **land map** first, then build the feature set below
+("do them at the end and add them as features"), **documenting everything in these ISO files**.
+Requirements are specified in SFT-02 §5.9 (FR-SFT-53..69). Real data only; master data first;
+never physically delete (soft-delete + reason + audit → Hyperledger).
+
+| Epic | Features | SRS IDs | Status |
+|---|---|---|---|
+| **A · Farm core** | Land map (draw/edit/delete, icons, tiles) · role-based CRUD + warnings · crops CRUD **soft-delete + reason** · centralized **QR** per record | FR-SFT-62, 64, 65 | **Map DONE** (`e90aa87`); rest queued |
+| **B · Agronomy** | Editable **lifecycles per crop type** (standardized + tunable durations → probable timeline) · **advance-stage button** (role-gated) · **crop types managed on the Crops page** · **germination/nursery OPTION** (seedling lots + success rate) · **catalog comboboxes** (typeahead + inline create) | FR-SFT-53..61 | Queued |
+| **C · Commerce (Odoo)** | **Sell · transport · emit SRI docs** via the **Odoo bridge** in Flutter · per **user · farm · RUC** · production lots → Odoo · farm-setup **wizard** | FR-SFT-67..69 | Queued; coordinated with the Odoo agent |
+| **D · Trust & blockchain** | All ledgers → hash-chain → **Hyperledger (FoodTraze `traze`)** · later **Odoo on-chain review** · **R-SFT-013** Fabric SDK + chaincode | FR-SFT-66 | Queued (R-SFT-013 gap named) |
+| **E · Quality & ops** | **ISO documentation** of everything (this doc set) · periodic **benchmarking** (SFT-14) · Voyant sensor analysis | all | Docs live; bench ongoing |
+
+**Manageability sweep (FR-SFT-63):** a page-by-page inventory of every catalog, type, and lifecycle
+(and whether it is manageable in-UI or a fixed code constant) is captured in **SFT-23** — the basis
+for turning hardcoded catalogs (crop types, status choices, category orders) into managed data.
+
+## 7. Change Log
 
 | Version | Date | Change |
 |---|---|---|
 | 0.1 | 2026-12-04 | Initial roadmap; runtime setup started (M1) |
+| 0.2 | 2026-12-06 | Added §6 C8 farm-operations feature epic (map done `e90aa87`; agronomy/commerce/blockchain/QR/soft-delete features queued "to the end", per owner). |

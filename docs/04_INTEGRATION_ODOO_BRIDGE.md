@@ -92,16 +92,36 @@ the Odoo mapping table is unchanged; stage semantics differ per crop overlay.
 | Settings / Admin | Tenant admin |
 | (no Odoo group) Field user | Field operator (Soma-side identity, OIDC) |
 
-## 8. Audit Inputs (pending — MiMo Code localization audit)
+## 8. Odoo Localization Audit — CONFIRMED findings (2026-12-06, closes OI-05)
 
-| # | Assumption to confirm | Where it matters |
-|---|---|---|
-| A1 | Bridge readiness (FR-BR-01..12) and its exact API surface | §4 sync mechanism |
-| A2 | `stock.lot` + agro attribute schema (`l10n_ec_agro`) field mapping | SFT-06 §5 |
-| A3 | Quality module event hooks (`l10n_ec_quality`) | F5 |
-| A4 | Multi-company / branch model (`res.company`, `l10n_ec_vertical`) | §3 |
-| A5 | Any compliance gaps in the localization that affect traceability evidence | SFT-08 |
-| A6 | Secrets management practice in the deployment (`secrets/` folder precedent) | SFT-09 §6 |
+Source: full survey of `../odoo_saas_ecuador` (Odoo 18 EC localization, 22 `l10n_ec_*` addons +
+`mcp_server/` bridge). Assumptions A1–A6 from the earlier draft are now **confirmed**:
+
+| # | Assumption | Finding | Where it matters |
+|---|---|---|---|
+| A1 | Bridge readiness + API surface | **Confirmed.** Three surfaces: (A) HTTP/JSON bridge `bridge_http.py`/`bridge.py` — **read-only** (KPIs, list, detail, `/api/trace/lote/<id>` genealogy+recall, wizard); (B) MCP gateway `server.py`/`tools.py` — 18 write tools (`create_invoice`, `post_invoice`→49-digit clave+SRI status, `create_credit_note`, `record_payment`, `create_partner`, `get_stock_level`…); (C) Odoo JSON-RPC/XML-RPC (`odoo_client.py`). RBAC deny-by-default from Odoo groups; token carries tenant `db`. | §4 |
+| A2 | `stock.lot` + agro attribute schema | **Confirmed.** `l10n_ec_agro/models/stock_lot.py`: `l10n_ec_crop_type`, `l10n_ec_variety`, `l10n_ec_cycle_id`, `l10n_ec_harvest_date`, `l10n_ec_lab_state`, `l10n_ec_sanitary_reg`, `l10n_ec_analysis_ids`. Lab-fail gate blocks outbound moves. | SFT-06 §5 |
+| A3 | Quality module event hooks | **Confirmed.** `l10n_ec_quality` = manual QC points/checks (pass/fail). No write MCP tool yet. | F5 |
+| A4 | Multi-company / branch model | **Confirmed.** **1 Odoo DB = 1 tenant = 1 RUC**; per-company `res.company.vat` (RUC) + `l10n_ec_certificate`. **Farms (`l10n_ec.agro.plot`) belong to a company — NOT a separate tenant.** "Per-farm" scoping is app-level (SomaFood org), mapped to a company/RUC. | §3, FR-SFT-67 |
+| A5 | Compliance gaps affecting traceability | **Confirmed gaps:** RIDE PDF absent (deferred), ECUAPASS stub (`NotImplementedError`), two retention models, guía (06) XSD validation unproven. Factura (01) is **live-certified** (AUTORIZADO 2026-12-04). | SFT-08 |
+| A6 | Secrets management | **Confirmed.** Per-tenant secrets policy; open hardening P0-3 (p12/backup encryption). | SFT-09 §6 |
+
+**Integration gap for C8 commerce (FR-SFT-67/68):** the bridge is **read-only for trace** and has
+**no write tools** for agro traceability (no `create_lot` / `record_lab_analysis` /
+`register_trace_event` — planned P4 in SRS-BRIDGE §7). To register production lots + trace events,
+either (a) Odoo exposes those write tools, or (b) SomaFood writes via Odoo JSON-RPC to `stock.lot` /
+`l10n_ec.agro.analysis` / `l10n_ec.agro.trace_event` (the last is append-only — matches our
+audit + Hyperledger requirement). This is the open contract question with the Odoo agent
+(A2A `docs/plans/a2a/`, handoff `odoo-saas-ecuador-somafood-integration-coordination.md`).
+
+## 8.1 Commerce flows (C8, FR-SFT-67/68) — per user · per farm · per RUC
+
+| # | Flow | Direction | Mechanism | Scoping |
+|---|---|---|---|---|
+| F10 | Sell + emit SRI factura (01) / guía de remisión (06) | Soma (Flutter) → Odoo | MCP `create_invoice` + `post_invoice` (→ clave de acceso + SRI status) | per user · per farm · per RUC (company) |
+| F11 | Register production lot | Soma → Odoo | `stock.lot` + agro attrs (via write tool or JSON-RPC — see gap above) | per farm |
+| F12 | Transport (guía de remisión) | Soma → Odoo | `l10n_ec_stock` `stock.picking` (driver/vehicle/reason) | per RUC |
+| F13 | On-chain review (later) | Odoo ↔ Hyperledger | Verify event hashes anchored by FR-SFT-66 via the ledger port `verify()` | per tenant |
 
 ## 9. Failure Handling
 
