@@ -15,16 +15,31 @@ Applied to every response:
 """
 from __future__ import annotations
 
+import os
+
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
+
+# The farm map renders OpenStreetMap raster tiles (``img``) and geocodes place
+# names via Nominatim (``fetch``/XHR). A pure ``'self'`` CSP silently blocks
+# both, so the map draws no tiles and search fails. Allow exactly those hosts
+# (least privilege) and let deployments extend via env.
+_MAP_IMG_SRCS = os.environ.get(
+    "SOMA_CSP_MAP_IMG_SRCS",
+    "https://tile.openstreetmap.org https://*.tile.openstreetmap.org",
+)
+_MAP_CONNECT_SRCS = os.environ.get(
+    "SOMA_CSP_MAP_CONNECT_SRCS",
+    "https://nominatim.openstreetmap.org",
+)
 
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; "
     "script-src 'self' 'unsafe-inline'; "
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
     "font-src 'self' https://fonts.gstatic.com; "
-    "img-src 'self' data:; "
-    "connect-src 'self'; "
+    f"img-src 'self' data: {_MAP_IMG_SRCS}; "
+    f"connect-src 'self' {_MAP_CONNECT_SRCS}; "
     "frame-ancestors 'none'; "
     "base-uri 'self'; "
     "form-action 'self'"

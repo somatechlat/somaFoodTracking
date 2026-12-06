@@ -61,7 +61,10 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
-    networks: [sft-net]
+    # sft-net: SomaFood internal traffic. voyant_cluster: the external Voyant
+    # platform network so the sensor connector can reach voyant_api by service
+    # name (BASE_URL http://voyant_api:8000). External — Voyant owns the network.
+    networks: [sft-net, voyant_cluster]
 
   sft-worker:
     image: sft/api:latest
@@ -127,3 +130,7 @@ networks:
   sft-net:
     name: sft-net
     driver: bridge
+  # Voyant platform network (owned by the voyant stack). External — we only
+  # attach sft-api to it for the sensor connector; we never create/remove it.
+  voyant_cluster:
+    external: true

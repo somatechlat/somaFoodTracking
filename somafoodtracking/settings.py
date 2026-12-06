@@ -161,6 +161,16 @@ SESSION_COOKIE_SECURE = ENV != "dev"
 CSRF_COOKIE_HTTPONLY = True
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = ENV != "dev"
+# Browser POSTs must pass Django's Origin check. The console is served from
+# these origins (edge :8000, Flutter :8080); without them a real browser POST
+# (login, forms) is rejected as cross-origin. Topology/policy, not a secret —
+# env-overridable like ALLOWED_HOSTS / DEV_CORS_ORIGINS.
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get(
+    "SOMA_CSRF_TRUSTED_ORIGINS",
+    "http://localhost:8000,http://127.0.0.1:8000,"
+    "https://localhost:8000,https://127.0.0.1:8000,"
+    "http://localhost:8080,http://127.0.0.1:8080"
+).split(",") if o.strip()]
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
