@@ -362,7 +362,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
         if not membership_for(user, org).can_manage:
             raise Http404
         if request.content_type == "application/json":
-            return _geo_save(request, org, user)
+            return _geo_action(request, org, user)
         action = request.POST.get("action", "")
         if action == "sector_create":
             form = SectorForm(request.POST)
@@ -387,8 +387,6 @@ def land_registry(request: HttpRequest) -> HttpResponse:
                     water_source=form.cleaned_data["water_source"])
                 return redirect(f"{request.path}?org={org.id}")
             error = "Please fix the parcel form."
-        elif action == "geo_save":
-            return _geo_save(request, org, user)
 
     parcels = Facility.objects.filter(organization=org, is_active=True) \
                               .select_related("sector").order_by("name")
@@ -444,22 +442,41 @@ def land_registry(request: HttpRequest) -> HttpResponse:
     })
 
 
-def _geo_save(request: HttpRequest, org, user) -> HttpResponse:
-    """Store a real map position/boundary for a SECTION (Facility) or the whole
-    FARM (Organization). Manager only. The area is COMPUTED from the drawn
-    geometry — never accepted as an invented number (docs/22)."""
+def _geo_action(request: HttpRequest, org, user) -> HttpResponse:
+    """Dispatch map JSON actions: save/clear geometry, clear a sensor pin.
+
+    Manager only. All are NON-DESTRUCTIVE map edits — they store or clear real
+    coordinates/boundaries and never delete rows. (Record deletion is soft-
+    delete + reason + audit — a separate feature epic.)"""
     import json
 
     from django.http import JsonResponse
 
-    from apps.farm import ui
-
-    if membership_for(user, org) is None or not membership_for(user, org).can_manage:
+    membership = membership_for(user, org)
+    if membership is None or not membership.can_manage:
         return JsonResponse({"detail": "manager role required"}, status=403)
     try:
         body = json.loads(request.body or "{}")
     except ValueError:
         return JsonResponse({"detail": "invalid JSON"}, status=400)
+
+    action = body.get("action")
+    if action == "geo_save":
+        return _geo_save(body, org)
+    if action == "geo_clear":
+        return _geo_clear(body, org)
+    if action == "sensor_clear_pos":
+        return _sensor_clear_pos(body, org)
+    return JsonResponse({"detail": "unknown action"}, status=400)
+
+
+def _geo_save(body, org):
+    """Store a real map position/boundary for a SECTION (Facility) or the whole
+    FARM (Organization). The area is COMPUTED from the drawn geometry — never
+    accepted as an invented number (docs/22)."""
+    from django.http import JsonResponse
+
+    from apps.farm import ui
 
     boundary = body.get("boundary") or {}
     lat, lng = body.get("lat"), body.get("lng")
@@ -498,6 +515,46 @@ def _geo_save(request: HttpRequest, org, user) -> HttpResponse:
     return JsonResponse({"ok": True, "target": "section",
                          "area_hectares": str(facility.area_hectares),
                          "lat": facility.latitude, "lng": facility.longitude})
+
+
+def _geo_clear(body, org):
+    """Clear stored geometry from a SECTION or the FARM. The record is KEPT
+    (never removed from the tables); only the drawn shape/position is cleared."""
+    from django.http import JsonResponse
+
+    if body.get("organization_id") == org.id:
+        org.boundary = {}
+        org.area_hectares = None
+        org.latitude = None
+        org.longitude = None
+        org.save()
+        return JsonResponse({"ok": True, "target": "farm", "cleared": True})
+
+    facility = Facility.objects.filter(id=body.get("facility_id"), organization=org).first()
+    if facility is None:
+        return JsonResponse({"detail": "parcel not found"}, status=404)
+    facility.boundary = {}
+    facility.area_hectares = None
+    facility.latitude = None
+    facility.longitude = None
+    facility.save()
+    return JsonResponse({"ok": True, "target": "section", "cleared": True})
+
+
+def _sensor_clear_pos(body, org):
+    """Remove a sensor's map pin (clear its coordinates). The sensor record is
+    KEPT; only the pin/position is cleared."""
+    from django.http import JsonResponse
+
+    from apps.sensors.models import Sensor
+
+    sensor = Sensor.objects.filter(id=body.get("sensor_id"), organization=org).first()
+    if sensor is None:
+        return JsonResponse({"detail": "sensor not found"}, status=404)
+    sensor.location_lat = None
+    sensor.location_lng = None
+    sensor.save()
+    return JsonResponse({"ok": True, "target": "sensor", "cleared": True})
 
 
 def people_registry(request: HttpRequest) -> HttpResponse:

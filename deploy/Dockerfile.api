@@ -14,6 +14,7 @@ WORKDIR /app
 COPY --from=deps /app/.venv /app/.venv
 COPY . /app
 RUN chmod +x /app/deploy/entrypoint-api.sh \
+    && chmod -R a+rX /app \
     && mkdir -p /app/staticfiles \
     && chown -R sft:sft /app/staticfiles
 USER sft
