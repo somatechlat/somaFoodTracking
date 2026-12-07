@@ -13,6 +13,8 @@ services:
     image: postgres:16
     container_name: sft-postgres
     restart: unless-stopped
+    mem_limit: 2g
+    cpus: 1.5
     volumes:
       # Adopted volume (data of the original deployment, no rebuild).
       - somafoodtracking-pgdata:/var/lib/postgresql/data
@@ -32,6 +34,8 @@ services:
     image: redis:7-alpine
     container_name: sft-redis
     restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
     # Internal network only — not published, no credential needed (SEC-SFT-06).
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -47,6 +51,8 @@ services:
     image: sft/api:latest
     container_name: sft-api
     restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.5
     environment:
       SOMA_ENV: dev            # staging/prod: switch here (one place)
       SOMA_ALLOWED_HOSTS: localhost,127.0.0.1,sft-edge
@@ -70,6 +76,8 @@ services:
     image: sft/api:latest
     container_name: sft-worker
     restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
     command: celery -A somafoodtracking worker --loglevel=info
     environment:
       SOMA_ENV: dev
@@ -83,6 +91,8 @@ services:
     image: sft/api:latest
     container_name: sft-beat
     restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
     command: celery -A somafoodtracking beat --loglevel=info
     environment:
       SOMA_ENV: dev
@@ -99,6 +109,8 @@ services:
     image: sft/web:latest
     container_name: sft-web
     restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
       interval: 15s
@@ -110,6 +122,8 @@ services:
     image: nginx:1.27-alpine
     container_name: sft-edge
     restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
     volumes:
       - ./deploy/nginx-edge.conf:/etc/nginx/conf.d/default.conf:ro
       - sft-static:/staticfiles:ro
