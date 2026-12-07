@@ -164,7 +164,7 @@ for tenants whose crop type is cannabis — as configuration/data, never schema 
 | FR-SFT-49 | The system SHALL provide an integration payload inspector (SomaInspect, PIPE pattern): capture, log, diff and replay integration payloads for debugging, with filtering and correlation IDs. | Must | /pipe |
 | FR-SFT-50 | The system SHALL provide direct system-to-system connectivity (SomaLink, P2P/Pub pattern): outbound webhooks, subscription management, and event streams so peer softwares exchange events without a central hub dependency. | Should | /p2p |
 | FR-SFT-51 | The system SHALL validate every API request/response against the published JSON-Schema and reject contract violations with structured errors (contract = source of truth). | Must | api spec |
-| FR-SFT-52 | POS/retail flows SHALL be satisfied by the existing Odoo POS via the bridge; no separate POS is built in v1. | Won't (v1) | /pos (explicitly deferred) |
+| FR-SFT-52 | ~~POS/retail flows SHALL be satisfied by the existing Odoo POS via the bridge; no separate POS is built in v1.~~ **SUPERSEDED 2026-12-07 by ADR-SFT-007 + SFT-24:** a Farm POS front-end (SomaFood) drives the Odoo POS for the legal transaction — lot FIFO, trace QR, Ecuador payments, roles. | Must (was Won't v1) | ADR-SFT-007; SFT-24 |
 
 ### 5.9 C8 — Farm Operations & Agronomy Management
 

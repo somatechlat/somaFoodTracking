@@ -26,7 +26,7 @@ Out of scope of this quality system: the Odoo ERP localization itself (governed 
 ## 3. Document Hierarchy
 
 ```
-SFT-00 Quality & Documentation Manual        (rector: scope, roles, conventions)
+SFT-00 Quality & Documentation Manual        (rector: scope, roles, conventions, REGISTER §11)
 ├── SFT-01 Project Charter                   (why, who, boundaries)
 ├── SFT-02 SRS                               (ISO/IEC/IEEE 29148: FR/NFR)
 │     ├── SFT-04 Integration / Odoo Bridge   (consumer contract with ERP)
@@ -35,14 +35,35 @@ SFT-00 Quality & Documentation Manual        (rector: scope, roles, conventions)
 ├── SFT-03 System Architecture               (ISO/IEC/IEEE 42010 views)
 │     ├── ADR-SFT-001 Ledger choice
 │     ├── ADR-SFT-002 Reuse FoodTraze
-│     └── ADR-SFT-003 Bridge-only integration
+│     ├── ADR-SFT-003 Bridge-only integration
+│     ├── ADR-SFT-004 Django stack
+│     ├── ADR-SFT-005 Client stack (Flutter)
+│     ├── ADR-SFT-006 SOMA AI agent (Agent Zero)
+│     └── ADR-SFT-007 Farm POS drives Odoo POS
 ├── SFT-05 Reuse & Source Strategy           (build-vs-reuse, licensing)
 ├── SFT-08 Compliance Matrix                 (food-safety & regulatory)
 ├── SFT-09 Security & Privacy                (ISO/IEC 27001 Annex A subset, LOPDP)
 ├── SFT-10 Risk Register                     (ISO 31000)
 ├── SFT-11 Test Strategy                     (ISO/IEC/IEEE 29119)
 ├── SFT-12 Roadmap                           (phases P1..P6)
-└── SFT-13 Glossary
+├── SFT-13 Glossary
+├── SFT-14 RFP & ISO Benchmark               (platform-wide requirement baseline)
+├── SFT-15 Architecture Review 2026-12-05    (periodic review record)
+├── SFT-16 ISO 27001 Annex A Controls        (control catalogue)
+├── SFT-17 Security Test Plan                (SFT-11 security subset)
+├── SFT-18 Incident Response Runbook         (ISO 22301/27001 operational)
+├── SFT-19 Endpoint & Acceptable Use Policy  (people controls)
+├── SFT-20 Supplier & External Contacts      (third-party register)
+├── SFT-21 GS1 Layer                         (GTIN/GLN/SSCC, EPCIS, Digital Link)
+├── SFT-22 Land & Map Geometry               [RESERVED — not yet issued, see §11/§12]
+├── SFT-23 Manageability Inventory           (page-by-page catalog/type/lifecycle sweep)
+└── SFT-24 Farm POS Spec & RFP               (POS specification + benchmark; supersedes FR-SFT-52)
+
+Supporting / annex (controlled in §11, not numbered SFT-NN):
+├── integration/ODOO_FINANCE_POS_CONTRACT.md  (SOMA-INT-ODOO-001 — boundary + mapping)
+├── foodtraze-network-LOCAL-FIXES.md          (local build fixes annex)
+├── plans/2026-12-05-MASTER-REMEDIATION-PLAN.md (operational remediation plan)
+└── plans/a2a/{CLAIMS,INBOX,OUTBOX,LEDGER}.md   (append-only cross-agent coordination channel)
 ```
 
 ## 4. ID Conventions

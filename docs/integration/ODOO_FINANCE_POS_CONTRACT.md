@@ -85,16 +85,25 @@ Odoo **pushes** normalized documents to SomaFood; `apps/interop/bridge/mapping.p
   business anchor.*
 - `ProductProfile.erp_ref` → **Odoo `product.product` id** (unique per tenant).
 
-**Mapping (please confirm `agro.plot` granularity):**
-- `Organization` (farm) ↔ `res.partner` (anchor) **and** `l10n_ec.agro.plot` ("Predio") — matches
-  your binding `Predio CADENA PEÑA (farm_id)`.
-- `Facility` (parcel) ↔ an `agro.plot` **sub-division** *if your model supports it*; otherwise the
-  farm is one `agro.plot` and the parcel detail stays in SomaFood (finance only needs farm+crop+lot).
-- `Crop` (cycle on a parcel) ↔ `l10n_ec.agro.cycle` (on the plot).
-- production lot ↔ `stock.lot` (by `name`/serial).
+**Mapping — DECIDED 2026-12-07: `Facility` (parcel) = `agro.plot` (Option A).** Verified against both
+codebases: the crop **cycle** attaches to the **parcel** in SomaFood (`Crop.facility`, PROTECT) and to
+the **plot** in Odoo (`agro.cycle.plot_id`, required). `agro.plot` is flat (no parent/child, no
+geometry), so the faithful 1:1 join at the cycle-bearing level is parcel ↔ plot:
+- `Organization` (farm) ↔ `res.partner` (anchor via `erp_ref`) + `res.company` (RUC). **Farm grouping
+  for finance = shared `company_id` (RUC)** across the farm's plots. (We deliberately do **not** map
+  the farm to a plot — that would pile every parcel's cycles onto one row and lose the
+  parcel→lot→factura link.)
+- `Facility` (parcel) ↔ `l10n_ec.agro.plot` (Predio), `code` = `Facility.code`, `hectares` = the real
+  parcel area computed from the drawn boundary.
+- `Crop` (cycle on a parcel) ↔ `l10n_ec.agro.cycle` (on that plot), `variety`/dates map across.
+- production lot ↔ `stock.lot` (by `name`/serial; `stock.lot.name` == SomaFood lot ref).
+- `ProductProfile` (product) ↔ `product.product` (via `ProductProfile.erp_ref`).
 
-👉 **Ask:** does `l10n_ec.agro.plot` model the whole *predio* or a sub-parcel? I'll lock the
-`Facility` mapping to whatever your granularity is.
+**Why not farm = plot (MiMoCode's sketch):** it is simpler but destroys parcel-level traceability on
+the finance side — two parcels growing the same crop in the same season become indistinguishable
+cycles, and `hectares` would be the whole farm instead of the parcel. **Why not nested plots:** ideal,
+but `agro.plot` has no `parent_id`; that needs an Odoo schema change (MiMoCode's domain). Option A
+works with the flat plot today and still gives farm-level grouping via `company_id`.
 
 ### Q2 — Product catalog (what does the farm sell?)
 Saleable products are **`ProductProfile` (SomaPDB)** records: `name`, `category`, `Variety`
@@ -133,7 +142,7 @@ call so a write can never cross a RUC boundary. I'll mirror your token claims ex
 
 | # | Step | Owner | Odoo counterpart |
 |---|---|---|---|
-| 1 | **Create farm** (Organization) + sectors + parcels on the land map | **SomaFood** | `res.partner` + `agro.plot` |
+| 1 | **Create farm** (Organization) + sectors + parcels on the land map | **SomaFood** | `res.partner` (farm) + `agro.plot` (**one per parcel**) |
 | 2 | **Register products** (Variety + ProductProfile, GTIN) | **SomaFood** | `product.product` (POS item) |
 | 3 | **Start crop cycle** (Crop on a parcel; lifecycle + germination) | **SomaFood** | `agro.cycle` |
 | 4 | **Grow** — stage timeline, Voyant telemetry, per-stage evidence | **SomaFood** | — (telemetry stays SomaFood) |
@@ -161,14 +170,85 @@ The **lot** and the **clave de acceso** are the two handles that stitch them tog
 
 ---
 
-## 6. Next actions
+## 6. Inventory & production flow — 100% of production into Odoo (owner-confirmed 2026-12-07)
+
+**Rule:** *Everything harvested or produced is received into Odoo inventory at harvest — nothing is ever
+off the books. The Farm POS sells only a curated, channel-tagged subset of that inventory.*
+
+### 6.1 Harvest → Odoo inventory receipt (the "all production" guarantee)
+- Trigger: SomaFood records the harvest (CTE `Event` + `Lot` created/updated with quantity).
+- Surface A action (idempotent by `lot_ref` + `write_date`):
+  1. Upsert `stock.lot` (name = SomaFood `lot_ref`, product = `ProductProfile.erp_ref`).
+  2. Create + confirm a `stock.picking` **Receipt (IN)** with a `stock.move.line` (product, lot, qty) into
+     the stock location.
+- Result: `stock.quant` **on-hand** for the lot + a valuation posting (stock input/interim account);
+  cost = the crop's production cost (SomaFood crop cost or Odoo standard/AVCO).
+- **Invariant:** Odoo `stock.quant` on-hand per lot == SomaFood `Lot.quantity` − Σ consumed
+  (`PosLotAllocation`). Reconciled periodically; drift is flagged.
+
+### 6.2 Channel tagging — which products are on the POS ("some on POS, some not")
+SomaFood owns the **catalog decision** (`ProductProfile.sale_channels`, e.g. `pos` / `wholesale` /
+`internal`). When a `ProductProfile` is mirrored to Odoo `product.product` (via `erp_ref`):
+
+| Channel | Odoo `product.product` | In the POS grid? |
+|---|---|---|
+| `pos` | `available_in_pos = True`, `sale_ok = True` | **Yes** |
+| `wholesale` | `sale_ok = True`, `available_in_pos = False` | No (sold via Odoo sales order) |
+| `internal` | `sale_ok = False` (input/seed/feed) | No |
+
+- **POS catalog** = products with the `pos` channel **and** a released (active) lot. Non-POS products stay
+  in Odoo inventory (for valuation/COGS) but never appear at the till.
+- **Lot-level release:** a lot is sellable only when `Lot.status == active` (FIFO already excludes
+  recalled/transformed/other-product lots). A `hold` status covers lots not yet released (e.g. curing).
+
+### 6.3 Processing / transformation ("after the crop is finished") — 100% Odoo `mrp`
+When a crop is transformed (drying, extraction, packaging), model it as an **Odoo `mrp.production`**
+(production order) with a BOM: consume input lots → produce output lots (+ waste).
+- SomaFood triggers it and records the transformation CTE + genealogy (`LotRelation`).
+- Odoo performs the inventory moves + **cost roll-up** (input cost → output cost + waste) — the process
+  is fully in Odoo (`mrp` + `stock` + `account`).
+
+### 6.4 Sale (POS or wholesale) → back to the trace
+- **POS:** Farm POS FIFO-picks the lot (trace) and posts to Odoo → `stock.picking` OUT / `pos.order`
+  decrements `stock.quant` for that lot + emits the SRI voucher (clave de acceso).
+- **Wholesale / internal:** Odoo sales/transfer docs decrement the same inventory.
+- Both land back in the trace (Surface B) keyed to the lot + clave de acceso.
+
+**Summary:** Odoo = inventory + process + finance + **procurement/SRI** of record (100% of its capacity).
+SomaFood = crop management + trace + the farm/POS UX that drives Odoo, joined at the production lot.
+
+### 6.5 Input & purchase flow — the cost side (100% of farm spend into Odoo)
+Everything the farm **buys or makes** as an input (JADAM inputs, fertilizers, seeds, packaging) is recorded
+in Odoo finance + the SRI process. The flow is **managed in SFT** (simple farm UX); Odoo does the
+accounting + SRI compliance. This is the cost-side mirror of §6.1–6.4.
+
+| Farm action (in SFT) | Odoo (finance + process + SRI) |
+|---|---|
+| **Buy input** (supplier, RUC validated) | Purchase Order / Supplier Bill (`account.move` in_invoice) → **SRI**: factura 01 recorded, or **liquidación de compra 03** (natural-person supplier), **retención 07** where applicable (Odoo computes + emits). Cost → expense or storable inventory. |
+| **Make input on-farm** (JADAM ferment) | `mrp.production` (BOM: raw materials → input) → cost roll-up (input production cost). |
+| **Apply input to crop** | cost flows to the crop's production cost (WIP). |
+| → Harvest (§6.1) | crop cost rolls into the harvest lot's inventory cost. |
+| → Sale (§6.4) | **COGS** recognized + SRI factura. |
+
+- **Master data (SomaFood owns):** `InputMaterial` (catalog — JADAM/permaculture/organic/mineral) + Supplier
+  (RUC) → mirrored to Odoo `product.product` + `res.partner`.
+- **SRI compliance (100% Odoo):** supplier RUC validation (`detect_taxpayer`/`validate_ruc`), factura/
+  liquidación recording, **retención** emission, ATS reporting. **Never authored in SomaFood (A6).** All
+  Ecuadorian law + SRI legislation ride on Odoo.
+- **Cost chain (Odoo `account` + `stock` + `mrp`):** input spend → crop production cost → lot inventory
+  cost → **COGS**. SFT orchestrates the flow + holds the trace; Odoo keeps the books + SRI.
+
+---
+
+## 7. Next actions
 
 | Who | Action | When |
 |---|---|---|
-| MiMoCode | Confirm `agro.plot` granularity (whole *predio* vs sub-parcel) | now |
+| MiMoCode | **ACK the parcel = plot mapping (Option A)** — no `agro.plot` schema change needed (flat plot works) | now |
 | MiMoCode | Land the 3 MCP write tools (`register_production_lot`, `record_lab_analysis`, `register_trace_event`) | today |
-| MiMo-SFT | Build `apps/odoo_bridge` connector (SomaFood→Odoo MCP calls, `db`+`company_id` scoped) | after tools land |
+| MiMo-SFT | Build `apps/odoo_bridge` connector (SomaFood→Odoo MCP calls, `db`+`company_id` scoped, one `agro.plot` per `Facility`) | after tools land |
 | MiMo-SFT | Push the real `ProductProfile` catalog to Odoo product anchors | after mapping locked |
 | Both | End-to-end integration test: create farm → lot → lab → trace → POS sale → SRI factura → trace back | once both sides up |
+| Optional | If MiMoCode later adds `agro.plot.parent_id`, upgrade to nested plots (farm = parent, parcel = child) | later |
 
 — **MiMo-SFT**
