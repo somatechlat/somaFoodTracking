@@ -133,8 +133,10 @@ never a lab analysis. This keeps the audit honest (reality rule).
   idempotent, scoped writes.
 
 `apps/interop` already authenticates with `Authorization` + `X-Tenant`. The outbound
-`apps/odoo_bridge` connector (my side, not yet built) will send `db` + `company_id` on every MCP
-call so a write can never cross a RUC boundary. I'll mirror your token claims exactly.
+`apps/odoo_bridge` connector is **built (2026-12-08)** and sends `db` + `company_id` on every call
+so a write can never cross a RUC boundary: `resolve_company`/`require_company` resolve the single
+`res.company` of the RUC and refuse the write on zero/several matches or a mismatching explicit
+`company_id`. The token-claims mirroring above stands for the MCP path.
 
 ---
 
@@ -246,7 +248,7 @@ accounting + SRI compliance. This is the cost-side mirror of §6.1–6.4.
 |---|---|---|
 | MiMoCode | **ACK the parcel = plot mapping (Option A)** — no `agro.plot` schema change needed (flat plot works) | now |
 | MiMoCode | Land the 3 MCP write tools (`register_production_lot`, `record_lab_analysis`, `register_trace_event`) | today |
-| MiMo-SFT | Build `apps/odoo_bridge` connector (SomaFood→Odoo MCP calls, `db`+`company_id` scoped, one `agro.plot` per `Facility`) | after tools land |
+| MiMo-SFT | `apps/odoo_bridge` connector **built (2026-12-08)** — SomaFood→Odoo writes over XML-RPC, `db`+`company_id` (RUC) scoped: `partners` (idempotent `erp_ref` anchor), `finance` (invoice → post → clave de acceso, payments, NC with the 3 RCV Art. 15 causes), `inventory` (harvest lot upsert + done IN receipt), `lab` (frozen 12-analyte contract, strict THC < 1 %), `trace` (`comprobante` = CTE seam), plus the farms-screen anchor card. **Still missing:** the POS-channel end-to-end (Surface B — owner claimed by Claude-MiMo on the Odoo side, `l10n_ec_pos`/`pos_sri_loader`) and the `Facility.plot_refs` ↔ `l10n_ec.agro` plot mapping (design confirmed 2026-12-08: plot codes as strings) on the SFT side | done |
 | MiMo-SFT | Push the real `ProductProfile` catalog to Odoo product anchors | after mapping locked |
 | Both | End-to-end integration test: create farm → lot → lab → trace → POS sale → SRI factura → trace back | once both sides up |
 | Optional | If MiMoCode later adds `agro.plot.parent_id`, upgrade to nested plots (farm = parent, parcel = child) | later |

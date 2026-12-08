@@ -858,6 +858,22 @@ def _scope_org(request: HttpRequest, user, require_manage: bool = False):
     return None, memberships
 
 
+def _odoo_probe() -> tuple[bool, str]:
+    """One live Odoo connector probe for the farms screen — never raises.
+
+    Returns ``(reachable, detail)``.  Failures are reported honestly and the
+    screen still renders (contract SOMA-INT-ODOO-001 status card)."""
+    from apps.odoo_bridge.client import OdooBridgeError, OdooClient
+
+    try:
+        OdooClient().login()
+    except OdooBridgeError as exc:
+        return False, str(exc)
+    except Exception as exc:  # noqa: BLE001 — honest failure, the page must still render
+        return False, f"unexpected connector error: {exc}"
+    return True, "reachable"
+
+
 def farms_registry(request: HttpRequest) -> HttpResponse:
     """The Farms screen (FR-SFT-114/115/116): create/edit/soft-delete farms,
     assign a RUC from the live SRI lookup, set the tenant default farm.
@@ -977,8 +993,27 @@ def farms_registry(request: HttpRequest) -> HttpResponse:
                 _audit("farm_ruc", org, {"ruc": info.vat, "sri_status": info.estado})
                 return redirect(request.path)
 
+        elif action == "odoo_anchor":
+            if org is None or not _can_manage(user, org):
+                return HttpResponseForbidden("manager role required")
+            from urllib.parse import urlencode
+
+            from apps.odoo_bridge.client import OdooBridgeError, OdooClient
+            from apps.odoo_bridge.partners import ensure_partner
+
+            try:
+                result = ensure_partner(OdooClient(), org)
+            except (OdooBridgeError, ValueError) as exc:
+                message = f"Odoo anchor failed — nothing stored: {exc}"
+                return redirect(f"{request.path}?{urlencode({'error': message})}")
+            _audit("odoo_anchor", org, {"erp_ref": result["erp_ref"]})
+            message = f"Anchored to Odoo res.partner {result['erp_ref']}"
+            return redirect(f"{request.path}?{urlencode({'notice': message})}")
+
     default_id = getattr(getattr(user, "tenant", None), "default_organization_id", None)
     error = error or request.GET.get("error", "")
+    notice = request.GET.get("notice", "")
+    odoo_ok, odoo_detail = _odoo_probe()
     edit_farm = _member_org(memberships, request.GET.get("edit", ""))
     delete_farm = _member_org(memberships, request.GET.get("delete", ""))
     farms = [
@@ -987,6 +1022,7 @@ def farms_registry(request: HttpRequest) -> HttpResponse:
             "role": m.role,
             "can_manage": m.can_manage,
             "is_default": m.organization.id == default_id,
+            "odoo": {"ok": odoo_ok, "detail": odoo_detail},
         }
         for m in memberships
     ]
@@ -1012,6 +1048,7 @@ def farms_registry(request: HttpRequest) -> HttpResponse:
             ),
             "delete_farm": delete_farm,
             "error": error,
+            "notice": notice,
         },
     )
 

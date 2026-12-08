@@ -13,6 +13,7 @@
 </div>
 
 {% if error %}<div class="card" style="border-color:#c62828;margin-bottom:12px;">⚠️ {{ error }}</div>{% endif %}
+{% if notice %}<div class="card" style="border-color:#2e7d32;margin-bottom:12px;">✅ {{ notice }}</div>{% endif %}
 
 <div class="grid split-2-1">
   <div class="card">
@@ -129,5 +130,30 @@
     {% endif %}
   </div>
 </div>
+
+{% for f in farms %}
+<div class="card">
+  <h2>Odoo anchor <span class="right soft">{{ f.organization.name }}</span></h2>
+  <p class="soft">Outbound ERP connector · SOMA-INT-ODOO-001. Anchors this farm to its Odoo
+    <span class="mono">res.partner</span> so invoices, lots and lab records stay inside one
+    RUC scope.</p>
+  <p>
+    Odoo:
+    {% if odoo.ok %}<span class="chip ok">reachable</span>{% else %}
+    <span class="chip">unavailable · {{ odoo.detail }}</span>{% endif %}
+    {% if f.organization.erp_ref %}
+    <span class="chip ok">anchored · {{ f.organization.erp_ref }}</span>
+    {% else %}<span class="chip">not anchored</span>{% endif %}
+  </p>
+  {% if f.can_manage %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="odoo_anchor">
+    <input type="hidden" name="id" value="{{ f.organization.id }}">
+    <button class="btn sm" type="submit">Anchor farm to Odoo</button>
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
 
 {% endblock %}
