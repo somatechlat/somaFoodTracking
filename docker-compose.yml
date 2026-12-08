@@ -129,7 +129,7 @@ services:
       - sft-static:/staticfiles:ro
     ports:
       - "127.0.0.1:8000:8000"   # API + console + TrustQR + admin
-      - "127.0.0.1:8080:8080"   # Flutter web
+      - "127.0.0.1:8080:8080"   # web PWA (soma-ts)
     depends_on:
       sft-api: { condition: service_healthy }
       sft-web: { condition: service_healthy }

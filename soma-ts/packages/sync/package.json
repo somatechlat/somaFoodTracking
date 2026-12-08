@@ -1,0 +1,19 @@
+{
+  "name": "@soma/sync",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Offline event outbox — bounded, redacted, FIFO with dead-lettering (mirrors sync_queue.dart) on IndexedDB.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "@soma/api-client": "*",
+    "idb": "^8.0.0"
+  }
+}

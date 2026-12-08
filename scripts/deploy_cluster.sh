@@ -64,5 +64,5 @@ echo "==> smoke"
 curl -fsS http://localhost:8000/api/v1/health && echo
 curl -fsS -o /dev/null -w "    /farm/login -> %{http_code}\n" http://localhost:8000/farm/login
 curl -fsS -o /dev/null -w "    / -> %{http_code}\n" http://localhost:8000/
-curl -fsS -o /dev/null -w "    :8080 flutter -> %{http_code}\n" http://localhost:8080/
-echo "OK: cluster up — API+console http://localhost:8000 · Flutter http://localhost:8080"
+curl -fsS -o /dev/null -w "    :8080 web PWA -> %{http_code}\n" http://localhost:8080/
+echo "OK: cluster up — API+console http://localhost:8000 · web PWA http://localhost:8080"

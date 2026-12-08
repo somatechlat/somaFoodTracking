@@ -6,6 +6,8 @@
 __pycache__
 *.pyc
 node_modules
+**/node_modules
+soma-ts/apps/web/dist
 somafoodtracking/secrets.json
 deploy/postgres-init.sql
 backups/

@@ -1,0 +1,273 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Soma app styles — colors come from the branding tokens via CSS variables
+   (see theme/apply_theme.ts); dark-first with a first-class light theme. */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--soma-scaffold, var(--soma-dark-background, #0a0a0a));
+  color: var(--soma-text-active, var(--soma-dark-text, #f5f5f5));
+  font-family: var(--soma-font-family-value, Inter), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--soma-appbar-bg, var(--soma-primary, #ff4d00));
+  color: var(--soma-appbar-fg, #ffffff);
+}
+
+.app-bar-title {
+  margin: 0;
+  font-family: var(--soma-font-heading-value, Geist), system-ui, sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.app-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-bar-actions img {
+  height: 28px;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 20px;
+  padding: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.screen-body {
+  flex: 1;
+  padding: 16px;
+}
+
+.tagline {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.tile-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.tile {
+  width: 160px;
+  border: 1px solid var(--soma-card-border, rgba(255, 255, 255, 0.07));
+  border-radius: 16px;
+  background: var(--soma-surface-active, #121212);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: inherit;
+  text-align: center;
+  font-size: 14px;
+}
+
+.tile:hover {
+  border-color: var(--soma-primary, #ff4d00);
+}
+
+.tile svg {
+  color: var(--soma-primary, #ff4d00);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+.field input,
+.field select {
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--soma-card-border, rgba(255, 255, 255, 0.2));
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+}
+
+.field-error {
+  color: #ff8a80;
+  font-size: 12px;
+}
+
+.button-filled {
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--soma-button-bg, var(--soma-primary, #ff4d00));
+  color: var(--soma-button-fg, #ffffff);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button-filled:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.center-message {
+  padding: 24px;
+  text-align: center;
+}
+
+.spinner {
+  width: 36px;
+  height: 36px;
+  margin: 40px auto;
+  border: 3px solid var(--soma-card-border, rgba(255, 255, 255, 0.2));
+  border-top-color: var(--soma-primary, #ff4d00);
+  border-radius: 50%;
+  animation: soma-spin 0.9s linear infinite;
+}
+
+@keyframes soma-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.snackbar {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  margin: 0 auto;
+  max-width: 480px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #323232;
+  color: #ffffff;
+  font-size: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.scan-preview {
+  width: 100%;
+  max-height: 60vh;
+  background: #000;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.manual-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.manual-row .field {
+  flex: 1;
+}
+
+.timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.timeline-row {
+  display: flex;
+  gap: 12px;
+}
+
+.timeline-marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.timeline-marker svg {
+  color: var(--soma-primary, #ff4d00);
+}
+
+.timeline-line {
+  width: 2px;
+  height: 48px;
+  background: var(--soma-card-border, rgba(255, 255, 255, 0.2));
+}
+
+.timeline-card {
+  flex: 1;
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid var(--soma-card-border, rgba(255, 255, 255, 0.07));
+  border-radius: 16px;
+  background: var(--soma-surface-active, #121212);
+}
+
+.timeline-card h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.timeline-card .meta {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.chip {
+  padding: 2px 10px;
+  border: 1px solid var(--soma-card-border, rgba(255, 255, 255, 0.2));
+  border-radius: 8px;
+  font-size: 12px;
+}

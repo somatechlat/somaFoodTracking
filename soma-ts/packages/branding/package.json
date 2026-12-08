@@ -1,0 +1,15 @@
+{
+  "name": "@soma/branding",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Personalization-as-data: branding document models, theme engine and controllers (mirrors the Dart branding layer).",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  }
+}
