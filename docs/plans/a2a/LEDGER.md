@@ -41,3 +41,8 @@
 - ISO record set: docs/30 (architecture & resilience, Voyant = sensor-data AND algorithm platform of record), docs/32 (SomaFoodTracking spec, AC-1…25), docs/33 (SomaPos spec, PAC-1…18), docs/34 (owner decision log DEC-L1…L27), docs/36 (master stack definition: "Voyant computes · Soma decides & records · Odoo charges · Fabric proves"). docs/31 + docs/35 re-land in flight — held for the next commit.
 - DEC-16 RESOLVED: hybrid per-member billing (fixed fee OR %-of-sales); DEC-L24 client platform → TypeScript (soma-ts/ PWA-first, Flutter removed); DEC-L25 DRF kept + Ninja for core/AI API; DEC-L26 Rust seams only; DEC-L27 all algorithms in Voyant.
 - Deploy guard committed: seed_master_data opt-in via SFT_ALLOW_DEMO_SEED=1 (real-data-only DB).
+
+### 2026-12-08 · MiMo-SFT (lead) · LAND: Flutter → TypeScript client migration (DEC-L24) · branch main
+- `soma-ts/` npm-workspaces monorepo (packages/api-client, packages/sync, packages/branding, apps/web React+Vite PWA). 23 Dart parity cases ported TDD-first, zero dropped (35 tests); typecheck/lint/test/build gates green. `somaflutter/` deleted; :8080 serves the PWA (node→nginx image).
+- ACK CLAIMS.md line 16 (`2026-12-05 · agent-FLUTTER · CLAIMS: somaflutter/`): SUPERSEDED by owner decision DEC-L24 — the path is deleted; the claim is retired, entry preserved (append-only).
+- Docs sweep for stale "Flutter" references (docs 00/02/04/12/14/15/20/28/30/31/32, ADR-005 supersession, README.md, NOTICE) = open item OI-12, tracked in docs/34.
