@@ -22,8 +22,8 @@ from django.db import transaction
 from django.db.models import Q
 
 from apps.catalog.models import ProductProfile, Variety
-from apps.core.models import Tenant
-from apps.directory.models import Facility, Organization
+from apps.core.models import AuditLog, Tenant
+from apps.directory.models import Facility, InputStock, Organization, Personnel, Resource, Sector
 from apps.farm.models import Crop, FarmMembership
 from apps.identity.models import APICredential, SomaUser
 from apps.sensors.models import Sensor
@@ -36,7 +36,17 @@ SYNTHETIC_ORGS = (
     "Mercado Central",
 )
 SYNTHETIC_USERS = ("maria", "carlos", "ana", "luis", "demo-operator")
-SYNTHETIC_LOTS = ("DEMO-LOT-001", "DEMO-LOT-002")
+SYNTHETIC_LOTS = (
+    "DEMO-LOT-001",
+    "DEMO-LOT-002",
+    # UI-walkthrough / console-test residue (lots created while exercising the
+    # live console; their events, crop seasons and audit rows ride along):
+    "WT-LOT-80226",
+    "QR345",
+    "FARM-LET-001",
+    "FARM-TOM-001",
+)
+WALKTHROUGH_PREFIX = "Walkthrough"
 SYNTHETIC_VARIETIES = ("Roma VF",)
 SYNTHETIC_PRODUCTS = ("Roma Tomatoes 1kg",)
 SYNTHETIC_CREDENTIALS = ("demo-capture",)
@@ -71,8 +81,33 @@ class Command(BaseCommand):
             Q(organization_id__in=org_ids) | Q(id__in=event_ids) | Q(source__system="seed_demo")
         )
 
+        # CHAIN GUARD (NFR-SFT-11): never delete an event a surviving event
+        # chains onto — that would break the hash chain.
+        deleted_hashes = set(events.values_list("event_hash", flat=True))
+        survivors = Event.objects.filter(tenant=tenant).exclude(id__in=events.values("id"))
+        if deleted_hashes and survivors.filter(prev_hash__in=deleted_hashes).exists():
+            self.stdout.write(
+                self.style.ERROR(
+                    "refusing to purge: surviving event(s) chain onto events marked "
+                    "synthetic — deleting would break the hash chain. Re-anchor the "
+                    "survivors or extend the synthetic markers first."
+                )
+            )
+            return
+
+        # Records whose removal was explicitly logged as walkthrough cleanup —
+        # the precise, audit-evidenced marker for nameless walkthrough residue.
+        walk_deleted = AuditLog.objects.filter(
+            tenant=tenant, payload__reason="walkthrough cleanup"
+        ).values_list("target", flat=True)
+
         plan = [
-            ("crop seasons", Crop.objects.filter(tenant=tenant, organization__in=orgs)),
+            (
+                "crop seasons",
+                Crop.objects.filter(tenant=tenant).filter(
+                    Q(organization__in=orgs) | Q(lot_ref__in=SYNTHETIC_LOTS)
+                ),
+            ),
             ("traceability events", events),
             (
                 "lot relations",
@@ -98,7 +133,48 @@ class Command(BaseCommand):
                 "product profiles",
                 ProductProfile.objects.filter(tenant=tenant, name__in=SYNTHETIC_PRODUCTS),
             ),
+            # UI-walkthrough residue left on the real farm by console walkthrough
+            # runs (soft-deleted masters carrying the walkthrough marker):
+            (
+                "walkthrough sectors",
+                Sector.objects.filter(tenant=tenant, name__startswith=WALKTHROUGH_PREFIX),
+            ),
+            (
+                "walkthrough facilities",
+                Facility.objects.filter(tenant=tenant, name__startswith=WALKTHROUGH_PREFIX),
+            ),
+            (
+                "walkthrough sensors",
+                Sensor.objects.filter(tenant=tenant, name__startswith=WALKTHROUGH_PREFIX),
+            ),
+            (
+                "walkthrough people",
+                Personnel.objects.filter(tenant=tenant, full_name__startswith=WALKTHROUGH_PREFIX),
+            ),
+            (
+                "walkthrough resources",
+                Resource.objects.filter(tenant=tenant, name__startswith=WALKTHROUGH_PREFIX),
+            ),
+            (
+                "walkthrough input stocks",
+                InputStock.objects.filter(tenant=tenant, is_active=False, id__in=walk_deleted),
+            ),
         ]
+        purged_ids = [str(pk) for _label, qs in plan for pk in qs.values_list("pk", flat=True)]
+        plan.append(
+            (
+                "audit rows of purged records",
+                AuditLog.objects.filter(tenant=tenant, target__in=purged_ids),
+            )
+        )
+        plan.append(
+            (
+                "audit rows of synthetic actors",
+                AuditLog.objects.filter(
+                    tenant=tenant, actor__in=[f"user:{name}" for name in SYNTHETIC_USERS]
+                ),
+            )
+        )
 
         total = 0
         for label, qs in plan:
