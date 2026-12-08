@@ -27,12 +27,14 @@ def product(tenant):
 
 def _make_lot(tenant, product, lot_ref, qty, age_minutes=0):
     lot = Lot.objects.create(
-        tenant=tenant, lot_ref=lot_ref, product=product,
-        quantity=Decimal(qty), unit="kg", status=Lot.STATUS_ACTIVE,
+        tenant=tenant,
+        lot_ref=lot_ref,
+        product=product,
+        quantity=Decimal(qty),
+        unit="kg",
+        status=Lot.STATUS_ACTIVE,
     )
-    Lot.objects.filter(pk=lot.pk).update(
-        created_at=timezone.now() - timedelta(minutes=age_minutes)
-    )
+    Lot.objects.filter(pk=lot.pk).update(created_at=timezone.now() - timedelta(minutes=age_minutes))
     lot.refresh_from_db()
     return lot
 
@@ -43,8 +45,14 @@ def test_record_sale_allocates_fifo_and_computes_margin(tenant, product):
 
     recorded = record_sale(
         tenant=tenant,
-        lines=[SaleLineInput(product=product, quantity=Decimal("12"),
-                             unit_price=Decimal("3.00"), unit_cost=Decimal("1.00"))],
+        lines=[
+            SaleLineInput(
+                product=product,
+                quantity=Decimal(12),
+                unit_price=Decimal("3.00"),
+                unit_cost=Decimal("1.00"),
+            )
+        ],
     )
 
     assert recorded.total == Decimal("36.00")
@@ -53,8 +61,8 @@ def test_record_sale_allocates_fifo_and_computes_margin(tenant, product):
 
     line = recorded.lines[0]
     assert [(a.lot.lot_ref, a.quantity) for a in line.allocations] == [
-        ("LOT-A", Decimal("10")),
-        ("LOT-B", Decimal("2")),
+        ("LOT-A", Decimal(10)),
+        ("LOT-B", Decimal(2)),
     ]
     # consumption ledger rows link to the sale line (audit + trace seam)
     assert PosLotAllocation.objects.filter(sale_line=line.sale_line).count() == 2
@@ -66,8 +74,14 @@ def test_record_sale_refuses_insufficient_stock_atomically(tenant, product):
     with pytest.raises(InsufficientStockError):
         record_sale(
             tenant=tenant,
-            lines=[SaleLineInput(product=product, quantity=Decimal("10"),
-                                 unit_price=Decimal("3.00"), unit_cost=Decimal("1.00"))],
+            lines=[
+                SaleLineInput(
+                    product=product,
+                    quantity=Decimal(10),
+                    unit_price=Decimal("3.00"),
+                    unit_cost=Decimal("1.00"),
+                )
+            ],
         )
 
     assert PosSale.objects.count() == 0
@@ -82,10 +96,18 @@ def test_multi_line_same_product_draws_cumulatively(tenant, product):
         record_sale(
             tenant=tenant,
             lines=[
-                SaleLineInput(product=product, quantity=Decimal("6"),
-                              unit_price=Decimal("3.00"), unit_cost=Decimal("1.00")),
-                SaleLineInput(product=product, quantity=Decimal("6"),
-                              unit_price=Decimal("3.00"), unit_cost=Decimal("1.00")),
+                SaleLineInput(
+                    product=product,
+                    quantity=Decimal(6),
+                    unit_price=Decimal("3.00"),
+                    unit_cost=Decimal("1.00"),
+                ),
+                SaleLineInput(
+                    product=product,
+                    quantity=Decimal(6),
+                    unit_price=Decimal("3.00"),
+                    unit_cost=Decimal("1.00"),
+                ),
             ],
         )
     assert PosSale.objects.count() == 0

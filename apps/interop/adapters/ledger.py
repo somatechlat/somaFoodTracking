@@ -50,12 +50,14 @@ class FabricLedgerAdapter:
     def anchor(self, event_id: str, event_hash: str) -> str:
         raise NotImplementedError(
             f"Fabric anchoring is not implemented (channel={self.channel} "
-            f"cc={self.chaincode}); R-SFT-013 must land before track B can anchor.")
+            f"cc={self.chaincode}); R-SFT-013 must land before track B can anchor."
+        )
 
     def verify(self, anchor_ref: str) -> bool:
         raise NotImplementedError(
             "Fabric verification is not implemented — refusing to claim an anchor "
-            "reference is valid without reading the chain.")
+            "reference is valid without reading the chain."
+        )
 
 
 def get_ledger_adapter() -> LedgerAnchorPort:

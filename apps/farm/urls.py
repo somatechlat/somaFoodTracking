@@ -11,7 +11,11 @@ urlpatterns = [
     path("farm/people", views.people_registry, name="farm-people"),
     path("farm/resources", views.resources_registry, name="farm-resources"),
     path("farm/sensors", views.sensors_registry, name="farm-sensors"),
-    path("farm/sensors/<str:sensor_id>/readings", views.sensor_readings_json, name="farm-sensor-readings"),
+    path(
+        "farm/sensors/<str:sensor_id>/readings",
+        views.sensor_readings_json,
+        name="farm-sensor-readings",
+    ),
     path("farm/crops", views.crops_index, name="farm-crops"),
     path("farm/parcels", views.parcels, name="farm-parcels"),
     path("farm/inputs", views.inputs_catalog, name="farm-inputs"),

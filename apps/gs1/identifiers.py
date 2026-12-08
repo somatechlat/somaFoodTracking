@@ -118,7 +118,7 @@ def gtin_item_ref_and_indicator(gtin14: str, company_prefix: str) -> str:
     if not gtin14[1:].startswith(company_prefix):
         raise ValueError("company prefix is not a prefix of the GTIN item reference")
     body = gtin14[:-1]  # d1..d13
-    item_ref = body[0] + body[1 + len(company_prefix):]
+    item_ref = body[0] + body[1 + len(company_prefix) :]
     return item_ref
 
 
@@ -151,7 +151,7 @@ def sgln_uri(gln: str, company_prefix: str, extension: str = "") -> str:
     validate_gln(gln)
     if not company_prefix.isdigit() or not gln.startswith(company_prefix):
         raise ValueError("company prefix is not a prefix of the GLN")
-    loc_ref = gln[len(company_prefix):-1]  # drop the check digit
+    loc_ref = gln[len(company_prefix) : -1]  # drop the check digit
     ext = extension or "0"
     return f"urn:epc:id:sgln:{company_prefix}.{loc_ref}.{epc_escape(ext)}"
 
@@ -161,7 +161,7 @@ def pgln_uri(gln: str, company_prefix: str) -> str:
     validate_gln(gln)
     if not company_prefix.isdigit() or not gln.startswith(company_prefix):
         raise ValueError("company prefix is not a prefix of the GLN")
-    party_ref = gln[len(company_prefix):-1]
+    party_ref = gln[len(company_prefix) : -1]
     return f"urn:epc:id:pgln:{company_prefix}.{party_ref}"
 
 

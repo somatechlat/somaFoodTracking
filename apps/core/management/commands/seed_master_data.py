@@ -16,7 +16,12 @@ from django.db import transaction
 
 from apps.core.models import Tenant
 from apps.directory.models import (
-    Facility, Organization, Personnel, PersonRole, Resource, Sector,
+    Facility,
+    Organization,
+    Personnel,
+    PersonRole,
+    Resource,
+    Sector,
 )
 from apps.identity.models import SomaUser
 
@@ -38,16 +43,29 @@ DEMO_SECTORS = [
 ]
 DEMO_PARCELS = [
     # (name, code, sector_code, lat, lng, area_ha, soil, water)
-    ("Parcel N-1", "P-N1", "SEC-N", "0.042500", "-78.142000", "2.40",
-     "loam", "irrigation canal"),
-    ("Parcel N-2", "P-N2", "SEC-N", "0.041200", "-78.146100", "3.10",
-     "clay loam", "irrigation canal"),
-    ("Parcel S-1", "P-S1", "SEC-S", "0.039800", "-78.143500", "1.85",
-     "sandy loam", "well"),
-    ("Parcel S-2", "P-S2", "SEC-S", "0.040100", "-78.147000", "2.05",
-     "loam", "rain-fed"),
-    ("Greenhouse Block", "P-GH1", "SEC-GH", "0.040700", "-78.144900", "0.35",
-     "substrate", "drip line"),
+    ("Parcel N-1", "P-N1", "SEC-N", "0.042500", "-78.142000", "2.40", "loam", "irrigation canal"),
+    (
+        "Parcel N-2",
+        "P-N2",
+        "SEC-N",
+        "0.041200",
+        "-78.146100",
+        "3.10",
+        "clay loam",
+        "irrigation canal",
+    ),
+    ("Parcel S-1", "P-S1", "SEC-S", "0.039800", "-78.143500", "1.85", "sandy loam", "well"),
+    ("Parcel S-2", "P-S2", "SEC-S", "0.040100", "-78.147000", "2.05", "loam", "rain-fed"),
+    (
+        "Greenhouse Block",
+        "P-GH1",
+        "SEC-GH",
+        "0.040700",
+        "-78.144900",
+        "0.35",
+        "substrate",
+        "drip line",
+    ),
 ]
 DEMO_PEOPLE = [
     # (username-linked or standalone, full_name, role_code, employee_code)
@@ -76,7 +94,8 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         for code, name, desc in ROLES:
             _, created = PersonRole.objects.update_or_create(
-                code=code, defaults={"name": name, "description": desc})
+                code=code, defaults={"name": name, "description": desc}
+            )
             self.stdout.write(f"{'+' if created else '='} role {code}")
 
         tenant = Tenant.objects.filter(slug="soma-farms").first()
@@ -90,41 +109,63 @@ class Command(BaseCommand):
             return
 
         for name, code, parent in DEMO_SECTORS:
-            obj, created = Sector.objects.get_or_create(
-                organization=org, code=code,
-                defaults={"tenant": tenant, "name": name})
+            _, created = Sector.objects.get_or_create(
+                organization=org, code=code, defaults={"tenant": tenant, "name": name}
+            )
             self.stdout.write(f"{'+' if created else '='} sector {code}")
 
         for name, code, sec_code, lat, lng, area, soil, water in DEMO_PARCELS:
             sector = Sector.objects.get(organization=org, code=sec_code)
-            obj, created = Facility.objects.get_or_create(
-                organization=org, code=code,
-                defaults={"tenant": tenant, "name": name, "sector": sector,
-                          "latitude": Decimal(lat), "longitude": Decimal(lng),
-                          "area_hectares": Decimal(area), "soil_type": soil,
-                          "water_source": water})
+            _, created = Facility.objects.get_or_create(
+                organization=org,
+                code=code,
+                defaults={
+                    "tenant": tenant,
+                    "name": name,
+                    "sector": sector,
+                    "latitude": Decimal(lat),
+                    "longitude": Decimal(lng),
+                    "area_hectares": Decimal(area),
+                    "soil_type": soil,
+                    "water_source": water,
+                },
+            )
             self.stdout.write(f"{'+' if created else '='} parcel {code}")
 
         for username, full_name, role_code, emp_code in DEMO_PEOPLE:
             role = PersonRole.objects.get(code=role_code)
-            user = (SomaUser.objects.filter(username=username, tenant=tenant).first()
-                    if username else None)
-            obj, created = Personnel.objects.get_or_create(
-                organization=org, employee_code=emp_code,
-                defaults={"tenant": tenant, "full_name": full_name, "role": role,
-                          "user": user})
+            user = (
+                SomaUser.objects.filter(username=username, tenant=tenant).first()
+                if username
+                else None
+            )
+            _, created = Personnel.objects.get_or_create(
+                organization=org,
+                employee_code=emp_code,
+                defaults={"tenant": tenant, "full_name": full_name, "role": role, "user": user},
+            )
             self.stdout.write(f"{'+' if created else '='} person {emp_code}")
 
         for name, code, category, status, fac_code in DEMO_RESOURCES:
             facility = Facility.objects.get(organization=org, code=fac_code) if fac_code else None
-            obj, created = Resource.objects.get_or_create(
-                organization=org, code=code,
-                defaults={"tenant": tenant, "name": name, "category": category,
-                          "status": status, "facility": facility})
+            _obj, created = Resource.objects.get_or_create(
+                organization=org,
+                code=code,
+                defaults={
+                    "tenant": tenant,
+                    "name": name,
+                    "category": category,
+                    "status": status,
+                    "facility": facility,
+                },
+            )
             self.stdout.write(f"{'+' if created else '='} resource {code}")
 
-        self.stdout.write(self.style.SUCCESS(
-            f"OK: {Sector.objects.filter(organization=org).count()} sectors, "
-            f"{Facility.objects.filter(organization=org).count()} parcels, "
-            f"{Personnel.objects.filter(organization=org).count()} people, "
-            f"{Resource.objects.filter(organization=org).count()} resources"))
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"OK: {Sector.objects.filter(organization=org).count()} sectors, "
+                f"{Facility.objects.filter(organization=org).count()} parcels, "
+                f"{Personnel.objects.filter(organization=org).count()} people, "
+                f"{Resource.objects.filter(organization=org).count()} resources"
+            )
+        )

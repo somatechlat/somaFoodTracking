@@ -7,10 +7,16 @@ with the Flutter client's offline redaction (somaflutter sync_queue).
 """
 from __future__ import annotations
 
-REDACT_KEYS = frozenset({
-    "inspector_name", "supplier_name", "receiver_org",
-    "transferring_org", "carrier", "exporter_id",
-})
+REDACT_KEYS = frozenset(
+    {
+        "inspector_name",
+        "supplier_name",
+        "receiver_org",
+        "transferring_org",
+        "carrier",
+        "exporter_id",
+    }
+)
 
 
 def redact_kdes(kdes: dict | None) -> dict:

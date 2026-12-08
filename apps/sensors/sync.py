@@ -29,20 +29,25 @@ def _batch_rows(sensor: Sensor, readings) -> list[dict]:
     for r in readings:
         by_ts[r.ts.isoformat()][r.metric] = r.value
         quality[r.ts.isoformat()] = r.quality
-    return [{"external_id": sensor.external_id, "ts": ts,
-             "values": values, "quality": quality[ts]}
-            for ts, values in by_ts.items()]
+    return [
+        {"external_id": sensor.external_id, "ts": ts, "values": values, "quality": quality[ts]}
+        for ts, values in by_ts.items()
+    ]
 
 
 def sync_sensor_to_voyant(sensor: Sensor, client: VoyantClient) -> int:
     """Ensure the device is registered in Voyant, then push its new readings."""
     client.register_sensor(
-        external_id=sensor.external_id, name=sensor.name,
-        sensor_type=sensor.sensor_type.metric_key, unit=sensor.unit,
+        external_id=sensor.external_id,
+        name=sensor.name,
+        sensor_type=sensor.sensor_type.metric_key,
+        unit=sensor.unit,
         location_lat=float(sensor.location_lat) if sensor.location_lat is not None else None,
         location_lng=float(sensor.location_lng) if sensor.location_lng is not None else None,
-        farm_ref=sensor.organization_id, section_ref=sensor.facility_id or "",
-        metadata={"soma_sensor_id": sensor.id})
+        farm_ref=sensor.organization_id,
+        section_ref=sensor.facility_id or "",
+        metadata={"soma_sensor_id": sensor.id},
+    )
 
     qs = SensorReading.objects.filter(sensor=sensor).order_by("ts")
     if sensor.voyant_synced_at:

@@ -9,9 +9,14 @@ Verifies against the code that:
 """
 from __future__ import annotations
 
-from django.contrib.auth.hashers import identify_hasher, make_password
+from typing import cast
 
 import pytest
+from django.contrib.auth.hashers import (
+    PBKDF2PasswordHasher,
+    identify_hasher,
+    make_password,
+)
 
 from apps.identity.models import APICredential, SomaUser
 
@@ -25,8 +30,8 @@ class TestPasswordHashing:
         hasher = identify_hasher(encoded)
         assert hasher.algorithm in STRONG_HASHERS
         if hasher.algorithm.startswith("pbkdf2"):
-            assert hasher.iterations >= MIN_PBKDF2_ITERATIONS, (
-                f"PBKDF2 work factor too low: {hasher.iterations}")
+            iterations = cast(PBKDF2PasswordHasher, hasher).iterations
+            assert iterations >= MIN_PBKDF2_ITERATIONS, f"PBKDF2 work factor too low: {iterations}"
 
     def test_password_hash_is_salted_per_user(self):
         a = make_password("same-password")
@@ -35,7 +40,8 @@ class TestPasswordHashing:
 
     def test_somauser_stores_hash_not_plaintext(self, tenant):
         user = SomaUser.objects.create(
-            username="hashcheck", tenant=tenant, password=make_password("plain-in-db?"))
+            username="hashcheck", tenant=tenant, password=make_password("plain-in-db?")
+        )
         assert "plain-in-db?" not in user.password
         assert "$" in user.password, "hasher id + salt must be embedded in the stored value"
 
@@ -43,8 +49,7 @@ class TestPasswordHashing:
 class TestAPICredentialHashing:
     def test_secret_is_never_stored(self, tenant):
         user = SomaUser.objects.create(username="svc1", tenant=tenant)
-        cred, token = APICredential.create_key(
-            name="k1", tenant=tenant, user=user, scopes=[])
+        cred, token = APICredential.create_key(name="k1", tenant=tenant, user=user, scopes=[])
         secret = token.split(".", 1)[1]
         stored = f"{cred.secret_hash} {cred.salt} {cred.prefix} {cred.name}"
         assert secret not in stored, "the raw secret must not persist anywhere"
@@ -52,21 +57,20 @@ class TestAPICredentialHashing:
 
     def test_hash_is_salted(self, tenant):
         user = SomaUser.objects.create(username="svc2", tenant=tenant)
-        cred, token = APICredential.create_key(
-            name="k2", tenant=tenant, user=user, scopes=[])
+        cred, token = APICredential.create_key(name="k2", tenant=tenant, user=user, scopes=[])
         secret = token.split(".", 1)[1]
         # same secret under a different salt must produce a different digest
         assert cred.secret_hash != APICredential._hash_secret("other-salt", secret)
         # and the digest must not be the secret itself or a bare sha of it
         import hashlib
+
         assert cred.secret_hash != secret
         assert cred.secret_hash != hashlib.sha256(secret.encode()).hexdigest()
         assert cred.salt != secret
 
     def test_verify_round_trip_and_rejection(self, tenant):
         user = SomaUser.objects.create(username="svc3", tenant=tenant)
-        cred, token = APICredential.create_key(
-            name="k3", tenant=tenant, user=user, scopes=[])
+        cred, token = APICredential.create_key(name="k3", tenant=tenant, user=user, scopes=[])
         secret = token.split(".", 1)[1]
         assert cred.verify(secret) is True
         assert cred.verify(secret + "x") is False
@@ -87,9 +91,9 @@ class TestPasswordPolicyG07:
         from apps.identity.passwords import password_policy_errors
 
         assert password_policy_errors("short1A")
-        assert password_policy_errors("alllowercaseonly")   # 1 class
-        assert password_policy_errors("123456789012")        # 1 class
-        assert password_policy_errors("")                    # empty
+        assert password_policy_errors("alllowercaseonly")  # 1 class
+        assert password_policy_errors("123456789012")  # 1 class
+        assert password_policy_errors("")  # empty
 
     def test_compliant_password_accepted(self):
         from apps.identity.passwords import password_policy_errors
@@ -113,6 +117,5 @@ class TestPasswordPolicyG07:
     def test_inactive_user_is_not_authenticated(self, tenant):
         from apps.identity.models import SomaUser
 
-        user = SomaUser.objects.create(username="inactive-u", tenant=tenant,
-                                       is_active=False)
+        user = SomaUser.objects.create(username="inactive-u", tenant=tenant, is_active=False)
         assert user.is_authenticated is False

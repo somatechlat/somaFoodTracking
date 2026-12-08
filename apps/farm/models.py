@@ -37,10 +37,12 @@ class FarmMembership(models.Model):
     ]
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_mem_id, editable=False)
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
-                             related_name="farm_memberships")
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE,
-                                     related_name="memberships")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="farm_memberships"
+    )
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="memberships"
+    )
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default=ROLE_WORKER)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -80,14 +82,17 @@ class Crop(models.Model):
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_crop_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="crops")
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE,
-                                     related_name="crops", help_text="The farm")
-    facility = models.ForeignKey(Facility, on_delete=models.PROTECT,
-                                 related_name="crops", help_text="Field block")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="crops", help_text="The farm"
+    )
+    facility = models.ForeignKey(
+        Facility, on_delete=models.PROTECT, related_name="crops", help_text="Field block"
+    )
     crop_type = models.CharField(max_length=64, help_text="e.g. tomato")
     variety = models.CharField(max_length=100, blank=True)
-    lot = models.ForeignKey("traceability.Lot", null=True, blank=True,
-                            on_delete=models.SET_NULL, related_name="crops")
+    lot = models.ForeignKey(
+        "traceability.Lot", null=True, blank=True, on_delete=models.SET_NULL, related_name="crops"
+    )
     lot_ref = models.CharField(max_length=64, help_text="Traceability lot reference")
     planting_date = models.DateField()
     expected_harvest_date = models.DateField(null=True, blank=True)
@@ -95,11 +100,23 @@ class Crop(models.Model):
     unit = models.CharField(max_length=16, default="kg")
     area_hectares = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_GROWING)
-    responsible = models.ForeignKey("directory.Personnel", null=True, blank=True,
-                                    on_delete=models.SET_NULL, related_name="crops",
-                                    help_text="Person responsible for this crop season")
-    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
-                                   on_delete=models.SET_NULL, related_name="crops_created")
+    responsible = models.ForeignKey(
+        "directory.Personnel",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="crops",
+        help_text="Person responsible for this crop season",
+    )
+    # Django creates the FK attname at runtime; declared for type checkers.
+    responsible_id: str | None
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="crops_created",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

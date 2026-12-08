@@ -16,15 +16,16 @@ def password_policy_errors(password: str) -> list[str]:
     errors: list[str] = []
     if len(password) < MIN_LENGTH:
         errors.append(f"must be at least {MIN_LENGTH} characters long")
-    classes = sum([
-        any(c.islower() for c in password),
-        any(c.isupper() for c in password),
-        any(c.isdigit() for c in password),
-        any(not c.isalnum() for c in password),
-    ])
+    classes = sum(
+        [
+            any(c.islower() for c in password),
+            any(c.isupper() for c in password),
+            any(c.isdigit() for c in password),
+            any(not c.isalnum() for c in password),
+        ]
+    )
     if classes < 3:
-        errors.append(
-            "must combine at least three of: lowercase, uppercase, digit, symbol")
+        errors.append("must combine at least three of: lowercase, uppercase, digit, symbol")
     return errors
 
 

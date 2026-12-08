@@ -23,8 +23,8 @@ def api_key(tenant):
     """Machine credential exercising the real SEC-SFT-02 auth path."""
     from apps.identity.models import APICredential, SomaUser
 
-    user = SomaUser.objects.create(username="svc-capture", tenant=tenant,
-                                   role=SomaUser.ROLE_FIELD)
-    cred, token = APICredential.create_key(
-        name="capture-agent", tenant=tenant, user=user, scopes=["events:write", "events:read"])
+    user = SomaUser.objects.create(username="svc-capture", tenant=tenant, role=SomaUser.ROLE_FIELD)
+    _cred, token = APICredential.create_key(
+        name="capture-agent", tenant=tenant, user=user, scopes=["events:write", "events:read"]
+    )
     return token

@@ -21,7 +21,7 @@ def blast_radius(tenant, lot_refs, *, max_depth: int = 32) -> dict:
     result: dict[str, list[dict]] = {"upstream": [], "downstream": []}
 
     for direction, field, related in (
-        ("upstream", "child", "parents"),   # child -> its parents (source lots)
+        ("upstream", "child", "parents"),  # child -> its parents (source lots)
         ("downstream", "parent", "children"),  # parent -> its children (derived lots)
     ):
         frontier = [(lot, 0) for lot in seeds]
@@ -30,9 +30,9 @@ def blast_radius(tenant, lot_refs, *, max_depth: int = 32) -> dict:
             current, depth = frontier.pop(0)
             if depth >= max_depth:
                 continue
-            for rel in (LotRelation.objects
-                        .filter(tenant=tenant, **{field: current})
-                        .select_related("parent", "child")):
+            for rel in LotRelation.objects.filter(tenant=tenant, **{field: current}).select_related(
+                "parent", "child"
+            ):
                 neighbor = rel.parent if field == "child" else rel.child
                 if neighbor.id in local_seen:
                     continue

@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 from apps.core.models import Tenant
 from apps.portal.models import BrandingConfig
 from apps.traceability.domain.redaction import redact_kdes
-from apps.traceability.models import Event, EventLot, Lot
+from apps.traceability.models import EventLot, Lot
 
 
 def _single_tenant() -> Tenant:
@@ -68,18 +68,21 @@ def journey(request: HttpRequest, lot_ref: str) -> HttpResponse:
     if lot is None:
         raise Http404(f"No lot '{lot_ref}'")
 
-    links = (EventLot.objects
-             .filter(lot=lot)
-             .select_related("event", "event__organization", "event__facility")
-             .order_by("event__occurred_at"))
+    links = (
+        EventLot.objects.filter(lot=lot)
+        .select_related("event", "event__organization", "event__facility")
+        .order_by("event__occurred_at")
+    )
     steps = []
     for link in links:
         event = link.event
-        steps.append({
-            "event": event,
-            "side": link.side,
-            "summary": redact_kdes(event.kdes),
-        })
+        steps.append(
+            {
+                "event": event,
+                "side": link.side,
+                "summary": redact_kdes(event.kdes),
+            }
+        )
 
     ctx = _branding_context(tenant)
     ctx.update({"lot": lot, "steps": steps})
@@ -106,9 +109,13 @@ def story(request: HttpRequest, lot_ref: str) -> JsonResponse:
     if lot is None:
         return JsonResponse({"status": "error", "detail": f"No lot '{lot_ref}'"}, status=404)
 
-    last_event_id = (EventLot.objects.filter(lot=lot)
-                     .order_by("-event__occurred_at")
-                     .values_list("event_id", flat=True).first() or "none")
+    last_event_id = (
+        EventLot.objects.filter(lot=lot)
+        .order_by("-event__occurred_at")
+        .values_list("event_id", flat=True)
+        .first()
+        or "none"
+    )
     key = _story_cache_key(tenant, lot, last_event_id)
     cached = cache.get(key)
     if cached:
@@ -120,11 +127,14 @@ def story(request: HttpRequest, lot_ref: str) -> JsonResponse:
         result = ai_service.lot_story(tenant, lot.lot_ref, actor="portal")
     except Exception as exc:  # noqa: BLE001 — honest failure, never a fake story
         logger.warning("SOMA AI story failed for %s: %s", lot.lot_ref, exc)
-        return JsonResponse({"status": "unavailable",
-                             "detail": "AI story temporarily unavailable."}, status=503)
+        return JsonResponse(
+            {"status": "unavailable", "detail": "AI story temporarily unavailable."}, status=503
+        )
     if result.get("status") != "ok":
-        return JsonResponse({"status": "unavailable",
-                             "detail": str(result.get("detail", "AI unavailable"))}, status=503)
+        return JsonResponse(
+            {"status": "unavailable", "detail": str(result.get("detail", "AI unavailable"))},
+            status=503,
+        )
     text = result["response"]
     cache.set(key, text, 6 * 3600)
     return JsonResponse({"status": "ok", "story": text, "cached": False})

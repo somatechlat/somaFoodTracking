@@ -3,8 +3,14 @@
 from django.contrib import admin
 
 from apps.directory.models import (
-    Facility, InputStock, License, Organization, Personnel, PersonRole,
-    Resource, Sector,
+    Facility,
+    InputStock,
+    License,
+    Organization,
+    Personnel,
+    PersonRole,
+    Resource,
+    Sector,
 )
 
 
@@ -24,8 +30,16 @@ class SectorAdmin(admin.ModelAdmin):
 
 @admin.register(Facility)
 class FacilityAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "organization", "sector", "latitude",
-                    "longitude", "area_hectares", "is_active")
+    list_display = (
+        "name",
+        "code",
+        "organization",
+        "sector",
+        "latitude",
+        "longitude",
+        "area_hectares",
+        "is_active",
+    )
     list_filter = ("is_active",)
     search_fields = ("name", "code")
 
@@ -38,29 +52,25 @@ class PersonRoleAdmin(admin.ModelAdmin):
 
 @admin.register(Personnel)
 class PersonnelAdmin(admin.ModelAdmin):
-    list_display = ("full_name", "employee_code", "organization", "role",
-                    "phone", "is_active")
+    list_display = ("full_name", "employee_code", "organization", "role", "phone", "is_active")
     list_filter = ("is_active", "role")
     search_fields = ("full_name", "employee_code")
 
 
 @admin.register(Resource)
 class ResourceAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "category", "status", "organization",
-                    "facility", "is_active")
+    list_display = ("name", "code", "category", "status", "organization", "facility", "is_active")
     list_filter = ("category", "status", "is_active")
     search_fields = ("name", "code")
 
 
 @admin.register(InputStock)
 class InputStockAdmin(admin.ModelAdmin):
-    list_display = ("material", "quantity", "uom", "organization", "facility",
-                    "updated_at")
+    list_display = ("material", "quantity", "uom", "organization", "facility", "updated_at")
     search_fields = ("material__code", "material__name")
 
 
 @admin.register(License)
 class LicenseAdmin(admin.ModelAdmin):
-    list_display = ("number", "license_type", "organization", "jurisdiction",
-                    "expires_on")
+    list_display = ("number", "license_type", "organization", "jurisdiction", "expires_on")
     search_fields = ("number",)

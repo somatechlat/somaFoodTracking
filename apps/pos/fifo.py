@@ -11,9 +11,13 @@ the allocation rule trivially auditable and testable.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from apps.traceability.models import Lot
 from decimal import Decimal
-from typing import Iterable, Sequence
 
 
 @dataclass(frozen=True)
@@ -43,7 +47,7 @@ def allocate_fifo(
     """
     requested = Decimal(quantity)
     if requested <= 0:
-        return FIFOResult([], Decimal("0"))
+        return FIFOResult([], Decimal(0))
 
     remaining = requested
     allocations: list[Allocation] = []
@@ -55,17 +59,18 @@ def allocate_fifo(
             allocations.append(Allocation(ref, take))
             remaining -= take
 
-    shortfall = remaining if remaining > 0 else Decimal("0")
+    shortfall = remaining if remaining > 0 else Decimal(0)
     return FIFOResult(allocations, shortfall)
 
 
 # --- DB-backed draw against real production lots --------------------------
 
+
 @dataclass(frozen=True)
 class LotAllocation:
     """A drawn quantity from a concrete production `lot`."""
 
-    lot: object  # traceability.Lot
+    lot: Lot
     quantity: Decimal
 
 
@@ -91,20 +96,25 @@ def compute_fifo_allocations(*, tenant, product, quantity) -> StockDraw:
     from apps.traceability.models import Lot
 
     lots = list(
-        Lot.objects.filter(tenant=tenant, product=product, status=Lot.STATUS_ACTIVE)
-        .order_by("created_at", "id")
-    )
-    consumed_map = {
-        row["lot_id"]: row["total"]
-        for row in (
-            PosLotAllocation.objects.filter(tenant=tenant, lot_id__in=[lot.id for lot in lots])
-            .values("lot_id")
-            .annotate(total=Sum("quantity"))
+        Lot.objects.filter(tenant=tenant, product=product, status=Lot.STATUS_ACTIVE).order_by(
+            "created_at", "id"
         )
-    } if lots else {}
+    )
+    consumed_map = (
+        {
+            row["lot_id"]: row["total"]
+            for row in (
+                PosLotAllocation.objects.filter(tenant=tenant, lot_id__in=[lot.id for lot in lots])
+                .values("lot_id")
+                .annotate(total=Sum("quantity"))
+            )
+        }
+        if lots
+        else {}
+    )
 
     batches: list[tuple[str, Decimal]] = []
-    by_id: dict[str, object] = {}
+    by_id: dict[str, Lot] = {}
     for lot in lots:
         produced = Decimal(lot.quantity or 0)
         consumed = Decimal(consumed_map.get(lot.id, 0) or 0)

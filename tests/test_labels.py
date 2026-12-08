@@ -36,17 +36,20 @@ class LabelAuditParser(HTMLParser):
         attrs = dict(attrs)
         if tag == "label":
             self._label_depth += 1
-            if attrs.get("for"):
-                self.label_fors.add(attrs["for"])
+            for_id = attrs.get("for")
+            if for_id:
+                self.label_fors.add(for_id)
         elif tag in ("input", "select", "textarea"):
             if tag == "input" and (attrs.get("type") or "text").lower() in EXEMPT_INPUT_TYPES:
                 return
-            self.controls.append({
-                "tag": tag,
-                "id": attrs.get("id"),
-                "type": (attrs.get("type") or tag).lower(),
-                "in_label": self._label_depth > 0,
-            })
+            self.controls.append(
+                {
+                    "tag": tag,
+                    "id": attrs.get("id"),
+                    "type": (attrs.get("type") or tag).lower(),
+                    "in_label": self._label_depth > 0,
+                }
+            )
 
     def handle_endtag(self, tag):
         if tag == "label" and self._label_depth > 0:
@@ -62,8 +65,11 @@ def audit(html: str) -> LabelAuditParser:
 
 def unlabeled_controls(html: str) -> list[dict]:
     parser = audit(html)
-    return [c for c in parser.controls
-            if not c["in_label"] and not (c["id"] and c["id"] in parser.label_fors)]
+    return [
+        c
+        for c in parser.controls
+        if not c["in_label"] and not (c["id"] and c["id"] in parser.label_fors)
+    ]
 
 
 def assert_fully_labeled(html: str, expected_controls: int) -> None:
@@ -71,8 +77,9 @@ def assert_fully_labeled(html: str, expected_controls: int) -> None:
     id makes a for= association ambiguous)."""
     parser = audit(html)
     found = [f"{c['tag']}#{c['id']}" for c in parser.controls]
-    assert len(parser.controls) == expected_controls, (
-        f"expected {expected_controls} visible form controls, found {len(parser.controls)}: {found}")
+    assert (
+        len(parser.controls) == expected_controls
+    ), f"expected {expected_controls} visible form controls, found {len(parser.controls)}: {found}"
     missing = [f"{c['tag']}#{c['id']}" for c in unlabeled_controls(html)]
     assert not missing, f"unlabeled form controls: {missing}"
     ids = [c["id"] for c in parser.controls if c["id"]]
@@ -88,18 +95,28 @@ def console_world(tenant, db):
 
     org = Organization.objects.create(tenant=tenant, name="Label Farm", kind="farm")
     sector = Sector.objects.create(tenant=tenant, organization=org, name="North", code="N1")
-    field = Facility.objects.create(tenant=tenant, organization=org,
-                                    name="Block 1", code="B1", sector=sector)
+    field = Facility.objects.create(
+        tenant=tenant, organization=org, name="Block 1", code="B1", sector=sector
+    )
     role = PersonRole.objects.create(code="agronomist", name="Agronomist")
-    person = Personnel.objects.create(tenant=tenant, organization=org,
-                                      full_name="Rosa Chicaiza",
-                                      employee_code="EMP-1", role=role)
+    person = Personnel.objects.create(
+        tenant=tenant, organization=org, full_name="Rosa Chicaiza", employee_code="EMP-1", role=role
+    )
     owner = SomaUser.objects.create(
-        username="label-owner", tenant=tenant, password=make_password("SomaFarm!2026"))
+        username="label-owner", tenant=tenant, password=make_password("SomaFarm!2026")
+    )
     FarmMembership.objects.create(user=owner, organization=org, role="owner")
-    crop = create_crop(tenant=tenant, user=owner, organization=org, facility=field,
-                       crop_type="tomato", variety="Roma", lot_ref="LBL-1",
-                       planting_date=date(2026, 9, 1), responsible=person)
+    crop = create_crop(
+        tenant=tenant,
+        user=owner,
+        organization=org,
+        facility=field,
+        crop_type="tomato",
+        variety="Roma",
+        lot_ref="LBL-1",
+        planting_date=date(2026, 9, 1),
+        responsible=person,
+    )
     return {"org": org, "owner": owner, "crop": crop}
 
 
@@ -118,8 +135,10 @@ class TestLabelAudit:
         assert unlabeled_controls('<label>Name <input id="w"></label>') == []
 
     def test_exempts_hidden_submit_button_and_reset(self):
-        html = ('<input type="hidden" name="x"><input type="submit" value="Go">'
-                '<input type="button" value="B"><input type="reset" value="R">')
+        html = (
+            '<input type="hidden" name="x"><input type="submit" value="Go">'
+            '<input type="button" value="B"><input type="reset" value="R">'
+        )
         assert unlabeled_controls(html) == []
         assert audit(html).controls == []
 
@@ -144,8 +163,7 @@ class TestConsolePagesAreLabeled:
         ("compliance plan", "/compliance/plan/{org}", 8),
     ]
 
-    @pytest.mark.parametrize("name,path,expected_controls", PAGES,
-                             ids=[p[0] for p in PAGES])
+    @pytest.mark.parametrize("name,path,expected_controls", PAGES, ids=[p[0] for p in PAGES])
     def test_every_control_has_a_label(self, console_world, name, path, expected_controls):
         client = Client()
         login(client, console_world["owner"].username)

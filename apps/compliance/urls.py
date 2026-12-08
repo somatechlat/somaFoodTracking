@@ -5,6 +5,5 @@ from apps.compliance import views
 
 urlpatterns = [
     path("compliance/plan/<str:org_id>", views.plan_view, name="compliance-plan"),
-    path("compliance/plan/<str:org_id>/fda-spreadsheet", views.fda_download,
-         name="compliance-fda"),
+    path("compliance/plan/<str:org_id>/fda-spreadsheet", views.fda_download, name="compliance-fda"),
 ]

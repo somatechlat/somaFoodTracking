@@ -8,13 +8,20 @@ read. All activity writes real CTE events (farm.services).
 from __future__ import annotations
 
 from datetime import date, datetime
-
-from django.contrib.auth.hashers import check_password
-from django.http import Http404, HttpRequest, HttpResponse
+from typing import cast
 from uuid import uuid4
 
-from django.shortcuts import redirect, render
+from django.contrib.auth.hashers import check_password
+from django.forms import ModelChoiceField
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
+from django.shortcuts import redirect
 
+# --- session auth (password path for the console; OIDC lands at P2) ----------
+from apps.core.ratelimit import (  # brute-force protection (SFT-09 §5)
+    clear_login_attempts,
+    login_blocked,
+    record_failed_login,
+)
 from apps.directory.models import Facility, Organization, Personnel
 from apps.farm.forms import ActivityForm, CropForm, LoginForm
 from apps.farm.models import Crop, FarmMembership
@@ -26,19 +33,13 @@ from apps.farm.services import (
     membership_for,
 )
 from apps.identity.models import SomaUser
-from apps.traceability.models import Event, EventLot
-
-
-# --- session auth (password path for the console; OIDC lands at P2) ----------
-from apps.core.ratelimit import (  # brute-force protection (SFT-09 §5)
-    clear_login_attempts,
-    login_blocked,
-    record_failed_login,
-)
-from apps.portal.console import (  # noqa: E402 — shared console glue
+from apps.portal.console import (
     current_console_user as _current_user,
+)
+from apps.portal.console import (
     render_console as _render,
 )
+from apps.traceability.models import Event, EventLot
 
 
 def _client_ip(request: HttpRequest) -> str:
@@ -58,13 +59,20 @@ def farm_login(request: HttpRequest) -> HttpResponse:
         username = (request.POST.get("username") or "").strip()
         ip = _client_ip(request)
         if login_blocked(username, ip):
-            return _render(request, "farm/login.html", {
-                "form": form, "user": None,
-                "error": "Too many failed login attempts. Try again in a few minutes.",
-            }, status=429)
+            return _render(
+                request,
+                "farm/login.html",
+                {
+                    "form": form,
+                    "user": None,
+                    "error": "Too many failed login attempts. Try again in a few minutes.",
+                },
+                status=429,
+            )
         if form.is_valid():
             user = SomaUser.objects.filter(
-                username=form.cleaned_data["username"], is_active=True).first()
+                username=form.cleaned_data["username"], is_active=True
+            ).first()
             if user is not None and check_password(form.cleaned_data["password"], user.password):
                 clear_login_attempts(username, ip)
                 request.session.cycle_key()  # F-10: prevent session fixation
@@ -81,8 +89,9 @@ def farm_logout(request: HttpRequest) -> HttpResponse:
 
 
 def _memberships(user: SomaUser):
-    return (FarmMembership.objects.filter(user=user, organization__is_active=True)
-            .select_related("organization"))
+    return FarmMembership.objects.filter(user=user, organization__is_active=True).select_related(
+        "organization"
+    )
 
 
 def _membership_or_none(user: SomaUser, org_id: str) -> FarmMembership | None:
@@ -92,7 +101,42 @@ def _membership_or_none(user: SomaUser, org_id: str) -> FarmMembership | None:
     return membership_for(user, org)
 
 
+def _can_manage(user: SomaUser, org: Organization) -> bool:
+    """True when the user may mutate this org's records.
+
+    None-safe (FIX-2): ``membership_for`` returns ``None`` when the user has no
+    membership here — never dereference it blindly.
+    """
+    membership = membership_for(user, org)
+    return membership is not None and membership.can_manage
+
+
+def _scoped(model, org: Organization, record_id: str):
+    """An active record of ``model`` owned by ``org``, or None (tenant isolation)."""
+    return model.objects.filter(id=record_id, organization=org, is_active=True).first()
+
+
+def _soft_delete(user, org: Organization, obj, action: str, reason: str) -> None:
+    """Deactivate a record (never hard-delete) and record who/when/why (FR-SFT-65/66)."""
+    from apps.core.models import AuditLog
+
+    obj.is_active = False
+    obj.save(update_fields=["is_active"])
+    AuditLog.objects.create(
+        tenant=org.tenant,
+        actor=f"user:{getattr(user, 'username', '')}",
+        action=action,
+        target=str(obj.id),
+        payload={"reason": (reason or "").strip()[:200]},
+    )
+
+
+def _back(request: HttpRequest, org: Organization) -> HttpResponseRedirect:
+    return redirect(f"{request.path}?org={org.id}")
+
+
 # --- views -------------------------------------------------------------------
+
 
 def dashboard(request: HttpRequest) -> HttpResponse:
     user = _current_user(request)
@@ -105,54 +149,83 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     crop_entries = []
     seen_crops: set[str] = set()
     for membership in memberships:
-        org_crops = list(Crop.objects.filter(organization=membership.organization)
-                         .select_related("facility"))
-        farms.append({
-            "organization": membership.organization,
-            "role": membership.role,
-            "crops": org_crops,
-            "members": FarmMembership.objects.filter(
-                organization=membership.organization).select_related("user"),
-        })
+        org_crops = list(
+            Crop.objects.filter(organization=membership.organization).select_related("facility")
+        )
+        farms.append(
+            {
+                "organization": membership.organization,
+                "role": membership.role,
+                "crops": org_crops,
+                "members": FarmMembership.objects.filter(
+                    organization=membership.organization
+                ).select_related("user"),
+            }
+        )
         for crop in org_crops:
             if crop.id in seen_crops:
                 continue
             seen_crops.add(crop.id)
             events = ui.events_for_crop(crop)
-            crop_entries.append({
-                "crop": crop,
-                "profile": ui.profile_for(crop.crop_type),
-                "events": events,
-                "stage": ui.current_stage(ui.profile_for(crop.crop_type), events),
-            })
+            crop_entries.append(
+                {
+                    "crop": crop,
+                    "profile": ui.profile_for(crop.crop_type),
+                    "events": events,
+                    "stage": ui.current_stage(ui.profile_for(crop.crop_type), events),
+                }
+            )
 
     all_events = [e for entry in crop_entries for e in entry["events"]]
     facilities = Facility.objects.filter(
-        organization__in=[m.organization for m in memberships], is_active=True)
+        organization__in=[m.organization for m in memberships], is_active=True
+    )
 
     stats = [
-        {"ic": "🌱", "num": len(crop_entries), "lbl": "Active crops",
-         "meta": f"across {len(farms)} farm{len(farms) != 1 and 's' or ''}"},
-        {"ic": "🗺️", "num": facilities.count(), "lbl": "Parcels",
-         "meta": "fields & blocks"},
-        {"ic": "📓", "num": len(all_events), "lbl": "CTE events",
-         "meta": "all recorded activities"},
-        {"ic": "⚡", "num": sum(1 for e in all_events
-                               if e.occurred_at and (date.today() - e.occurred_at.date()).days <= 30),
-         "lbl": "Last 30 days", "meta": "recent activity"},
+        {
+            "ic": "🌱",
+            "num": len(crop_entries),
+            "lbl": "Active crops",
+            "meta": f"across {len(farms)} farm{len(farms) != 1 and 's' or ''}",
+        },
+        {"ic": "🗺️", "num": facilities.count(), "lbl": "Parcels", "meta": "fields & blocks"},
+        {
+            "ic": "📓",
+            "num": len(all_events),
+            "lbl": "CTE events",
+            "meta": "all recorded activities",
+        },
+        {
+            "ic": "⚡",
+            "num": sum(
+                1
+                for e in all_events
+                if e.occurred_at and (date.today() - e.occurred_at.date()).days <= 30
+            ),
+            "lbl": "Last 30 days",
+            "meta": "recent activity",
+        },
     ]
 
     hour = datetime.now().hour
     greeting = "morning" if hour < 12 else ("afternoon" if hour < 18 else "evening")
-    return _render(request, "farm/dashboard.html", {
-        "user": user, "farms": farms, "nav": "farm", "stats": stats,
-        "greeting": greeting,
-        "distribution": ui.crop_distribution([e["crop"] for e in crop_entries]),
-        "activity": ui.activity_series(all_events),
-        "actions": ui.next_actions(crop_entries),
-        "recent": sorted(all_events, key=lambda e: e.occurred_at or e.recorded_at,
-                         reverse=True)[:8],
-    })
+    return _render(
+        request,
+        "farm/dashboard.html",
+        {
+            "user": user,
+            "farms": farms,
+            "nav": "farm",
+            "stats": stats,
+            "greeting": greeting,
+            "distribution": ui.crop_distribution([e["crop"] for e in crop_entries]),
+            "activity": ui.activity_series(all_events),
+            "actions": ui.next_actions(crop_entries),
+            "recent": sorted(
+                all_events, key=lambda e: e.occurred_at or e.recorded_at, reverse=True
+            )[:8],
+        },
+    )
 
 
 def crops_index(request: HttpRequest) -> HttpResponse:
@@ -164,17 +237,29 @@ def crops_index(request: HttpRequest) -> HttpResponse:
 
     entries = []
     for membership in _memberships(user):
-        for crop in Crop.objects.filter(organization=membership.organization) \
-                                .select_related("facility", "organization"):
+        for crop in Crop.objects.filter(organization=membership.organization).select_related(
+            "facility", "organization"
+        ):
             events = ui.events_for_crop(crop)
             profile = ui.profile_for(crop.crop_type)
-            entries.append({
-                "crop": crop, "profile": profile, "events": events,
-                "stages": ui.stage_state(profile, events),
-            })
-    return _render(request, "farm/crops.html",
-                   {"user": user, "entries": entries, "nav": "crops",
-                    "farms": [{"organization": m.organization} for m in _memberships(user)]})
+            entries.append(
+                {
+                    "crop": crop,
+                    "profile": profile,
+                    "events": events,
+                    "stages": ui.stage_state(profile, events),
+                }
+            )
+    return _render(
+        request,
+        "farm/crops.html",
+        {
+            "user": user,
+            "entries": entries,
+            "nav": "crops",
+            "farms": [{"organization": m.organization} for m in _memberships(user)],
+        },
+    )
 
 
 def parcels(request: HttpRequest) -> HttpResponse:
@@ -202,13 +287,22 @@ def inputs_catalog(request: HttpRequest) -> HttpResponse:
 
     systems: dict[str, list] = {}
     for material in InputMaterial.objects.all():
-        systems.setdefault(material.get_system_display(), []).append(
-            {**{"m": material}, "logged": usage.get(material.code, 0)})
-    return _render(request, "farm/inputs.html", {
-        "user": user, "nav": "inputs", "systems": systems,
-        "usage_series": ui.input_usage_series(events),
-        "farms": [{"organization": m.organization} for m in memberships],
-    })
+        # get_system_display is generated by Django for choice fields (stub gap).
+        systems.setdefault(
+            material.get_system_display(),  # pyright: ignore[reportAttributeAccessIssue]
+            [],
+        ).append({"m": material, "logged": usage.get(material.code, 0)})
+    return _render(
+        request,
+        "farm/inputs.html",
+        {
+            "user": user,
+            "nav": "inputs",
+            "systems": systems,
+            "usage_series": ui.input_usage_series(events),
+            "farms": [{"organization": m.organization} for m in memberships],
+        },
+    )
 
 
 def farm_detail(request: HttpRequest, org_id: str) -> HttpResponse:
@@ -220,12 +314,18 @@ def farm_detail(request: HttpRequest, org_id: str) -> HttpResponse:
         raise Http404
     org = membership.organization
     crops = Crop.objects.filter(organization=org).select_related("facility")
-    return _render(request, "farm/farm_detail.html", {
-        "user": user, "org": org, "membership": membership,
-        "crops": [{"crop": crop, "counts": activity_counts(crop)} for crop in crops],
-        "fields": Facility.objects.filter(organization=org),
-        "members": FarmMembership.objects.filter(organization=org).select_related("user"),
-    })
+    return _render(
+        request,
+        "farm/farm_detail.html",
+        {
+            "user": user,
+            "org": org,
+            "membership": membership,
+            "crops": [{"crop": crop, "counts": activity_counts(crop)} for crop in crops],
+            "fields": Facility.objects.filter(organization=org),
+            "members": FarmMembership.objects.filter(organization=org).select_related("user"),
+        },
+    )
 
 
 def crop_create(request: HttpRequest, org_id: str) -> HttpResponse:
@@ -237,17 +337,23 @@ def crop_create(request: HttpRequest, org_id: str) -> HttpResponse:
         raise Http404
     org = membership.organization
     form = CropForm(request.POST or None)
-    form.fields["facility"].queryset = Facility.objects.filter(
-        organization=org, is_active=True, sector__isnull=False)
-    form.fields["responsible"].queryset = Personnel.objects.filter(
-        organization=org, is_active=True)
+    cast(ModelChoiceField, form.fields["facility"]).queryset = Facility.objects.filter(
+        organization=org, is_active=True, sector__isnull=False
+    )
+    cast(ModelChoiceField, form.fields["responsible"]).queryset = Personnel.objects.filter(
+        organization=org, is_active=True
+    )
     if request.method == "POST" and form.is_valid():
         data = form.cleaned_data
         try:
             create_crop(
-                tenant=org.tenant, user=user, organization=org,
-                facility=data["facility"], crop_type=data["crop_type"],
-                variety=data["variety"], lot_ref=data["lot_ref"],
+                tenant=org.tenant,
+                user=user,
+                organization=org,
+                facility=data["facility"],
+                crop_type=data["crop_type"],
+                variety=data["variety"],
+                lot_ref=data["lot_ref"],
                 planting_date=data["planting_date"],
                 quantity_planted=data["quantity_planted"] or 0,
                 unit=data["unit"] or "kg",
@@ -255,8 +361,12 @@ def crop_create(request: HttpRequest, org_id: str) -> HttpResponse:
                 responsible=data["responsible"],
             )
         except FarmPermissionError as exc:
-            return _render(request, "farm/crop_form.html",
-                           {"form": form, "org": org, "error": str(exc), "user": user}, status=403)
+            return _render(
+                request,
+                "farm/crop_form.html",
+                {"form": form, "org": org, "error": str(exc), "user": user},
+                status=403,
+            )
         return redirect("farm-detail", org_id=org.id)
     return _render(request, "farm/crop_form.html", {"form": form, "org": org, "user": user})
 
@@ -265,8 +375,7 @@ def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
     user = _current_user(request)
     if user is None:
         return redirect("farm-login")
-    crop = Crop.objects.filter(id=crop_id).select_related(
-        "organization", "facility", "lot").first()
+    crop = Crop.objects.filter(id=crop_id).select_related("organization", "facility", "lot").first()
     if crop is None:
         raise Http404
     membership = membership_for(user, crop.organization)
@@ -280,18 +389,27 @@ def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
             data = form.cleaned_data
             try:
                 result = log_activity(
-                    crop=crop, user=user, kind=data["kind"], when=data["when"],
-                    product_name=data["product_name"], quantity=data["quantity"],
-                    method=data["method"], water_source=data["water_source"],
-                    water_quantity=data["water_quantity"], notes=data["notes"],
+                    crop=crop,
+                    user=user,
+                    kind=data["kind"],
+                    when=data["when"],
+                    product_name=data["product_name"],
+                    quantity=data["quantity"],
+                    method=data["method"],
+                    water_source=data["water_source"],
+                    water_quantity=data["water_quantity"],
+                    notes=data["notes"],
                     submission_id=data.get("submission_id", ""),
                 )
                 if result.get("already_logged"):
                     # F-20: duplicate submission — visible, not silent.
-                    error = ("Already logged — this activity was recorded "
-                             "earlier; the duplicate submission was ignored.")
-                    form = ActivityForm(initial={"when": date.today(),
-                                                 "submission_id": uuid4().hex})
+                    error = (
+                        "Already logged — this activity was recorded "
+                        "earlier; the duplicate submission was ignored."
+                    )
+                    form = ActivityForm(
+                        initial={"when": date.today(), "submission_id": uuid4().hex}
+                    )
                 else:
                     return redirect("farm-crop", crop_id=crop.id)
             except (FarmPermissionError, ValueError) as exc:
@@ -299,8 +417,7 @@ def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
         else:
             error = "Please fix the form fields."
     else:
-        form = ActivityForm(initial={"when": date.today(),
-                                     "submission_id": uuid4().hex})
+        form = ActivityForm(initial={"when": date.today(), "submission_id": uuid4().hex})
 
     # Timeline: CTE events touching this crop's lot, oldest first.
     from apps.farm import ui
@@ -313,18 +430,30 @@ def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
     crop_events = ui.events_for_crop(crop)
     stages = ui.stage_state(profile, crop_events)
     stage = ui.current_stage(profile, crop_events)
-    return _render(request, "farm/crop_detail.html", {
-        "user": user, "crop": crop, "membership": membership,
-        "counts": activity_counts(crop), "events": events,
-        "form": form, "error": error,
-        "profile": profile, "stages": stages, "stage": stage,
-        "stage_inputs": ui.inputs_for_stage(profile, stage["key"] if stage else None),
-        "stage_activities": (profile.stage_activities.get(stage["key"], [])
-                             if profile and stage else []),
-    })
+    return _render(
+        request,
+        "farm/crop_detail.html",
+        {
+            "user": user,
+            "crop": crop,
+            "membership": membership,
+            "counts": activity_counts(crop),
+            "events": events,
+            "form": form,
+            "error": error,
+            "profile": profile,
+            "stages": stages,
+            "stage": stage,
+            "stage_inputs": ui.inputs_for_stage(profile, stage["key"] if stage else None),
+            "stage_activities": (
+                profile.stage_activities.get(stage["key"], []) if profile and stage else []
+            ),
+        },
+    )
 
 
 # --- master-data registry (docs/22: masters before processes) --------------
+
 
 def _scope_org(request: HttpRequest, user, require_manage: bool = False):
     """Organization in ?org= (or the first eligible membership)."""
@@ -359,7 +488,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
 
     error = ""
     if request.method == "POST":
-        if not membership_for(user, org).can_manage:
+        if not _can_manage(user, org):
             raise Http404
         if request.content_type == "application/json":
             return _geo_action(request, org, user)
@@ -368,78 +497,176 @@ def land_registry(request: HttpRequest) -> HttpResponse:
             form = SectorForm(request.POST)
             if form.is_valid():
                 Sector.objects.create(
-                    tenant=org.tenant, organization=org,
+                    tenant=org.tenant,
+                    organization=org,
                     name=form.cleaned_data["name"],
                     code=form.cleaned_data["code"],
-                    description=form.cleaned_data["description"])
-                return redirect(f"{request.path}?org={org.id}")
+                    description=form.cleaned_data["description"],
+                )
+                return _back(request, org)
             error = "Please fix the sector form."
+        elif action == "sector_update":
+            obj = _scoped(Sector, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            form = SectorForm(request.POST)
+            if form.is_valid():
+                obj.name = form.cleaned_data["name"]
+                obj.code = form.cleaned_data["code"]
+                obj.description = form.cleaned_data["description"]
+                obj.save()
+                return _back(request, org)
+            error = "Please fix the sector form."
+        elif action == "sector_delete":
+            obj = _scoped(Sector, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            _soft_delete(user, org, obj, "sector_delete", request.POST.get("reason", ""))
+            return _back(request, org)
         elif action == "parcel_create":
             form = ParcelForm(request.POST, organization=org)
             if form.is_valid():
                 Facility.objects.create(
-                    tenant=org.tenant, organization=org,
+                    tenant=org.tenant,
+                    organization=org,
                     name=form.cleaned_data["name"],
                     code=form.cleaned_data["code"],
                     sector=form.cleaned_data["sector"],
                     area_hectares=form.cleaned_data["area_hectares"],
                     soil_type=form.cleaned_data["soil_type"],
-                    water_source=form.cleaned_data["water_source"])
-                return redirect(f"{request.path}?org={org.id}")
+                    water_source=form.cleaned_data["water_source"],
+                )
+                return _back(request, org)
             error = "Please fix the parcel form."
+        elif action == "parcel_update":
+            obj = _scoped(Facility, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            form = ParcelForm(request.POST, organization=org)
+            if form.is_valid():
+                obj.name = form.cleaned_data["name"]
+                obj.code = form.cleaned_data["code"]
+                obj.sector = form.cleaned_data["sector"]
+                obj.area_hectares = form.cleaned_data["area_hectares"]
+                obj.soil_type = form.cleaned_data["soil_type"]
+                obj.water_source = form.cleaned_data["water_source"]
+                obj.save()
+                return _back(request, org)
+            error = "Please fix the parcel form."
+        elif action == "parcel_delete":
+            obj = _scoped(Facility, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            _soft_delete(user, org, obj, "parcel_delete", request.POST.get("reason", ""))
+            return _back(request, org)
 
-    parcels = Facility.objects.filter(organization=org, is_active=True) \
-                              .select_related("sector").order_by("name")
-    geo = [{
-        "id": p.id,
-        "name": p.name,
-        "code": p.code,
-        "sector": p.sector.name if p.sector else "",
-        "lat": float(p.latitude) if p.latitude is not None else None,
-        "lng": float(p.longitude) if p.longitude is not None else None,
-        "area": str(p.area_hectares) if p.area_hectares is not None else "",
-        "soil": p.soil_type,
-        "water": p.water_source,
-        "boundary": p.boundary or None,
-    } for p in parcels]
+    parcels = (
+        Facility.objects.filter(organization=org, is_active=True)
+        .select_related("sector")
+        .order_by("name")
+    )
+    geo = [
+        {
+            "id": p.id,
+            "name": p.name,
+            "code": p.code,
+            "sector": p.sector.name if p.sector and p.sector.is_active else "",
+            "lat": float(p.latitude) if p.latitude is not None else None,
+            "lng": float(p.longitude) if p.longitude is not None else None,
+            "area": str(p.area_hectares) if p.area_hectares is not None else "",
+            "soil": p.soil_type,
+            "water": p.water_source,
+            "boundary": p.boundary or None,
+        }
+        for p in parcels
+    ]
 
     from apps.sensors.models import Sensor
+
     sensor_geo = []
-    sensors_qs = Sensor.objects.filter(organization=org, is_active=True) \
-        .select_related("sensor_type", "facility")
+    sensors_qs = Sensor.objects.filter(organization=org, is_active=True).select_related(
+        "sensor_type", "facility"
+    )
     for s in sensors_qs:
         if s.location_lat is None or s.location_lng is None:
             continue
         latest = {}
         for r in s.readings.order_by("metric", "-ts"):
             latest.setdefault(r.metric, r.value)
-        sensor_geo.append({
-            "id": s.id, "name": s.name, "external_id": s.external_id,
-            "metric": s.sensor_type.name, "unit": s.unit,
-            "section": s.facility.name if s.facility else "",
-            "lat": float(s.location_lat), "lng": float(s.location_lng),
-            "online": s.is_online, "latest": latest,
-        })
+        sensor_geo.append(
+            {
+                "id": s.id,
+                "name": s.name,
+                "external_id": s.external_id,
+                "metric": s.sensor_type.name,
+                "unit": s.unit,
+                "section": s.facility.name if s.facility else "",
+                "lat": float(s.location_lat),
+                "lng": float(s.location_lng),
+                "online": s.is_online,
+                "latest": latest,
+            }
+        )
 
-    return _render(request, "farm/land.html", {
-        "user": user, "nav": "land", "org": org,
-        "farms": [{"organization": m.organization} for m in memberships],
-        "parcels": parcels,
-        "geo": geo,
-        "sensor_geo": sensor_geo,
-        "farm_geo": {
-            "id": org.id,
-            "name": org.name,
-            "boundary": org.boundary or None,
-            "area": str(org.area_hectares) if org.area_hectares is not None else "",
-            "lat": float(org.latitude) if org.latitude is not None else None,
-            "lng": float(org.longitude) if org.longitude is not None else None,
+    edit_sector = _scoped(Sector, org, request.GET.get("edit_sector", ""))
+    delete_sector = _scoped(Sector, org, request.GET.get("delete_sector", ""))
+    edit_parcel = _scoped(Facility, org, request.GET.get("edit_parcel", ""))
+    delete_parcel = _scoped(Facility, org, request.GET.get("delete_parcel", ""))
+    return _render(
+        request,
+        "farm/land.html",
+        {
+            "user": user,
+            "nav": "land",
+            "org": org,
+            "farms": [{"organization": m.organization} for m in memberships],
+            "parcels": parcels,
+            "geo": geo,
+            "sensor_geo": sensor_geo,
+            "farm_geo": {
+                "id": org.id,
+                "name": org.name,
+                "boundary": org.boundary or None,
+                "area": str(org.area_hectares) if org.area_hectares is not None else "",
+                "lat": float(org.latitude) if org.latitude is not None else None,
+                "lng": float(org.longitude) if org.longitude is not None else None,
+            },
+            "sectors": Sector.objects.filter(organization=org, is_active=True),
+            "sector_form": SectorForm(),
+            "parcel_form": ParcelForm(organization=org),
+            "edit_sector": edit_sector,
+            "delete_sector": delete_sector,
+            "edit_parcel": edit_parcel,
+            "delete_parcel": delete_parcel,
+            "sector_edit_form": (
+                SectorForm(
+                    initial={
+                        "name": edit_sector.name,
+                        "code": edit_sector.code,
+                        "description": edit_sector.description,
+                    }
+                )
+                if edit_sector
+                else None
+            ),
+            "parcel_edit_form": (
+                ParcelForm(
+                    organization=org,
+                    initial={
+                        "name": edit_parcel.name,
+                        "code": edit_parcel.code,
+                        "sector": edit_parcel.sector,
+                        "area_hectares": edit_parcel.area_hectares,
+                        "soil_type": edit_parcel.soil_type,
+                        "water_source": edit_parcel.water_source,
+                    },
+                )
+                if edit_parcel
+                else None
+            ),
+            "error": error,
         },
-        "sectors": Sector.objects.filter(organization=org),
-        "sector_form": SectorForm(),
-        "parcel_form": ParcelForm(organization=org),
-        "error": error,
-    })
+    )
 
 
 def _geo_action(request: HttpRequest, org, user) -> HttpResponse:
@@ -480,10 +707,10 @@ def _geo_save(body, org):
 
     boundary = body.get("boundary") or {}
     lat, lng = body.get("lat"), body.get("lng")
-    if boundary and (not isinstance(boundary, dict)
-                     or boundary.get("type") not in ("Polygon", "MultiPolygon")):
-        return JsonResponse({"detail": "boundary must be GeoJSON Polygon/MultiPolygon"},
-                            status=400)
+    if boundary and (
+        not isinstance(boundary, dict) or boundary.get("type") not in ("Polygon", "MultiPolygon")
+    ):
+        return JsonResponse({"detail": "boundary must be GeoJSON Polygon/MultiPolygon"}, status=400)
     centroid = ui.geom_centroid(boundary) if boundary else None
 
     def _apply(obj):
@@ -503,18 +730,30 @@ def _geo_save(body, org):
     # Whole-farm outline.
     if body.get("organization_id") == org.id:
         _apply(org)
-        return JsonResponse({"ok": True, "target": "farm",
-                             "area_hectares": str(org.area_hectares),
-                             "lat": org.latitude, "lng": org.longitude})
+        return JsonResponse(
+            {
+                "ok": True,
+                "target": "farm",
+                "area_hectares": str(org.area_hectares),
+                "lat": org.latitude,
+                "lng": org.longitude,
+            }
+        )
 
     # A section / parcel.
     facility = Facility.objects.filter(id=body.get("facility_id"), organization=org).first()
     if facility is None:
         return JsonResponse({"detail": "parcel not found"}, status=404)
     _apply(facility)
-    return JsonResponse({"ok": True, "target": "section",
-                         "area_hectares": str(facility.area_hectares),
-                         "lat": facility.latitude, "lng": facility.longitude})
+    return JsonResponse(
+        {
+            "ok": True,
+            "target": "section",
+            "area_hectares": str(facility.area_hectares),
+            "lat": facility.latitude,
+            "lng": facility.longitude,
+        }
+    )
 
 
 def _geo_clear(body, org):
@@ -571,27 +810,77 @@ def people_registry(request: HttpRequest) -> HttpResponse:
 
     error = ""
     if request.method == "POST":
-        if not membership_for(user, org).can_manage:
+        if not _can_manage(user, org):
             raise Http404
-        form = PersonnelForm(request.POST)
-        if form.is_valid():
-            Personnel.objects.create(
-                tenant=org.tenant, organization=org,
-                full_name=form.cleaned_data["full_name"],
-                employee_code=form.cleaned_data["employee_code"],
-                role=form.cleaned_data["role"],
-                phone=form.cleaned_data["phone"],
-                email=form.cleaned_data["email"])
-            return redirect(f"{request.path}?org={org.id}")
-        error = "Please fix the person form."
+        action = request.POST.get("action", "")
+        if action == "person_update":
+            obj = _scoped(Personnel, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            form = PersonnelForm(request.POST)
+            if form.is_valid():
+                obj.full_name = form.cleaned_data["full_name"]
+                obj.employee_code = form.cleaned_data["employee_code"]
+                obj.role = form.cleaned_data["role"]
+                obj.phone = form.cleaned_data["phone"]
+                obj.email = form.cleaned_data["email"]
+                obj.save()
+                return _back(request, org)
+            error = "Please fix the person form."
+        elif action == "person_delete":
+            obj = _scoped(Personnel, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            _soft_delete(user, org, obj, "person_delete", request.POST.get("reason", ""))
+            return _back(request, org)
+        else:
+            form = PersonnelForm(request.POST)
+            if form.is_valid():
+                Personnel.objects.create(
+                    tenant=org.tenant,
+                    organization=org,
+                    full_name=form.cleaned_data["full_name"],
+                    employee_code=form.cleaned_data["employee_code"],
+                    role=form.cleaned_data["role"],
+                    phone=form.cleaned_data["phone"],
+                    email=form.cleaned_data["email"],
+                )
+                return _back(request, org)
+            error = "Please fix the person form."
 
-    return _render(request, "farm/people.html", {
-        "user": user, "nav": "people", "org": org,
-        "farms": [{"organization": m.organization} for m in memberships],
-        "people": Personnel.objects.filter(organization=org).select_related("role", "user"),
-        "roles": PersonRole.objects.all(),
-        "form": PersonnelForm(), "error": error,
-    })
+    edit_obj = _scoped(Personnel, org, request.GET.get("edit", ""))
+    delete_obj = _scoped(Personnel, org, request.GET.get("delete", ""))
+    return _render(
+        request,
+        "farm/people.html",
+        {
+            "user": user,
+            "nav": "people",
+            "org": org,
+            "farms": [{"organization": m.organization} for m in memberships],
+            "people": Personnel.objects.filter(organization=org, is_active=True).select_related(
+                "role", "user"
+            ),
+            "roles": PersonRole.objects.all(),
+            "form": PersonnelForm(),
+            "error": error,
+            "edit_obj": edit_obj,
+            "delete_obj": delete_obj,
+            "edit_form": (
+                PersonnelForm(
+                    initial={
+                        "full_name": edit_obj.full_name,
+                        "employee_code": edit_obj.employee_code,
+                        "role": edit_obj.role,
+                        "phone": edit_obj.phone,
+                        "email": edit_obj.email,
+                    }
+                )
+                if edit_obj
+                else None
+            ),
+        },
+    )
 
 
 def resources_registry(request: HttpRequest) -> HttpResponse:
@@ -608,27 +897,80 @@ def resources_registry(request: HttpRequest) -> HttpResponse:
 
     error = ""
     if request.method == "POST":
-        if not membership_for(user, org).can_manage:
+        if not _can_manage(user, org):
             raise Http404
-        form = ResourceForm(request.POST, organization=org)
-        if form.is_valid():
-            Resource.objects.create(
-                tenant=org.tenant, organization=org,
-                name=form.cleaned_data["name"],
-                code=form.cleaned_data["code"],
-                category=form.cleaned_data["category"] or "other",
-                status=form.cleaned_data["status"] or "available",
-                facility=form.cleaned_data["facility"],
-                notes=form.cleaned_data["notes"])
-            return redirect(f"{request.path}?org={org.id}")
-        error = "Please fix the resource form."
+        action = request.POST.get("action", "")
+        if action == "resource_update":
+            obj = _scoped(Resource, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            form = ResourceForm(request.POST, organization=org)
+            if form.is_valid():
+                obj.name = form.cleaned_data["name"]
+                obj.code = form.cleaned_data["code"]
+                obj.category = form.cleaned_data["category"] or "other"
+                obj.status = form.cleaned_data["status"] or "available"
+                obj.facility = form.cleaned_data["facility"]
+                obj.notes = form.cleaned_data["notes"]
+                obj.save()
+                return _back(request, org)
+            error = "Please fix the resource form."
+        elif action == "resource_delete":
+            obj = _scoped(Resource, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            _soft_delete(user, org, obj, "resource_delete", request.POST.get("reason", ""))
+            return _back(request, org)
+        else:
+            form = ResourceForm(request.POST, organization=org)
+            if form.is_valid():
+                Resource.objects.create(
+                    tenant=org.tenant,
+                    organization=org,
+                    name=form.cleaned_data["name"],
+                    code=form.cleaned_data["code"],
+                    category=form.cleaned_data["category"] or "other",
+                    status=form.cleaned_data["status"] or "available",
+                    facility=form.cleaned_data["facility"],
+                    notes=form.cleaned_data["notes"],
+                )
+                return _back(request, org)
+            error = "Please fix the resource form."
 
-    return _render(request, "farm/resources.html", {
-        "user": user, "nav": "resources", "org": org,
-        "farms": [{"organization": m.organization} for m in memberships],
-        "resources": Resource.objects.filter(organization=org).select_related("facility"),
-        "form": ResourceForm(organization=org), "error": error,
-    })
+    edit_obj = _scoped(Resource, org, request.GET.get("edit", ""))
+    delete_obj = _scoped(Resource, org, request.GET.get("delete", ""))
+    return _render(
+        request,
+        "farm/resources.html",
+        {
+            "user": user,
+            "nav": "resources",
+            "org": org,
+            "farms": [{"organization": m.organization} for m in memberships],
+            "resources": Resource.objects.filter(organization=org, is_active=True).select_related(
+                "facility"
+            ),
+            "form": ResourceForm(organization=org),
+            "error": error,
+            "edit_obj": edit_obj,
+            "delete_obj": delete_obj,
+            "edit_form": (
+                ResourceForm(
+                    organization=org,
+                    initial={
+                        "name": edit_obj.name,
+                        "code": edit_obj.code,
+                        "category": edit_obj.category,
+                        "status": edit_obj.status,
+                        "facility": edit_obj.facility,
+                        "notes": edit_obj.notes,
+                    },
+                )
+                if edit_obj
+                else None
+            ),
+        },
+    )
 
 
 def sensors_registry(request: HttpRequest) -> HttpResponse:
@@ -653,38 +995,90 @@ def sensors_registry(request: HttpRequest) -> HttpResponse:
     new_token = request.session.pop("sensor_device_token", None)
     form = SensorForm(organization=org)
     if request.method == "POST":
-        if not membership_for(user, org).can_manage:
+        if not _can_manage(user, org):
             raise Http404
-        form = SensorForm(request.POST, organization=org)
-        if form.is_valid():
-            facility = form.cleaned_data.get("facility")
-            try:
-                _, token = sensor_services.register_sensor(
-                    tenant=org.tenant, organization=org,
-                    external_id=form.cleaned_data["external_id"],
-                    name=form.cleaned_data["name"],
-                    sensor_type_code=form.cleaned_data["sensor_type"],
-                    facility_id=facility.id if facility else None)
-                request.session["sensor_device_token"] = token
-                return redirect(f"{request.path}?org={org.id}")
-            except SensorError as exc:
-                error = str(exc)
-        else:
+        action = request.POST.get("action", "")
+        if action == "sensor_update":
+            obj = _scoped(Sensor, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            from apps.farm.forms import SensorEditForm
+
+            form = SensorEditForm(request.POST, organization=org)
+            if form.is_valid():
+                obj.name = form.cleaned_data["name"]
+                obj.facility = form.cleaned_data["facility"]
+                obj.status = form.cleaned_data["status"]
+                obj.save()
+                return _back(request, org)
             error = "Please fix the sensor form."
+        elif action == "sensor_delete":
+            obj = _scoped(Sensor, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            _soft_delete(user, org, obj, "sensor_delete", request.POST.get("reason", ""))
+            return _back(request, org)
+        else:
+            form = SensorForm(request.POST, organization=org)
+            if form.is_valid():
+                facility = form.cleaned_data.get("facility")
+                try:
+                    _, token = sensor_services.register_sensor(
+                        tenant=org.tenant,
+                        organization=org,
+                        external_id=form.cleaned_data["external_id"],
+                        name=form.cleaned_data["name"],
+                        sensor_type_code=form.cleaned_data["sensor_type"],
+                        facility_id=facility.id if facility else None,
+                    )
+                    request.session["sensor_device_token"] = token
+                    return _back(request, org)
+                except SensorError as exc:
+                    error = str(exc)
+            else:
+                error = "Please fix the sensor form."
 
     sensors = []
-    for s in Sensor.objects.filter(organization=org).select_related("sensor_type", "facility"):
+    for s in Sensor.objects.filter(organization=org, is_active=True).select_related(
+        "sensor_type", "facility"
+    ):
         latest_map = {}
         for r in s.readings.order_by("metric", "-ts"):
             latest_map.setdefault(r.metric, r)
         sensors.append({"sensor": s, "latest": latest_map})
 
-    return _render(request, "farm/sensors.html", {
-        "user": user, "nav": "sensors", "org": org,
-        "farms": [{"organization": m.organization} for m in memberships],
-        "sensors": sensors, "form": form, "error": error,
-        "new_token": new_token,
-    })
+    from apps.farm.forms import SensorEditForm
+
+    edit_obj = _scoped(Sensor, org, request.GET.get("edit", ""))
+    delete_obj = _scoped(Sensor, org, request.GET.get("delete", ""))
+    return _render(
+        request,
+        "farm/sensors.html",
+        {
+            "user": user,
+            "nav": "sensors",
+            "org": org,
+            "farms": [{"organization": m.organization} for m in memberships],
+            "sensors": sensors,
+            "form": form,
+            "error": error,
+            "new_token": new_token,
+            "edit_obj": edit_obj,
+            "delete_obj": delete_obj,
+            "edit_form": (
+                SensorEditForm(
+                    organization=org,
+                    initial={
+                        "name": edit_obj.name,
+                        "facility": edit_obj.facility,
+                        "status": edit_obj.status,
+                    },
+                )
+                if edit_obj
+                else None
+            ),
+        },
+    )
 
 
 def sensor_readings_json(request: HttpRequest, sensor_id: str) -> HttpResponse:
@@ -707,6 +1101,8 @@ def sensor_readings_json(request: HttpRequest, sensor_id: str) -> HttpResponse:
         limit = min(max(int(request.GET.get("limit", 50)), 1), 1000)
     except ValueError:
         limit = 50
-    rows = [{"metric": r.metric, "value": r.value,
-             "ts": r.ts.isoformat(), "quality": r.quality} for r in qs[:limit]]
+    rows = [
+        {"metric": r.metric, "value": r.value, "ts": r.ts.isoformat(), "quality": r.quality}
+        for r in qs[:limit]
+    ]
     return JsonResponse({"sensor": s.external_id, "name": s.name, "readings": rows})

@@ -14,8 +14,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import TYPE_CHECKING, Any
 
 from django.db import transaction
+
+if TYPE_CHECKING:
+    from apps.catalog.models import ProductProfile
+    from apps.traceability.models import Lot
 from django.db.models import Sum
 
 from apps.pos.fifo import LotAllocation, allocate_fifo
@@ -40,10 +45,10 @@ class InsufficientStockError(Exception):
 class SaleLineInput:
     """A line the cashier is selling."""
 
-    product: object                      # catalog.ProductProfile
+    product: ProductProfile
     quantity: Decimal
     unit_price: Decimal
-    unit_cost: Decimal = Decimal("0")
+    unit_cost: Decimal = Decimal(0)
     unit: str = ""
 
 
@@ -89,7 +94,7 @@ def record_sale(
     pools = _build_pools(tenant, lines)
 
     # Draw every line first (in-memory, cumulative). Any shortfall aborts before writes.
-    draws: list[tuple[SaleLineInput, list[tuple[object, Decimal]]]] = []
+    draws: list[tuple[SaleLineInput, list[tuple[Lot, Decimal]]]] = []
     for line in lines:
         pool = pools[_key(line.product)]
         allocated, shortfall = _draw(pool, line.quantity)
@@ -101,11 +106,14 @@ def record_sale(
 
     with transaction.atomic():
         sale = PosSale.objects.create(
-            tenant=tenant, organization=organization, customer_ref=customer_ref,
-            status=PosSale.STATUS_RECORDED, currency=currency,
+            tenant=tenant,
+            organization=organization,
+            customer_ref=customer_ref,
+            status=PosSale.STATUS_RECORDED,
+            currency=currency,
         )
-        total = Decimal("0")
-        cost = Decimal("0")
+        total = Decimal(0)
+        cost = Decimal(0)
         recorded_lines: list[RecordedLine] = []
         for line, allocated in draws:
             qty = Decimal(line.quantity)
@@ -113,14 +121,24 @@ def record_sale(
             line_cost = qty * Decimal(line.unit_cost)
             line_margin = line_total - line_cost
             sale_line = PosSaleLine.objects.create(
-                tenant=tenant, sale=sale, product=line.product, quantity=qty,
-                unit=line.unit, unit_price=Decimal(line.unit_price), line_total=line_total,
-                unit_cost=Decimal(line.unit_cost), line_cost=line_cost, line_margin=line_margin,
+                tenant=tenant,
+                sale=sale,
+                product=line.product,
+                quantity=qty,
+                unit=line.unit,
+                unit_price=Decimal(line.unit_price),
+                line_total=line_total,
+                unit_cost=Decimal(line.unit_cost),
+                line_cost=line_cost,
+                line_margin=line_margin,
             )
             lot_allocations = []
             for lot, aqty in allocated:
                 PosLotAllocation.objects.create(
-                    tenant=tenant, lot=lot, sale_line=sale_line, quantity=aqty,
+                    tenant=tenant,
+                    lot=lot,
+                    sale_line=sale_line,
+                    quantity=aqty,
                     source=PosLotAllocation.SOURCE_SALE,
                 )
                 lot_allocations.append(LotAllocation(lot, aqty))
@@ -139,16 +157,18 @@ def record_sale(
 
 # --- stock pools (per-product FIFO availability, drawn cumulatively) -------
 
-def _key(product) -> str:
+
+def _key(product: ProductProfile) -> str:
     return str(product.pk)
 
 
-def _build_pools(tenant, lines: list[SaleLineInput]) -> dict[str, list[dict]]:
+def _build_pools(tenant, lines: list[SaleLineInput]) -> dict[str, list[dict[str, Any]]]:
     """Per-product FIFO-ordered availability: produced quantity − already-consumed."""
     product_ids = {line.product.pk for line in lines}
     lots = list(
-        Lot.objects.filter(tenant=tenant, product_id__in=product_ids, status=Lot.STATUS_ACTIVE)
-        .order_by("created_at", "id")
+        Lot.objects.filter(
+            tenant=tenant, product_id__in=product_ids, status=Lot.STATUS_ACTIVE
+        ).order_by("created_at", "id")
     )
     consumed = {
         row["lot_id"]: row["total"]
@@ -159,7 +179,7 @@ def _build_pools(tenant, lines: list[SaleLineInput]) -> dict[str, list[dict]]:
         )
     }
 
-    pools: dict[str, list[dict]] = {}
+    pools: dict[str, list[dict[str, Any]]] = {}
     for line in lines:
         pools.setdefault(_key(line.product), [])
     for lot in lots:
@@ -169,12 +189,14 @@ def _build_pools(tenant, lines: list[SaleLineInput]) -> dict[str, list[dict]]:
     return pools
 
 
-def _draw(pool: list[dict], quantity: Decimal) -> tuple[list[tuple[object, Decimal]], Decimal]:
+def _draw(
+    pool: list[dict[str, Any]], quantity: Decimal
+) -> tuple[list[tuple[Lot, Decimal]], Decimal]:
     """Draw `quantity` from a product's running FIFO pool, decrementing availability."""
     batches = [(str(entry["lot"].id), entry["available"]) for entry in pool]
     result = allocate_fifo(batches, quantity)
     by_id = {str(entry["lot"].id): entry for entry in pool}
-    allocated: list[tuple[object, Decimal]] = []
+    allocated: list[tuple[Lot, Decimal]] = []
     for draw in result.allocations:
         entry = by_id[draw.ref]
         entry["available"] -= draw.quantity

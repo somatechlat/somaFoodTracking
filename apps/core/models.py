@@ -11,8 +11,10 @@ from apps.core.ulids import prefixed_id
 def _gen_aud_id() -> str:
     return prefixed_id("aud")
 
+
 def _gen_out_id() -> str:
     return prefixed_id("out")
+
 
 def _gen_tenant_id() -> str:
     return prefixed_id("tenant")
@@ -23,13 +25,20 @@ class Tenant(models.Model):
 
     OVERLAY_NONE = ""
     OVERLAY_CANNABIS = "cannabis"
-    OVERLAY_CHOICES = [(OVERLAY_NONE, "None (FoodTraze model)"), (OVERLAY_CANNABIS, "Cannabis (OpenTHC overlay)")]
+    OVERLAY_CHOICES = [
+        (OVERLAY_NONE, "None (FoodTraze model)"),
+        (OVERLAY_CANNABIS, "Cannabis (OpenTHC overlay)"),
+    ]
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_tenant_id, editable=False)
     name = models.CharField(max_length=200)
     slug = models.SlugField(unique=True)
-    overlay = models.CharField(max_length=32, choices=OVERLAY_CHOICES, default=OVERLAY_NONE, blank=True)
-    odoo_database = models.CharField(max_length=100, blank=True, help_text="Odoo DB name (= tenant anchor)")
+    overlay = models.CharField(
+        max_length=32, choices=OVERLAY_CHOICES, default=OVERLAY_NONE, blank=True
+    )
+    odoo_database = models.CharField(
+        max_length=100, blank=True, help_text="Odoo DB name (= tenant anchor)"
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -44,7 +53,11 @@ class AuditLog(models.Model):
     """Append-only audit trail for mutating actions (FR-SFT-42, SEC-SFT-10)."""
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_aud_id, editable=False)
-    tenant = models.ForeignKey(Tenant, null=True, blank=True, on_delete=models.SET_NULL, related_name="audit_logs")
+    tenant = models.ForeignKey(
+        Tenant, null=True, blank=True, on_delete=models.SET_NULL, related_name="audit_logs"
+    )
+    # Django creates the FK attname at runtime; declared for type checkers.
+    tenant_id: str | None
     actor = models.CharField(max_length=200, blank=True, help_text="user_ref or API credential ref")
     action = models.CharField(max_length=100)
     target = models.CharField(max_length=200, blank=True)
@@ -77,10 +90,14 @@ class OutboxEntry(models.Model):
     ]
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_out_id, editable=False)
-    tenant = models.ForeignKey(Tenant, null=True, blank=True, on_delete=models.CASCADE, related_name="outbox_entries")
+    tenant = models.ForeignKey(
+        Tenant, null=True, blank=True, on_delete=models.CASCADE, related_name="outbox_entries"
+    )
     event_type = models.CharField(max_length=100, db_index=True)
     payload = models.JSONField(default=dict)
-    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True)
+    status = models.CharField(
+        max_length=16, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True
+    )
     attempts = models.PositiveIntegerField(default=0)
     next_attempt_at = models.DateTimeField(default=timezone.now, db_index=True)
     last_error = models.TextField(blank=True)

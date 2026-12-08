@@ -21,11 +21,14 @@ from apps.core.ulids import prefixed_id
 def _gen_sal_id() -> str:
     return prefixed_id("sal")
 
+
 def _gen_sln_id() -> str:
     return prefixed_id("sln")
 
+
 def _gen_pla_id() -> str:
     return prefixed_id("pla")
+
 
 def _gen_pay_id() -> str:
     return prefixed_id("pay")
@@ -34,9 +37,9 @@ def _gen_pay_id() -> str:
 class PosSale(models.Model):
     """An operational sale at the farm POS (drives Odoo for the fiscal record)."""
 
-    STATUS_RECORDED = "recorded"          # held operationally (e.g. offline till)
-    STATUS_PENDING_INVOICE = "pending"    # awaiting SRI emission via Odoo
-    STATUS_INVOICED = "invoiced"          # SRI voucher emitted (clave de acceso set)
+    STATUS_RECORDED = "recorded"  # held operationally (e.g. offline till)
+    STATUS_PENDING_INVOICE = "pending"  # awaiting SRI emission via Odoo
+    STATUS_INVOICED = "invoiced"  # SRI voucher emitted (clave de acceso set)
     STATUS_CHOICES = [
         (STATUS_RECORDED, "Recorded"),
         (STATUS_PENDING_INVOICE, "Pending invoice"),
@@ -45,10 +48,16 @@ class PosSale(models.Model):
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_sal_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="pos_sales")
-    organization = models.ForeignKey("directory.Organization", null=True, blank=True,
-                                     on_delete=models.SET_NULL, related_name="pos_sales")
-    customer_ref = models.CharField(max_length=64, blank=True,
-                                    help_text="Odoo res.partner id / VAT of the customer")
+    organization = models.ForeignKey(
+        "directory.Organization",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="pos_sales",
+    )
+    customer_ref = models.CharField(
+        max_length=64, blank=True, help_text="Odoo res.partner id / VAT of the customer"
+    )
     status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_RECORDED)
     currency = models.CharField(max_length=8, default="USD")
     total = models.DecimalField(max_digits=16, decimal_places=4, default=0)
@@ -56,13 +65,16 @@ class PosSale(models.Model):
     margin = models.DecimalField(max_digits=16, decimal_places=4, default=0)
     amount_paid = models.DecimalField(max_digits=16, decimal_places=4, default=0)
     payment_status = models.CharField(
-        max_length=16, default="unpaid",
+        max_length=16,
+        default="unpaid",
         choices=[("unpaid", "Unpaid"), ("partial", "Partial"), ("paid", "Paid")],
     )
-    odoo_order_ref = models.CharField(max_length=64, blank=True,
-                                      help_text="Odoo pos.order id once posted")
-    sri_access_key = models.CharField(max_length=64, blank=True,
-                                      help_text="SRI clave de acceso once emitted (the trace seam)")
+    odoo_order_ref = models.CharField(
+        max_length=64, blank=True, help_text="Odoo pos.order id once posted"
+    )
+    sri_access_key = models.CharField(
+        max_length=64, blank=True, help_text="SRI clave de acceso once emitted (the trace seam)"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -78,8 +90,11 @@ class PosSaleLine(models.Model):
     id = models.CharField(primary_key=True, max_length=40, default=_gen_sln_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="pos_sale_lines")
     sale = models.ForeignKey(PosSale, on_delete=models.CASCADE, related_name="lines")
-    product = models.ForeignKey("catalog.ProductProfile", on_delete=models.PROTECT,
-                                related_name="pos_sale_lines")
+    product = models.ForeignKey(
+        "catalog.ProductProfile", on_delete=models.PROTECT, related_name="pos_sale_lines"
+    )
+    # Django creates the FK attname at runtime; declared for type checkers.
+    product_id: str
     quantity = models.DecimalField(max_digits=16, decimal_places=4)
     unit = models.CharField(max_length=20, blank=True)
     unit_price = models.DecimalField(max_digits=16, decimal_places=4)
@@ -109,16 +124,18 @@ class PosLotAllocation(models.Model):
     ]
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_pla_id, editable=False)
-    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE,
-                               related_name="pos_lot_allocations")
-    lot = models.ForeignKey("traceability.Lot", on_delete=models.PROTECT,
-                            related_name="pos_allocations")
-    sale_line = models.ForeignKey(PosSaleLine, null=True, blank=True, on_delete=models.CASCADE,
-                                  related_name="allocations")
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="pos_lot_allocations")
+    lot = models.ForeignKey(
+        "traceability.Lot", on_delete=models.PROTECT, related_name="pos_allocations"
+    )
+    sale_line = models.ForeignKey(
+        PosSaleLine, null=True, blank=True, on_delete=models.CASCADE, related_name="allocations"
+    )
     quantity = models.DecimalField(max_digits=16, decimal_places=4)
     source = models.CharField(max_length=16, choices=SOURCE_CHOICES, default=SOURCE_SALE)
-    reference = models.CharField(max_length=64, blank=True,
-                                 help_text="Document reference for the audit chain")
+    reference = models.CharField(
+        max_length=64, blank=True, help_text="Document reference for the audit chain"
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -162,10 +179,12 @@ class PosPayment(models.Model):
     sale = models.ForeignKey(PosSale, on_delete=models.CASCADE, related_name="payments")
     method = models.CharField(max_length=16, choices=METHOD_CHOICES)
     amount = models.DecimalField(max_digits=16, decimal_places=4)
-    reference = models.CharField(max_length=64, blank=True,
-                                 help_text="Transfer comprobante / voucher number")
-    bank = models.CharField(max_length=64, blank=True,
-                            help_text="Receiving bank, e.g. Pichincha / Guayaquil")
+    reference = models.CharField(
+        max_length=64, blank=True, help_text="Transfer comprobante / voucher number"
+    )
+    bank = models.CharField(
+        max_length=64, blank=True, help_text="Receiving bank, e.g. Pichincha / Guayaquil"
+    )
     payer_name = models.CharField(max_length=200, blank=True)
     received_by = models.CharField(max_length=200, blank=True)
     reconciled = models.BooleanField(default=False)

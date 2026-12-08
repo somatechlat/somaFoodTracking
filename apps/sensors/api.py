@@ -9,6 +9,8 @@ follow RFC 9457 problem+json (SFT-07 §5).
 """
 from __future__ import annotations
 
+from datetime import UTC
+
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
@@ -28,29 +30,42 @@ from apps.sensors.models import Sensor, SensorReading
 from apps.sensors.services import SensorError, verify_token
 
 
-def _problem(code: str, title: str, status_code: int, detail: str = "",
-             errors: list | None = None) -> Response:
+def _problem(
+    code: str, title: str, status_code: int, detail: str = "", errors: list | None = None
+) -> Response:
     return Response(
-        {"type": f"https://somafoodtracking.problems/{code}", "title": title,
-         "status": status_code, "detail": detail, "errors": errors or []},
-        status=status_code, content_type="application/problem+json")
+        {
+            "type": f"https://somafoodtracking.problems/{code}",
+            "title": title,
+            "status": status_code,
+            "detail": detail,
+            "errors": errors or [],
+        },
+        status=status_code,
+        content_type="application/problem+json",
+    )
 
 
 def _sensor_payload(s: Sensor) -> dict:
     return {
-        "id": s.id, "external_id": s.external_id, "name": s.name,
-        "sensor_type": s.sensor_type.metric_key, "unit": s.unit, "status": s.status,
-        "organization_id": s.organization_id, "facility_id": s.facility_id,
+        "id": s.id,
+        "external_id": s.external_id,
+        "name": s.name,
+        "sensor_type": s.sensor_type.metric_key,
+        "unit": s.unit,
+        "status": s.status,
+        "organization_id": s.organization_id,
+        "facility_id": s.facility_id,
         "location_lat": float(s.location_lat) if s.location_lat is not None else None,
         "location_lng": float(s.location_lng) if s.location_lng is not None else None,
         "last_seen_at": s.last_seen_at.isoformat() if s.last_seen_at else None,
-        "is_online": s.is_online, "metadata": s.metadata,
+        "is_online": s.is_online,
+        "metadata": s.metadata,
     }
 
 
 def _reading_payload(r: SensorReading) -> dict:
-    return {"metric": r.metric, "value": r.value,
-            "ts": r.ts.isoformat(), "quality": r.quality}
+    return {"metric": r.metric, "value": r.value, "ts": r.ts.isoformat(), "quality": r.quality}
 
 
 class SensorListCreateView(APIView):
@@ -81,25 +96,44 @@ class SensorListCreateView(APIView):
         from apps.directory.models import Organization
 
         tenant = resolve_tenant(request)
+        if tenant is None:
+            return _problem(
+                "tenant-required",
+                "Tenant could not be resolved",
+                400,
+                "Provide the X-Tenant header when more than one tenant exists.",
+            )
         data = request.data
+        if not isinstance(data, dict):
+            return _problem(
+                "bad-payload", "Invalid payload", 422, "The body must be a JSON object."
+            )
         required = ("external_id", "name", "sensor_type", "organization_id")
         missing = [k for k in required if not data.get(k)]
         if missing:
-            return _problem("missing-fields", "Missing fields", 422,
-                            errors=[{"field": f} for f in missing])
+            return _problem(
+                "missing-fields", "Missing fields", 422, errors=[{"field": f} for f in missing]
+            )
         org = get_object_or_404(Organization, id=data["organization_id"], tenant=tenant)
         try:
             sensor, token = services.register_sensor(
-                tenant=tenant, organization=org,
-                external_id=data["external_id"], name=data["name"],
-                sensor_type_code=data["sensor_type"], unit=data.get("unit", ""),
+                tenant=tenant,
+                organization=org,
+                external_id=data["external_id"],
+                name=data["name"],
+                sensor_type_code=data["sensor_type"],
+                unit=data.get("unit", ""),
                 facility_id=data.get("facility_id"),
-                location_lat=data.get("location_lat"), location_lng=data.get("location_lng"),
-                metadata=data.get("metadata"))
+                location_lat=data.get("location_lat"),
+                location_lng=data.get("location_lng"),
+                metadata=data.get("metadata"),
+            )
         except SensorError as exc:
             return _problem("invalid-sensor", "Invalid sensor", 422, str(exc))
-        return Response({"sensor": _sensor_payload(sensor), "device_token": token},
-                        status=status.HTTP_201_CREATED)
+        return Response(
+            {"sensor": _sensor_payload(sensor), "device_token": token},
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class SensorDetailView(APIView):
@@ -120,8 +154,9 @@ class SensorDetailView(APIView):
     def post(self, request: Request, external_id: str) -> Response:
         tenant = resolve_tenant(request)
         s = get_object_or_404(Sensor, external_id=external_id, tenant=tenant)
-        return Response({"external_id": s.external_id,
-                         "device_token": services.rotate_token(sensor=s)})
+        return Response(
+            {"external_id": s.external_id, "device_token": services.rotate_token(sensor=s)}
+        )
 
 
 class ReadingView(APIView):
@@ -131,17 +166,17 @@ class ReadingView(APIView):
     required_scope = SCOPE_SENSORS_READ
 
     def initialize_request(self, request, *args, **kwargs):
-        self._method = request.method        # get_authenticators runs before self.request binds
+        self._method = request.method  # get_authenticators runs before self.request binds
         return super().initialize_request(request, *args, **kwargs)
 
     def get_authenticators(self):
         if getattr(self, "_method", "") == "POST":
-            return []                       # device token is checked inline
+            return []  # device token is checked inline
         return super().get_authenticators()
 
     def get_permissions(self):
         if self.request.method == "POST":
-            return []                       # device push: token = credential
+            return []  # device push: token = credential
         return [IsAuthenticated(), ScopePermission()]
 
     @extend_schema(summary="Push a reading (Authorization: Bearer <device token>)")
@@ -154,19 +189,35 @@ class ReadingView(APIView):
         if not verify_token(s, token):
             return _problem("bad-token", "Invalid device token", 401)
         data = request.data
+        if not isinstance(data, dict):
+            return _problem(
+                "bad-payload", "Invalid payload", 422, "The body must be a JSON object."
+            )
         values = data.get("values")
         if not isinstance(values, dict) or not values:
-            return _problem("bad-payload", "Invalid payload", 422,
-                            "values must be a non-empty {metric: number} map")
+            return _problem(
+                "bad-payload",
+                "Invalid payload",
+                422,
+                "values must be a non-empty {metric: number} map",
+            )
         try:
             rows = services.store_reading(
-                sensor=s, values=values, ts=data.get("ts"),
-                quality=data.get("quality", SensorReading.QUALITY_OK))
+                sensor=s,
+                values=values,
+                ts=data.get("ts"),
+                quality=data.get("quality", SensorReading.QUALITY_OK),
+            )
         except SensorError as exc:
             return _problem("bad-payload", "Invalid payload", 422, str(exc))
-        return Response({"sensor": s.external_id, "count": len(rows),
-                         "stored": [_reading_payload(r) for r in rows]},
-                        status=status.HTTP_201_CREATED)
+        return Response(
+            {
+                "sensor": s.external_id,
+                "count": len(rows),
+                "stored": [_reading_payload(r) for r in rows],
+            },
+            status=status.HTTP_201_CREATED,
+        )
 
     @extend_schema(summary="Query readings (from/to/metric/limit, newest first)")
     def get(self, request: Request, external_id: str) -> Response:
@@ -180,8 +231,9 @@ class ReadingView(APIView):
         if request.query_params.get("to"):
             qs = qs.filter(ts__lte=_aware(request.query_params["to"]))
         limit = min(max(int(request.query_params.get("limit", 100)), 1), 10000)
-        return Response({"sensor": s.external_id,
-                         "readings": [_reading_payload(r) for r in qs[:limit]]})
+        return Response(
+            {"sensor": s.external_id, "readings": [_reading_payload(r) for r in qs[:limit]]}
+        )
 
 
 class ReadingLatestView(APIView):
@@ -202,9 +254,11 @@ class ReadingLatestView(APIView):
 
 def _aware(value):
     from datetime import datetime
+
     from django.utils import timezone
+
     try:
-        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(str(value))
     except ValueError:
         return None
-    return dt if timezone.is_aware(dt) else timezone.make_aware(dt, timezone.utc)
+    return dt if timezone.is_aware(dt) else timezone.make_aware(dt, UTC)

@@ -19,8 +19,9 @@ class Command(BaseCommand):
     help = "Push captured sensor readings to Voyant (analytics engine)."
 
     def add_arguments(self, parser):
-        parser.add_argument("--org", dest="org_id", default="",
-                            help="Limit to one organization (farm) id")
+        parser.add_argument(
+            "--org", dest="org_id", default="", help="Limit to one organization (farm) id"
+        )
 
     def handle(self, *args, **options):
         org = None
@@ -34,5 +35,8 @@ class Command(BaseCommand):
             raise CommandError(str(exc)) from exc
         except VoyantError as exc:
             raise CommandError(f"Voyant sync failed: {exc}") from exc
-        self.stdout.write(self.style.SUCCESS(
-            f"Synced {result['readings']} reading(s) across {result['sensors']} sensor(s) to Voyant."))
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Synced {result['readings']} reading(s) across {result['sensors']} sensor(s) to Voyant."
+            )
+        )

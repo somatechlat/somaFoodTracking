@@ -20,6 +20,8 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "django-stubs>=6.1.3",
+    "djangorestframework-stubs>=3.18.2",
     "pip-audit>=2.10.1",
     "pytest>=8.3",
     "pytest-django>=4.9",
@@ -37,6 +39,14 @@ addopts = "-q"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
+
+[tool.ruff.lint]
+ignore = [
+    # RUF012: Django's declarative API — model/form/serializer fields and
+    # choice lists are intentionally class attributes. ClassVar annotations
+    # would break the framework's metaclass machinery and django-stubs.
+    "RUF012",
+]
 
 [build-system]
 requires = ["hatchling"]

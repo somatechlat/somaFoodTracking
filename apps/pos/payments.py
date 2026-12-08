@@ -34,10 +34,16 @@ def record_payment(
 
     with transaction.atomic():
         payment = PosPayment.objects.create(
-            tenant=sale.tenant, sale=sale, method=method, amount=amount,
-            reference=reference, bank=bank, payer_name=payer_name, received_by=received_by,
+            tenant=sale.tenant,
+            sale=sale,
+            method=method,
+            amount=amount,
+            reference=reference,
+            bank=bank,
+            payer_name=payer_name,
+            received_by=received_by,
         )
-        paid = sale.payments.aggregate(t=Sum("amount"))["t"] or Decimal("0")
+        paid = sale.payments.aggregate(t=Sum("amount"))["t"] or Decimal(0)
         sale.amount_paid = paid
         if paid >= sale.total and sale.total > 0:
             sale.payment_status = PosPayment.STATUS_PAID

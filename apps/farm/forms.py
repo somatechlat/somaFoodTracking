@@ -2,6 +2,8 @@
 """Farm console forms."""
 from __future__ import annotations
 
+from typing import cast
+
 from django import forms
 
 from apps.directory.models import Facility, PersonRole, Resource
@@ -23,9 +25,18 @@ class LoginForm(forms.Form):
 class CropForm(forms.ModelForm):
     class Meta:
         model = Crop
-        fields = ["facility", "crop_type", "variety", "lot_ref", "planting_date",
-                  "expected_harvest_date", "quantity_planted", "unit", "area_hectares",
-                  "responsible"]
+        fields = [
+            "facility",
+            "crop_type",
+            "variety",
+            "lot_ref",
+            "planting_date",
+            "expected_harvest_date",
+            "quantity_planted",
+            "unit",
+            "area_hectares",
+            "responsible",
+        ]
         widgets = {
             "planting_date": forms.DateInput(attrs={"type": "date"}),
             "expected_harvest_date": forms.DateInput(attrs={"type": "date"}),
@@ -52,29 +63,38 @@ class CropForm(forms.ModelForm):
 class ActivityForm(forms.Form):
     kind = forms.ChoiceField(choices=ACTIVITY_CHOICES, label="Activity")
     when = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}), label="Date")
-    product_name = forms.CharField(max_length=200, required=False, label="Product name",
-                                   help_text="Fertilizer / pesticide product")
+    product_name = forms.CharField(
+        max_length=200,
+        required=False,
+        label="Product name",
+        help_text="Fertilizer / pesticide product",
+    )
     quantity = forms.CharField(max_length=32, required=False, label="Quantity")
-    method = forms.CharField(max_length=64, required=False, label="Method",
-                             help_text="Irrigation method (drip, sprinkler…)")
+    method = forms.CharField(
+        max_length=64,
+        required=False,
+        label="Method",
+        help_text="Irrigation method (drip, sprinkler…)",
+    )
     water_source = forms.CharField(max_length=100, required=False, label="Water source")
     water_quantity = forms.CharField(max_length=32, required=False, label="Water quantity")
-    notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False,
-                            label="Notes")
+    notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False, label="Notes")
     # Double-submit identity (architect F-20): one rendered form = one activity.
     # A browser retry/double-click replays the SAME key instead of silently
     # collapsing two real same-day sprays into one event.
-    submission_id = forms.CharField(widget=forms.HiddenInput, required=False,
-                                    label="Submission id")
+    submission_id = forms.CharField(widget=forms.HiddenInput, required=False, label="Submission id")
 
 
 class SectorForm(forms.Form):
     """Create a farm sector/zone (master data)."""
+
     name = forms.CharField(max_length=200, label="Sector name")
-    code = forms.CharField(max_length=64, required=False, label="Code",
-                           help_text="Optional short code, e.g. N1")
-    description = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False,
-                                  label="Description")
+    code = forms.CharField(
+        max_length=64, required=False, label="Code", help_text="Optional short code, e.g. N1"
+    )
+    description = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 2}), required=False, label="Description"
+    )
 
     def __init__(self, *args, **kwargs):
         # Distinct auto_id so its labels never collide with ParcelForm's on the
@@ -84,12 +104,17 @@ class SectorForm(forms.Form):
 
 class ParcelForm(forms.Form):
     """Create a land parcel (master data). Coordinates are set on the map."""
+
     name = forms.CharField(max_length=200, label="Parcel name")
     code = forms.CharField(max_length=64, required=False, label="Code")
     sector = forms.ModelChoiceField(queryset=None, label="Sector")
-    area_hectares = forms.DecimalField(max_digits=12, decimal_places=4, required=False,
-                                       label="Area (hectares)",
-                                       help_text="Optional — computed when you draw the boundary")
+    area_hectares = forms.DecimalField(
+        max_digits=12,
+        decimal_places=4,
+        required=False,
+        label="Area (hectares)",
+        help_text="Optional — computed when you draw the boundary",
+    )
     soil_type = forms.CharField(max_length=64, required=False, label="Soil type")
     water_source = forms.CharField(max_length=100, required=False, label="Water source")
 
@@ -97,57 +122,89 @@ class ParcelForm(forms.Form):
         super().__init__(*args, auto_id="id_parcel_%s", **kwargs)
         from apps.directory.models import Sector
 
-        self.fields["sector"].queryset = Sector.objects.filter(
-            organization=organization, is_active=True)
+        cast(forms.ModelChoiceField, self.fields["sector"]).queryset = Sector.objects.filter(
+            organization=organization, is_active=True
+        )
 
 
 class PersonnelForm(forms.Form):
     """Register a person (master data)."""
+
     full_name = forms.CharField(max_length=200, label="Full name")
     employee_code = forms.CharField(max_length=64, required=False, label="Employee code")
-    role = forms.ModelChoiceField(queryset=PersonRole.objects.all(), required=False,
-                                  label="Role")
+    role = forms.ModelChoiceField(queryset=PersonRole.objects.all(), required=False, label="Role")
     phone = forms.CharField(max_length=40, required=False, label="Phone")
     email = forms.EmailField(required=False, label="Email")
 
 
 class ResourceForm(forms.Form):
     """Register a resource (master data)."""
+
     name = forms.CharField(max_length=200, label="Resource name")
     code = forms.CharField(max_length=64, required=False, label="Code")
-    category = forms.ChoiceField(choices=Resource.CATEGORY_CHOICES, required=False,
-                                 label="Category")
-    status = forms.ChoiceField(choices=Resource.STATUS_CHOICES, required=False,
-                               label="Status")
-    facility = forms.ModelChoiceField(queryset=None, required=False,
-                                      label="Based at (section)")
-    notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False,
-                            label="Notes")
+    category = forms.ChoiceField(
+        choices=Resource.CATEGORY_CHOICES, required=False, label="Category"
+    )
+    status = forms.ChoiceField(choices=Resource.STATUS_CHOICES, required=False, label="Status")
+    facility = forms.ModelChoiceField(queryset=None, required=False, label="Based at (section)")
+    notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False, label="Notes")
 
     def __init__(self, *args, organization=None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["facility"].queryset = Facility.objects.filter(
-            organization=organization, is_active=True)
+        cast(forms.ModelChoiceField, self.fields["facility"]).queryset = Facility.objects.filter(
+            organization=organization, is_active=True
+        )
+
+
+class SensorEditForm(forms.Form):
+    """Edit an installed sensor: name, placement and status.
+
+    The hardware device id is immutable after registration (it is the identity
+    used by real device pushes), and the metric it measures is fixed by the
+    probe — so neither is editable here.
+    """
+
+    name = forms.CharField(max_length=160, label="Sensor name")
+    facility = forms.ModelChoiceField(
+        queryset=None, required=False, label="Section (planting area)"
+    )
+    status = forms.ChoiceField(choices=[], label="Status")
+
+    def __init__(self, *args, organization=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.sensors.models import Sensor
+
+        cast(forms.ChoiceField, self.fields["status"]).choices = Sensor.STATUS_CHOICES
+        cast(forms.ModelChoiceField, self.fields["facility"]).queryset = Facility.objects.filter(
+            organization=organization, is_active=True
+        )
 
 
 class SensorForm(forms.Form):
     """Register a field sensor (device) on a section — master data first."""
 
     external_id = forms.CharField(
-        max_length=128, label="Device ID (hardware EUI)",
-        help_text="The device's unique hardware id, e.g. eui-0004a30b001c0530")
+        max_length=128,
+        label="Device ID (hardware EUI)",
+        help_text="The device's unique hardware id, e.g. eui-0004a30b001c0530",
+    )
     name = forms.CharField(max_length=160, label="Sensor name")
     sensor_type = forms.ChoiceField(choices=[], label="Metric it measures")
     facility = forms.ModelChoiceField(
-        queryset=None, required=False, label="Section (planting area)",
-        help_text="Optional — the section where the device is installed")
+        queryset=None,
+        required=False,
+        label="Section (planting area)",
+        help_text="Optional — the section where the device is installed",
+    )
 
     def __init__(self, *args, organization=None, **kwargs):
         super().__init__(*args, **kwargs)
         from apps.sensors.models import SensorType
 
-        self.fields["sensor_type"].choices = [
+        cast(forms.ChoiceField, self.fields["sensor_type"]).choices = [
             (t.metric_key, f"{t.name} ({t.unit})")
-            for t in SensorType.objects.filter(is_active=True)]
-        self.fields["facility"].queryset = Facility.objects.filter(
-            organization=organization, is_active=True)
+            for t in SensorType.objects.filter(is_active=True)
+        ]
+        cast(forms.ModelChoiceField, self.fields["facility"]).queryset = Facility.objects.filter(
+            organization=organization, is_active=True
+        )

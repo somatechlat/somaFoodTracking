@@ -12,7 +12,8 @@ from __future__ import annotations
 
 import json
 import logging
-from urllib import error, request as urlrequest
+from urllib import error
+from urllib import request as urlrequest
 
 log = logging.getLogger(__name__)
 
@@ -32,14 +33,16 @@ class VoyantClient:
         if not base_url or not api_key:
             raise VoyantNotConfigured(
                 "Voyant is not configured — set SOMA.VOYANT {BASE_URL, API_KEY} in "
-                "somafoodtracking/secrets.json to enable sensor analytics sync.")
+                "somafoodtracking/secrets.json to enable sensor analytics sync."
+            )
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.timeout_s = timeout_s
 
     @classmethod
-    def from_settings(cls) -> "VoyantClient":
+    def from_settings(cls) -> VoyantClient:
         from django.conf import settings
+
         conf = settings.SOMA
         return cls(conf.get("VOYANT_BASE_URL", ""), conf.get("VOYANT_API_KEY", ""))
 
@@ -61,19 +64,38 @@ class VoyantClient:
         except error.URLError as exc:
             raise VoyantError(f"Voyant unreachable at {self.base_url}: {exc.reason}") from exc
 
-    def register_sensor(self, *, external_id: str, name: str, sensor_type: str,
-                        unit: str = "", location_lat=None, location_lng=None,
-                        farm_ref: str = "", section_ref: str = "",
-                        metadata: dict | None = None) -> dict:
+    def register_sensor(
+        self,
+        *,
+        external_id: str,
+        name: str,
+        sensor_type: str,
+        unit: str = "",
+        location_lat=None,
+        location_lng=None,
+        farm_ref: str = "",
+        section_ref: str = "",
+        metadata: dict | None = None,
+    ) -> dict:
         """Register a device in Voyant (binds SomaFood farm/section refs)."""
-        status, data = self._call("POST", "/v1/sensors", {
-            "external_id": external_id, "name": name, "sensor_type": sensor_type,
-            "unit": unit, "location_lat": location_lat, "location_lng": location_lng,
-            "farm_ref": farm_ref, "section_ref": section_ref,
-            "metadata": metadata or {}})
+        status, data = self._call(
+            "POST",
+            "/v1/sensors",
+            {
+                "external_id": external_id,
+                "name": name,
+                "sensor_type": sensor_type,
+                "unit": unit,
+                "location_lat": location_lat,
+                "location_lng": location_lng,
+                "farm_ref": farm_ref,
+                "section_ref": section_ref,
+                "metadata": metadata or {},
+            },
+        )
         if status == 201:
             return data
-        if status == 409:          # already registered — idempotent, fetch it
+        if status == 409:  # already registered — idempotent, fetch it
             return self.get_sensor(external_id)
         raise VoyantError(f"register {external_id} failed: {status} {data}")
 

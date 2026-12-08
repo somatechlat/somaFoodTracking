@@ -30,7 +30,9 @@ class TransportSpy:
         self.requests.append(req)
         body = json.loads(req.data.decode())  # noqa: F841 — protocol shape check
         payload = self.responses.pop(0)
-        return io.BytesIO(json.dumps(payload).encode()) if payload is not None else io.BytesIO(b"{}")
+        return (
+            io.BytesIO(json.dumps(payload).encode()) if payload is not None else io.BytesIO(b"{}")
+        )
 
     def __enter__(self):
         return self
@@ -102,33 +104,39 @@ class TestService:
 
         Lot.objects.create(tenant=tenant, lot_ref="LOT-X")
         # Responses: send_message -> then api_terminate_chat -> then next send...
-        spy = _spy(monkeypatch, [
-            {"context_id": "ctx-A", "response": "Story one."},
-            {"success": True},  # one-shot chat deleted
-            {"context_id": "ctx-B", "response": "Story two."},
-            {"success": True},  # one-shot chat deleted
-        ])
+        spy = _spy(
+            monkeypatch,
+            [
+                {"context_id": "ctx-A", "response": "Story one."},
+                {"success": True},  # one-shot chat deleted
+                {"context_id": "ctx-B", "response": "Story two."},
+                {"success": True},  # one-shot chat deleted
+            ],
+        )
         first = service.lot_story(tenant, "LOT-X")
         second = service.lot_story(tenant, "LOT-X")
         assert first["response"] == "Story one."
-        assert first["context_id"] == ""          # chat was deleted — no continuity kept
+        assert first["context_id"] == ""  # chat was deleted — no continuity kept
         assert second["response"] == "Story two."
         assert spy.requests[1].full_url.endswith("/api_terminate_chat")
         assert spy.requests[3].full_url.endswith("/api_terminate_chat")
         assert AIInteraction.objects.filter(capability="lot_story", ok=True).count() == 2
 
     def test_ask_keeps_chat_until_end_conversation(self, tenant, monkeypatch):
-        spy = _spy(monkeypatch, [
-            {"context_id": "ctx-Q", "response": "Answer one."},
-            {"context_id": "ctx-Q", "response": "Answer two."},
-            {"success": True},  # end_conversation -> api_terminate_chat
-        ])
+        spy = _spy(
+            monkeypatch,
+            [
+                {"context_id": "ctx-Q", "response": "Answer one."},
+                {"context_id": "ctx-Q", "response": "Answer two."},
+                {"success": True},  # end_conversation -> api_terminate_chat
+            ],
+        )
         first = service.ask(tenant, "What is a CTE?")
         second = service.ask(tenant, "And a KDE?")
-        assert first["context_id"] == "ctx-Q"      # multi-turn continuity
+        assert first["context_id"] == "ctx-Q"  # multi-turn continuity
         assert second["context_id"] == "ctx-Q"
         body = json.loads(spy.requests[1].data.decode())
-        assert body["context_id"] == "ctx-Q"       # second turn continued the chat
+        assert body["context_id"] == "ctx-Q"  # second turn continued the chat
 
         result = service.end_conversation(tenant)
         assert result["status"] == "deleted"
@@ -172,11 +180,14 @@ def test_live_agent_roundtrip(tenant):
 
 class TestActorScopingF14:
     def test_actors_never_share_chat_context(self, tenant, monkeypatch):
-        spy = _spy(monkeypatch, [
-            {"context_id": "ctx-alice", "response": "A1."},
-            {"context_id": "ctx-bob", "response": "B1."},
-            {"context_id": "ctx-alice", "response": "A2."},
-        ])
+        spy = _spy(
+            monkeypatch,
+            [
+                {"context_id": "ctx-alice", "response": "A1."},
+                {"context_id": "ctx-bob", "response": "B1."},
+                {"context_id": "ctx-alice", "response": "A2."},
+            ],
+        )
         first = service.ask(tenant, "Question A", actor="alice")
         other = service.ask(tenant, "Question B", actor="bob")
         again = service.ask(tenant, "Follow-up A", actor="alice")
@@ -192,12 +203,15 @@ class TestActorScopingF14:
         assert again["context_id"] == "ctx-alice"
 
     def test_end_conversation_is_actor_scoped(self, tenant, monkeypatch):
-        spy = _spy(monkeypatch, [
-            {"context_id": "ctx-alice", "response": "A1."},
-            {"context_id": "ctx-bob", "response": "B1."},
-            {"success": True},
-            {"success": True},
-        ])
+        _spy(
+            monkeypatch,
+            [
+                {"context_id": "ctx-alice", "response": "A1."},
+                {"context_id": "ctx-bob", "response": "B1."},
+                {"success": True},
+                {"success": True},
+            ],
+        )
         service.ask(tenant, "Q", actor="alice")
         service.ask(tenant, "Q", actor="bob")
         assert service.end_conversation(tenant, actor="alice")["status"] == "deleted"
@@ -210,10 +224,13 @@ class TestCleanupLoggerF13:
 
         Lot.objects.create(tenant=tenant, lot_ref="LOT-LOG")
         # send_message ok, but terminate_chat fails -> must log a warning, not crash.
-        _spy(monkeypatch, [
-            {"context_id": "ctx-Z", "response": "Story."},
-            {"error": "agent busy"},
-        ])
+        _spy(
+            monkeypatch,
+            [
+                {"context_id": "ctx-Z", "response": "Story."},
+                {"error": "agent busy"},
+            ],
+        )
         result = service.lot_story(tenant, "LOT-LOG")  # F-13: would raise NameError before
         assert result["status"] == "ok"
         assert result["response"] == "Story."

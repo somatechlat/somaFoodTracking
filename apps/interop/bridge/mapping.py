@@ -77,8 +77,9 @@ def _total(rows: list[dict[str, Any]]) -> float:
     return sum(float(r.get("qty") or 0) for r in rows)
 
 
-def _envelope(tenant_slug: str, doc: dict, cte_type: str, kdes: dict,
-              inputs=(), outputs=()) -> EventEnvelope:
+def _envelope(
+    tenant_slug: str, doc: dict, cte_type: str, kdes: dict, inputs=(), outputs=()
+) -> EventEnvelope:
     return EventEnvelope(
         tenant_slug=tenant_slug,
         cte_type=cte_type,
@@ -86,8 +87,11 @@ def _envelope(tenant_slug: str, doc: dict, cte_type: str, kdes: dict,
         kdes=kdes,
         inputs=inputs,
         outputs=outputs,
-        source={"system": "odoo-bridge", "model": doc.get("source_model", ""),
-                "source_id": doc.get("source_id")},
+        source={
+            "system": "odoo-bridge",
+            "model": doc.get("source_model", ""),
+            "source_id": doc.get("source_id"),
+        },
         external_ref=f"{doc.get('source_model')}:{doc.get('source_id')}",
     )
 
@@ -147,8 +151,18 @@ def _map_production(doc: dict, tenant_slug: str) -> BridgeMapping:
         "input_batch": _first_lot(raw_moves),
         "output_batch": _first_lot(finished_moves),
     }
-    return BridgeMapping([_envelope(tenant_slug, doc, "processing", kdes,
-                                    inputs=_lots(raw_moves), outputs=_lots(finished_moves))])
+    return BridgeMapping(
+        [
+            _envelope(
+                tenant_slug,
+                doc,
+                "processing",
+                kdes,
+                inputs=_lots(raw_moves),
+                outputs=_lots(finished_moves),
+            )
+        ]
+    )
 
 
 def _map_quality(doc: dict, tenant_slug: str) -> BridgeMapping:
@@ -159,8 +173,13 @@ def _map_quality(doc: dict, tenant_slug: str) -> BridgeMapping:
         "test_results": str(doc.get("result", "")),
         "inspector_name": str(doc.get("user", "")),
     }
-    env = _envelope(tenant_slug, doc, "quality_inspection", kdes,
-                    inputs=_lots(list(doc.get("move_lines") or [])))
+    env = _envelope(
+        tenant_slug,
+        doc,
+        "quality_inspection",
+        kdes,
+        inputs=_lots(list(doc.get("move_lines") or [])),
+    )
     mapping = BridgeMapping([env])
     if doc.get("evidence_hash"):
         mapping.references.append({"type": "evidence", "hash": doc["evidence_hash"]})
@@ -178,8 +197,9 @@ def _map_adjustment(doc: dict, tenant_slug: str) -> BridgeMapping:
     side_rows = [{"lot": doc.get("lot", ""), "qty": abs(delta), "uom": doc.get("uom", "unit")}]
     inputs = _lots(side_rows) if delta < 0 else ()
     outputs = _lots(side_rows) if delta > 0 else ()
-    return BridgeMapping([_envelope(tenant_slug, doc, "reconciliation", kdes,
-                                    inputs=inputs, outputs=outputs)])
+    return BridgeMapping(
+        [_envelope(tenant_slug, doc, "reconciliation", kdes, inputs=inputs, outputs=outputs)]
+    )
 
 
 def _map_lot_creation(doc: dict, tenant_slug: str) -> BridgeMapping:
@@ -194,11 +214,15 @@ def _map_lot_creation(doc: dict, tenant_slug: str) -> BridgeMapping:
 
 def _map_invoice_reference(doc: dict, tenant_slug: str) -> BridgeMapping:
     """Validated sale invoice → downstream genealogy *reference* (not a CTE)."""
-    return BridgeMapping(references=[{
-        "type": "invoice_link",
-        "source_ref": f"{doc.get('source_model')}:{doc.get('source_id')}",
-        "rider_ref": str(doc.get("access_key", "")),  # redacted publicly (FR-SFT-16)
-    }])
+    return BridgeMapping(
+        references=[
+            {
+                "type": "invoice_link",
+                "source_ref": f"{doc.get('source_model')}:{doc.get('source_id')}",
+                "rider_ref": str(doc.get("access_key", "")),  # redacted publicly (FR-SFT-16)
+            }
+        ]
+    )
 
 
 def _map_pos_order(doc: dict, tenant_slug: str) -> BridgeMapping:
@@ -208,5 +232,14 @@ def _map_pos_order(doc: dict, tenant_slug: str) -> BridgeMapping:
         "quantity": str(_total(list(doc.get("move_lines") or []))),
         "sale_datetime": str(doc.get("date_order", "")),
     }
-    return BridgeMapping([_envelope(tenant_slug, doc, "retail_sale", kdes,
-                                    inputs=_lots(list(doc.get("move_lines") or [])))])
+    return BridgeMapping(
+        [
+            _envelope(
+                tenant_slug,
+                doc,
+                "retail_sale",
+                kdes,
+                inputs=_lots(list(doc.get("move_lines") or [])),
+            )
+        ]
+    )

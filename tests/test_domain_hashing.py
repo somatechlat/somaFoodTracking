@@ -10,7 +10,11 @@ from apps.traceability.domain.hashing import (
 )
 
 P1 = {"cte_type": "harvest", "occurred_at": "2026-12-04T10:00:00+00:00", "kdes": {"batch_id": "A"}}
-P2 = {"cte_type": "packaging", "occurred_at": "2026-12-04T11:00:00+00:00", "kdes": {"batch_id": "B"}}
+P2 = {
+    "cte_type": "packaging",
+    "occurred_at": "2026-12-04T11:00:00+00:00",
+    "kdes": {"batch_id": "B"},
+}
 
 
 class TestHashChain:
@@ -32,7 +36,6 @@ class TestHashChain:
     def test_tamper_breaks_chain(self):
         h1 = event_hash(GENESIS_HASH, P1)
         tampered = dict(P2, kdes={"batch_id": "B-FALSIFIED"})
-        records = [(GENESIS_HASH, P1), (h1, tampered)]
         # hashes computed after tampering no longer match the stored chain
         stored_h2 = event_hash(h1, P2)
         recomputed = event_hash(h1, tampered)

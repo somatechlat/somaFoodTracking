@@ -7,7 +7,7 @@ append to the per-tenant hash chain, and enqueue ledger anchoring via the outbox
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from django.db import transaction
 
@@ -62,15 +62,17 @@ def record_event(
     if idempotency_key:
         existing = Event.objects.filter(tenant=tenant, idempotency_key=idempotency_key).first()
         if existing is not None:
-            return RecordedEvent(existing.id, existing.status, existing.event_hash,
-                                 tuple(existing.warnings or ()))
+            return RecordedEvent(
+                existing.id, existing.status, existing.event_hash, tuple(existing.warnings or ())
+            )
 
-    result = validate_envelope(envelope, late_skew_hours=late_skew_hours,
-                              tolerance_pct=tolerance_pct)
+    result = validate_envelope(
+        envelope, late_skew_hours=late_skew_hours, tolerance_pct=tolerance_pct
+    )
     if not result.ok:
         raise EventValidationError(result)
 
-    occurred = envelope.parse_occurred_at() or datetime.now(timezone.utc)
+    occurred = envelope.parse_occurred_at() or datetime.now(UTC)
     late = any(w.code == "late_event" for w in result.warnings)
 
     # Append to the per-tenant hash chain (NFR-SFT-11).
@@ -107,8 +109,10 @@ def record_event(
 
     in_lots: list[Lot] = []
     out_lots: list[Lot] = []
-    for side, lots in ((EventLot.SIDE_INPUT, envelope.inputs),
-                       (EventLot.SIDE_OUTPUT, envelope.outputs)):
+    for side, lots in (
+        (EventLot.SIDE_INPUT, envelope.inputs),
+        (EventLot.SIDE_OUTPUT, envelope.outputs),
+    ):
         for entry in lots:
             lot = _resolve_lot(tenant, str(entry.get("lot_ref", "")))
             EventLot.objects.create(
@@ -122,13 +126,18 @@ def record_event(
 
     # Genealogy edges (FR-SFT-05, architect F-06): every input→output pairing of
     # one event is a LotRelation, so recalls can traverse the blast radius.
-    relation = (LotRelation.REL_MERGE if len(in_lots) > 1 else
-                LotRelation.REL_SPLIT if len(out_lots) > 1 else
-                LotRelation.REL_TRANSFORMATION)
+    relation = (
+        LotRelation.REL_MERGE
+        if len(in_lots) > 1
+        else LotRelation.REL_SPLIT if len(out_lots) > 1 else LotRelation.REL_TRANSFORMATION
+    )
     for parent in in_lots:
         for child in out_lots:
             LotRelation.objects.get_or_create(
-                tenant=tenant, parent=parent, child=child, relation=relation,
+                tenant=tenant,
+                parent=parent,
+                child=child,
+                relation=relation,
                 defaults={"event": event},
             )
 
@@ -139,5 +148,4 @@ def record_event(
         payload={"event_id": event.id, "event_hash": digest},
     )
 
-    return RecordedEvent(event.id, event.status, digest,
-                         tuple(w.code for w in result.warnings))
+    return RecordedEvent(event.id, event.status, digest, tuple(w.code for w in result.warnings))

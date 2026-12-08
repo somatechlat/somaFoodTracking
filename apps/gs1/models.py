@@ -36,7 +36,7 @@ class Gtin(models.Model):
     gtin = models.CharField(
         max_length=14,
         help_text="14-digit GTIN (AI 01), check digit validated (GTIN-8/12/13 accepted at write time "
-                  "via identifiers.to_gtin14)",
+        "via identifiers.to_gtin14)",
     )
     company_prefix = models.CharField(
         max_length=12,
@@ -44,18 +44,25 @@ class Gtin(models.Model):
     )
     product_name = models.CharField(max_length=200)
     product = models.ForeignKey(
-        "catalog.ProductProfile", null=True, blank=True,
-        on_delete=models.SET_NULL, related_name="gtins",
+        "catalog.ProductProfile",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="gtins",
     )
+    # Django creates the FK attname at runtime; declared for type checkers.
+    product_id: str | None
     # AI (37) Count of trade items — set when the trade item is quantified by
     # counted items ("count"), or a UN/ECE Rec 20 measure unit code when it is
     # quantified by measure ("measure"). Either may be left empty.
     count_ai37 = models.PositiveIntegerField(
-        null=True, blank=True,
+        null=True,
+        blank=True,
         help_text="AI (37) Count of trade items (n..8) — when the GTIN is quantified by count",
     )
     measure_uom = models.CharField(
-        max_length=3, blank=True,
+        max_length=3,
+        blank=True,
         help_text="UN/ECE Rec 20 measure unit code (e.g. KGM, LTR) — when the GTIN is quantified by measure",
     )
     created_at = models.DateTimeField(auto_now_add=True)
@@ -79,7 +86,9 @@ class Gtin(models.Model):
         if not prefix.isdigit() or not (6 <= len(prefix) <= 12):
             errors["company_prefix"] = "Company prefix must be 6-12 digits"
         elif self.gtin and len(self.gtin) == 14 and not self.gtin[1:].startswith(prefix):
-            errors["company_prefix"] = "Company prefix must be the leading digits of the GTIN item reference"
+            errors["company_prefix"] = (
+                "Company prefix must be the leading digits of the GTIN item reference"
+            )
         if errors:
             raise ValidationError(errors)
 
@@ -102,25 +111,38 @@ class Gln(models.Model):
         help_text="GS1 Company Prefix digits (6-12), required to build SGLN/PGLN EPC URIs",
     )
     extension = models.CharField(
-        max_length=20, blank=True,
+        max_length=20,
+        blank=True,
         help_text="GLN extension component (AI 254); empty = the location itself (SGLN extension 0)",
     )
     name = models.CharField(max_length=200)
     facility = models.ForeignKey(
-        "directory.Facility", null=True, blank=True,
-        on_delete=models.SET_NULL, related_name="glns",
+        "directory.Facility",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="glns",
     )
     organization = models.ForeignKey(
-        "directory.Organization", null=True, blank=True,
-        on_delete=models.SET_NULL, related_name="glns",
+        "directory.Organization",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="glns",
     )
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # Django creates the FK attnames at runtime; declared for type checkers.
+    facility_id: str | None
+    organization_id: str | None
 
     class Meta:
         ordering = ["gln"]
         verbose_name = "GLN"
         constraints = [
-            models.UniqueConstraint(fields=["tenant", "gln", "extension"], name="uniq_gln_per_tenant"),
+            models.UniqueConstraint(
+                fields=["tenant", "gln", "extension"], name="uniq_gln_per_tenant"
+            ),
         ]
 
     def clean(self) -> None:

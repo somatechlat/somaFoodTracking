@@ -17,10 +17,11 @@ def _cred(tenant, scopes):
     from apps.identity.models import APICredential, SomaUser
 
     user = SomaUser.objects.create(
-        username=f"svc-{'-'.join(scopes) or 'none'}-{tenant.id}", tenant=tenant,
-        role=SomaUser.ROLE_FIELD)
-    _, token = APICredential.create_key(
-        name="sensor-test", tenant=tenant, user=user, scopes=scopes)
+        username=f"svc-{'-'.join(scopes) or 'none'}-{tenant.id}",
+        tenant=tenant,
+        role=SomaUser.ROLE_FIELD,
+    )
+    _, token = APICredential.create_key(name="sensor-test", tenant=tenant, user=user, scopes=scopes)
     return token
 
 
@@ -29,18 +30,27 @@ def world(tenant, db):
     from apps.directory.models import Organization
 
     org = Organization.objects.create(tenant=tenant, name="Sensor Farm", kind="farm")
-    return {"org": org, "write": _cred(tenant, ["sensors:write"]),
-            "read": _cred(tenant, ["sensors:read"])}
+    return {
+        "org": org,
+        "write": _cred(tenant, ["sensors:write"]),
+        "read": _cred(tenant, ["sensors:read"]),
+    }
 
 
 def _register(world, **overrides):
-    body = {"external_id": "eui-0004a30b001c0530", "name": "Field probe",
-            "sensor_type": "soil_moisture",
-            "organization_id": world["org"].id}
+    body = {
+        "external_id": "eui-0004a30b001c0530",
+        "name": "Field probe",
+        "sensor_type": "soil_moisture",
+        "organization_id": world["org"].id,
+    }
     body.update(overrides)
-    res = Client().post("/api/v1/sensors", data=json.dumps(body),
-                        content_type="application/json",
-                        HTTP_AUTHORIZATION=f"Bearer {world['write']}")
+    res = Client().post(
+        "/api/v1/sensors",
+        data=json.dumps(body),
+        content_type="application/json",
+        HTTP_AUTHORIZATION=f"Bearer {world['write']}",
+    )
     return res
 
 
@@ -54,6 +64,7 @@ class TestSensorRegistration:
         assert data["sensor"]["sensor_type"] == "soil_moisture"
         # hash-only storage
         from apps.sensors.models import Sensor
+
         s = Sensor.objects.get(external_id="eui-0004a30b001c0530")
         assert data["device_token"] not in s.auth_token_hash
 
@@ -78,30 +89,40 @@ class TestReadingIngest:
         token = self._token(world)
         res = Client().post(
             "/api/v1/sensors/eui-0004a30b001c0530/readings",
-            data=json.dumps({"ts": "2026-12-05T21:00:00Z",
-                             "values": {"soil_moisture": 42.1, "air_temperature": 21.5}}),
+            data=json.dumps(
+                {
+                    "ts": "2026-12-05T21:00:00Z",
+                    "values": {"soil_moisture": 42.1, "air_temperature": 21.5},
+                }
+            ),
             content_type="application/json",
-            HTTP_AUTHORIZATION=f"Bearer {token}")
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
         assert res.status_code == 201
         assert res.json()["count"] == 2
         from apps.sensors.models import Sensor, SensorReading
+
         s = Sensor.objects.get(external_id="eui-0004a30b001c0530")
         assert SensorReading.objects.filter(sensor=s).count() == 2
-        assert s.last_seen_at is not None      # capture advances last_seen_at
+        assert s.last_seen_at is not None  # capture advances last_seen_at
 
     def test_bad_device_token_is_401(self, world):
         self._token(world)
         res = Client().post(
             "/api/v1/sensors/eui-0004a30b001c0530/readings",
             data=json.dumps({"values": {"soil_moisture": 1}}),
-            content_type="application/json", HTTP_AUTHORIZATION="Bearer sft_wrong")
+            content_type="application/json",
+            HTTP_AUTHORIZATION="Bearer sft_wrong",
+        )
         assert res.status_code == 401
 
     def test_unknown_sensor_is_404(self, world):
         res = Client().post(
             "/api/v1/sensors/nope/readings",
             data=json.dumps({"values": {"soil_moisture": 1}}),
-            content_type="application/json", HTTP_AUTHORIZATION="Bearer sft_x")
+            content_type="application/json",
+            HTTP_AUTHORIZATION="Bearer sft_x",
+        )
         assert res.status_code == 404
 
     def test_empty_values_rejected(self, world):
@@ -109,7 +130,9 @@ class TestReadingIngest:
         res = Client().post(
             "/api/v1/sensors/eui-0004a30b001c0530/readings",
             data=json.dumps({"values": {}}),
-            content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {token}")
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
         assert res.status_code == 422
 
 
@@ -119,53 +142,72 @@ class TestReadingQuery:
         for i, val in enumerate([40.0, 41.5, 43.0]):
             Client().post(
                 "/api/v1/sensors/eui-0004a30b001c0530/readings",
-                data=json.dumps({"ts": f"2026-12-05T21:0{i}:00Z",
-                                 "values": {"soil_moisture": val}}),
+                data=json.dumps(
+                    {"ts": f"2026-12-05T21:0{i}:00Z", "values": {"soil_moisture": val}}
+                ),
                 content_type="application/json",
-                HTTP_AUTHORIZATION=f"Bearer {token}")
+                HTTP_AUTHORIZATION=f"Bearer {token}",
+            )
         return token
 
     def test_query_window_newest_first(self, world):
         self._seeded(world)
-        res = Client().get("/api/v1/sensors/eui-0004a30b001c0530/readings?metric=soil_moisture",
-                           HTTP_AUTHORIZATION=f"Bearer {world['read']}")
+        res = Client().get(
+            "/api/v1/sensors/eui-0004a30b001c0530/readings?metric=soil_moisture",
+            HTTP_AUTHORIZATION=f"Bearer {world['read']}",
+        )
         assert res.status_code == 200
         readings = res.json()["readings"]
-        assert [r["value"] for r in readings] == [43.0, 41.5, 40.0]   # newest first
+        assert [r["value"] for r in readings] == [43.0, 41.5, 40.0]  # newest first
 
     def test_latest_per_metric(self, world):
         self._seeded(world)
-        res = Client().get("/api/v1/sensors/eui-0004a30b001c0530/readings/latest",
-                           HTTP_AUTHORIZATION=f"Bearer {world['read']}")
+        res = Client().get(
+            "/api/v1/sensors/eui-0004a30b001c0530/readings/latest",
+            HTTP_AUTHORIZATION=f"Bearer {world['read']}",
+        )
         assert res.status_code == 200
         latest = {r["metric"]: r["value"] for r in res.json()["latest"]}
         assert latest["soil_moisture"] == 43.0
 
     def test_read_key_cannot_register(self, world):
-        res = Client().post("/api/v1/sensors",
-                            data=json.dumps({"external_id": "x", "name": "n",
-                                             "sensor_type": "soil_moisture",
-                                             "organization_id": world["org"].id}),
-                            content_type="application/json",
-                            HTTP_AUTHORIZATION=f"Bearer {world['read']}")
-        assert res.status_code == 403    # fail closed
+        res = Client().post(
+            "/api/v1/sensors",
+            data=json.dumps(
+                {
+                    "external_id": "x",
+                    "name": "n",
+                    "sensor_type": "soil_moisture",
+                    "organization_id": world["org"].id,
+                }
+            ),
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {world['read']}",
+        )
+        assert res.status_code == 403  # fail closed
 
     def test_rotate_token_invalidates_old(self, world):
         token = _register(world).json()["device_token"]
-        res = Client().post("/api/v1/sensors/eui-0004a30b001c0530/rotate-token",
-                            HTTP_AUTHORIZATION=f"Bearer {world['write']}")
+        res = Client().post(
+            "/api/v1/sensors/eui-0004a30b001c0530/rotate-token",
+            HTTP_AUTHORIZATION=f"Bearer {world['write']}",
+        )
         assert res.status_code == 200
         new_token = res.json()["device_token"]
         assert new_token != token
         old_push = Client().post(
             "/api/v1/sensors/eui-0004a30b001c0530/readings",
             data=json.dumps({"values": {"soil_moisture": 1}}),
-            content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {token}")
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
         assert old_push.status_code == 401
         new_push = Client().post(
             "/api/v1/sensors/eui-0004a30b001c0530/readings",
             data=json.dumps({"values": {"soil_moisture": 1}}),
-            content_type="application/json", HTTP_AUTHORIZATION=f"Bearer {new_token}")
+            content_type="application/json",
+            HTTP_AUTHORIZATION=f"Bearer {new_token}",
+        )
         assert new_push.status_code == 201
 
 
@@ -183,8 +225,8 @@ class TestSensorConsole:
 
         org = Organization.objects.create(tenant=tenant, name="Console Farm", kind="farm")
         user = SomaUser.objects.create(
-            username="sensor-boss", tenant=tenant,
-            password=make_password("SomaFarm!2026"))
+            username="sensor-boss", tenant=tenant, password=make_password("SomaFarm!2026")
+        )
         FarmMembership.objects.create(user=user, organization=org, role="manager")
         client = Client()
         login(client, "sensor-boss")
@@ -195,17 +237,23 @@ class TestSensorConsole:
         assert res.status_code == 200
         content = res.content.decode()
         assert "Sensor registry" in content
-        assert "Device ID (hardware EUI)" in content    # explicit label rendered
+        assert "Device ID (hardware EUI)" in content  # explicit label rendered
         assert "Metric it measures" in content
 
     def test_register_shows_token_once(self, console):
-        from apps.farm.forms import SensorForm
 
-        sensor_type = __import__("apps.sensors.models", fromlist=["SensorType"]).SensorType.objects.first()
+        sensor_type = __import__(
+            "apps.sensors.models", fromlist=["SensorType"]
+        ).SensorType.objects.first()
         res = console["client"].post(
             f"/farm/sensors?org={console['org'].id}",
-            {"org": console["org"].id, "external_id": "eui-console-1",
-             "name": "Console probe", "sensor_type": sensor_type.metric_key})
+            {
+                "org": console["org"].id,
+                "external_id": "eui-console-1",
+                "name": "Console probe",
+                "sensor_type": sensor_type.metric_key,
+            },
+        )
         assert res.status_code == 302
         follow = console["client"].get(f"/farm/sensors?org={console['org'].id}")
         assert "shown once" in follow.content.decode().lower() or "sft_" in follow.content.decode()
@@ -215,12 +263,15 @@ class TestSensorConsole:
         from apps.sensors.models import SensorType
 
         stype = SensorType.objects.first()
-        sensor, token = svc.register_sensor(
-            tenant=console["org"].tenant, organization=console["org"],
-            external_id="eui-modal-1", name="Modal probe",
-            sensor_type_code=stype.metric_key)
-        svc.store_reading(sensor=sensor, values={"soil_moisture": 42.0},
-                          ts="2026-12-05T21:00:00Z")
+        assert stype is not None
+        sensor, _token = svc.register_sensor(
+            tenant=console["org"].tenant,
+            organization=console["org"],
+            external_id="eui-modal-1",
+            name="Modal probe",
+            sensor_type_code=stype.metric_key,
+        )
+        svc.store_reading(sensor=sensor, values={"soil_moisture": 42.0}, ts="2026-12-05T21:00:00Z")
         res = console["client"].get(f"/farm/sensors/{sensor.id}/readings")
         assert res.status_code == 200
         data = res.json()
@@ -230,15 +281,22 @@ class TestSensorConsole:
     def test_land_map_shows_sensors_toggle(self, console):
         from apps.sensors import services as svc
 
-        stype = __import__("apps.sensors.models", fromlist=["SensorType"]).SensorType.objects.first()
+        stype = __import__(
+            "apps.sensors.models", fromlist=["SensorType"]
+        ).SensorType.objects.first()
         sensor, _ = svc.register_sensor(
-            tenant=console["org"].tenant, organization=console["org"],
-            external_id="eui-map-1", name="Map probe",
-            sensor_type_code=stype.metric_key, location_lat=-2.172249, location_lng=-79.922656)
+            tenant=console["org"].tenant,
+            organization=console["org"],
+            external_id="eui-map-1",
+            name="Map probe",
+            sensor_type_code=stype.metric_key,
+            location_lat=-2.172249,
+            location_lng=-79.922656,
+        )
         svc.store_reading(sensor=sensor, values={"soil_moisture": 44.0}, ts="2026-12-05T21:00:00Z")
         res = console["client"].get(f"/farm/land?org={console['org'].id}")
         assert res.status_code == 200
         content = res.content.decode()
         assert "Show sensors" in content
         assert "sensor-geo-data" in content
-        assert "Map probe" in content          # real sensor rendered into the map layer
+        assert "Map probe" in content  # real sensor rendered into the map layer

@@ -15,6 +15,7 @@ from apps.core.ulids import prefixed_id
 def _gen_cpk_id() -> str:
     return prefixed_id("cpk")
 
+
 def _gen_evd_id() -> str:
     return prefixed_id("evd")
 
@@ -25,8 +26,9 @@ class CompliancePack(models.Model):
     code = models.CharField(max_length=50, help_text="e.g. GLOBALG.A.P., FDA FSMA 204, EU OCS")
     name = models.CharField(max_length=200)
     version = models.CharField(max_length=20, default="1.0")
-    rules = models.JSONField(default=dict, blank=True,
-                             help_text="Extra required KDEs per CTE type, thresholds, docs")
+    rules = models.JSONField(
+        default=dict, blank=True, help_text="Extra required KDEs per CTE type, thresholds, docs"
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -45,10 +47,16 @@ class EvidenceDocument(models.Model):
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_evd_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="evidence_documents")
-    pack = models.ForeignKey(CompliancePack, null=True, blank=True,
-                             on_delete=models.SET_NULL, related_name="documents")
-    organization = models.ForeignKey("directory.Organization", null=True, blank=True,
-                                     on_delete=models.SET_NULL, related_name="evidence_documents")
+    pack = models.ForeignKey(
+        CompliancePack, null=True, blank=True, on_delete=models.SET_NULL, related_name="documents"
+    )
+    organization = models.ForeignKey(
+        "directory.Organization",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="evidence_documents",
+    )
     doc_type = models.CharField(max_length=100)
     reference = models.CharField(max_length=128, blank=True)
     document_hash = models.CharField(max_length=64, help_text="SHA-256 of the stored file")
@@ -77,17 +85,25 @@ class TraceabilityPlan(models.Model):
     id = models.CharField(primary_key=True, max_length=40, default=_gen_plan_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="traceability_plans")
     organization = models.OneToOneField(
-        "directory.Organization", on_delete=models.CASCADE, related_name="traceability_plan",
-        help_text="The farm/site this plan covers")
+        "directory.Organization",
+        on_delete=models.CASCADE,
+        related_name="traceability_plan",
+        help_text="The farm/site this plan covers",
+    )
 
     ftl_identification = models.TextField(
-        blank=True, help_text="Procedures to identify foods on the Food Traceability List (FTL)")
+        blank=True, help_text="Procedures to identify foods on the Food Traceability List (FTL)"
+    )
     procedures = models.TextField(
-        blank=True, help_text="Procedures to maintain records and link KDEs to traceability lots")
+        blank=True, help_text="Procedures to maintain records and link KDEs to traceability lots"
+    )
     tlc_assignment_method = models.TextField(
-        blank=True, help_text="How and where traceability lot codes are assigned")
+        blank=True, help_text="How and where traceability lot codes are assigned"
+    )
     farm_map_description = models.TextField(
-        blank=True, help_text="Narrative farm map reference (fields/blocks are directory.Facility rows with geo coordinates)")
+        blank=True,
+        help_text="Narrative farm map reference (fields/blocks are directory.Facility rows with geo coordinates)",
+    )
 
     poc_name = models.CharField(max_length=200, blank=True, help_text="Point of contact name")
     poc_email = models.EmailField(blank=True)

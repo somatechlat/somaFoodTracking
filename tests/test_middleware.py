@@ -19,9 +19,11 @@ class TestInspectMiddleware:
 
     def test_login_post_with_origin_does_not_500(self, db):
         client = Client()
-        res = client.post("/farm/login",
-                          {"username": "nobody", "password": "wrong"},
-                          HTTP_ORIGIN="http://localhost:8080")
+        res = client.post(
+            "/farm/login",
+            {"username": "nobody", "password": "wrong"},
+            HTTP_ORIGIN="http://localhost:8080",
+        )
         assert res.status_code == 200  # re-rendered form with error, not a 500
         assert res["Access-Control-Allow-Origin"] == "http://localhost:8080"
 

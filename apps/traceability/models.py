@@ -15,11 +15,14 @@ from apps.core.ulids import prefixed_id
 def _gen_evl_id() -> str:
     return prefixed_id("evl")
 
+
 def _gen_evt_id() -> str:
     return prefixed_id("evt")
 
+
 def _gen_lot_id() -> str:
     return prefixed_id("lot")
+
 
 def _gen_rel_id() -> str:
     return prefixed_id("rel")
@@ -46,23 +49,37 @@ class Lot(models.Model):
     id = models.CharField(primary_key=True, max_length=40, default=_gen_lot_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="lots")
     lot_ref = models.CharField(max_length=128, help_text="External lot identifier (KDE batch/lot)")
-    product = models.ForeignKey("catalog.ProductProfile", null=True, blank=True,
-                                on_delete=models.SET_NULL, related_name="lots")
-    variety = models.ForeignKey("catalog.Variety", null=True, blank=True,
-                                on_delete=models.SET_NULL, related_name="lots")
-    organization = models.ForeignKey("directory.Organization", null=True, blank=True,
-                                     on_delete=models.SET_NULL, related_name="lots")
+    product = models.ForeignKey(
+        "catalog.ProductProfile",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="lots",
+    )
+    variety = models.ForeignKey(
+        "catalog.Variety", null=True, blank=True, on_delete=models.SET_NULL, related_name="lots"
+    )
+    organization = models.ForeignKey(
+        "directory.Organization",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="lots",
+    )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_ACTIVE)
     quantity = models.DecimalField(max_digits=16, decimal_places=4, null=True, blank=True)
     unit = models.CharField(max_length=20, blank=True)
     attributes = models.JSONField(default=dict, blank=True)
+
+    # Django creates these at runtime; declared for type checkers: the FK
+    # attname accessor and the EventLot reverse manager ("event_lots").
+    product_id: str | None
+    event_lots: models.Manager[EventLot]
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]
-        constraints = [
-            models.UniqueConstraint(fields=["tenant", "lot_ref"], name="uniq_lot_ref")
-        ]
+        constraints = [models.UniqueConstraint(fields=["tenant", "lot_ref"], name="uniq_lot_ref")]
 
     def __str__(self) -> str:
         return self.lot_ref
@@ -85,14 +102,21 @@ class LotRelation(models.Model):
     parent = models.ForeignKey(Lot, on_delete=models.CASCADE, related_name="children")
     child = models.ForeignKey(Lot, on_delete=models.CASCADE, related_name="parents")
     relation = models.CharField(max_length=20, choices=REL_CHOICES, default=REL_TRANSFORMATION)
-    event = models.ForeignKey("traceability.Event", null=True, blank=True,
-                              on_delete=models.SET_NULL, related_name="lot_relations")
+    event = models.ForeignKey(
+        "traceability.Event",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="lot_relations",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]
         constraints = [
-            models.UniqueConstraint(fields=["parent", "child", "relation"], name="uniq_lot_relation")
+            models.UniqueConstraint(
+                fields=["parent", "child", "relation"], name="uniq_lot_relation"
+            )
         ]
 
 
@@ -127,10 +151,20 @@ class Event(models.Model):
     raw_envelope = models.JSONField(default=dict)
     source = models.JSONField(default=dict, blank=True)
 
-    organization = models.ForeignKey("directory.Organization", null=True, blank=True,
-                                     on_delete=models.SET_NULL, related_name="events")
-    facility = models.ForeignKey("directory.Facility", null=True, blank=True,
-                                 on_delete=models.SET_NULL, related_name="events")
+    organization = models.ForeignKey(
+        "directory.Organization",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="events",
+    )
+    facility = models.ForeignKey(
+        "directory.Facility",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="events",
+    )
 
     # hash chain (per tenant)
     prev_hash = models.CharField(max_length=64)
@@ -159,13 +193,16 @@ class Event(models.Model):
         constraints = [
             # Chain integrity (architect F-02): one event per (tenant, chain_index);
             # concurrent appends can never fork the hash chain.
-            models.UniqueConstraint(fields=["tenant", "chain_index"],
-                                    name="uniq_tenant_chain_index"),
+            models.UniqueConstraint(
+                fields=["tenant", "chain_index"], name="uniq_tenant_chain_index"
+            ),
             # Idempotency (architect F-04): a key replays at most one event per
             # tenant. Partial: events recorded without a key are unconstrained.
-            models.UniqueConstraint(fields=["tenant", "idempotency_key"],
-                                    condition=~models.Q(idempotency_key=""),
-                                    name="uniq_tenant_idem_key"),
+            models.UniqueConstraint(
+                fields=["tenant", "idempotency_key"],
+                condition=~models.Q(idempotency_key=""),
+                name="uniq_tenant_idem_key",
+            ),
         ]
 
     def __str__(self) -> str:

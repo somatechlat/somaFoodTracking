@@ -33,8 +33,13 @@ def _write(path: Path, data: dict) -> Path:
 def _valid() -> dict:
     return {
         "SECRET_KEY": "k" * 86,
-        "DATABASE": {"HOST": "127.0.0.1", "PORT": "5432", "NAME": "db",
-                     "USER": "u", "PASSWORD": "p"},
+        "DATABASE": {
+            "HOST": "127.0.0.1",
+            "PORT": "5432",
+            "NAME": "db",
+            "USER": "u",
+            "PASSWORD": "p",
+        },
         "REDIS_URL": "redis://:pw@localhost:6379/0",
         "AI_API_KEY": "",
         "BRIDGE_WEBHOOK_URL": "",
@@ -79,13 +84,22 @@ class TestInitSecretsScript:
     def _run(self, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run(
             [sys.executable, str(INIT_SCRIPT), *args],
-            check=False, capture_output=True, text=True, cwd=REPO_ROOT,
+            check=False,
+            capture_output=True,
+            text=True,
+            cwd=REPO_ROOT,
         )
 
     def test_generates_required_structure_with_mode_0600(self, tmp_path):
         target = tmp_path / "secrets.json"
-        res = self._run("--path", str(target), "--ai-key", "AIKEY123",
-                        "--bridge-webhook", "https://bridge.example/hook")
+        res = self._run(
+            "--path",
+            str(target),
+            "--ai-key",
+            "AIKEY123",
+            "--bridge-webhook",
+            "https://bridge.example/hook",
+        )
         assert res.returncode == 0, res.stderr
         data = json.loads(target.read_text())
         assert set(data) == REQUIRED_KEYS

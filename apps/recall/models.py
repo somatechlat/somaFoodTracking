@@ -11,6 +11,7 @@ from apps.core.ulids import prefixed_id
 def _gen_rcn_id() -> str:
     return prefixed_id("rcn")
 
+
 def _gen_rec_id() -> str:
     return prefixed_id("rec")
 
@@ -40,8 +41,13 @@ class Recall(models.Model):
     severity = models.CharField(max_length=10, choices=SEVERITY_CHOICES, default="class_ii")
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_DRAFT)
     lots = models.ManyToManyField("traceability.Lot", related_name="recalls")
-    initiated_by = models.ForeignKey("identity.SomaUser", null=True, blank=True,
-                                     on_delete=models.SET_NULL, related_name="recalls")
+    initiated_by = models.ForeignKey(
+        "identity.SomaUser",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="recalls",
+    )
     initiated_at = models.DateTimeField(auto_now_add=True)
     resolved_at = models.DateTimeField(null=True, blank=True)
 

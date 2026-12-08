@@ -15,8 +15,8 @@ from django.test import Client
 from apps.gs1.digital_link import DigitalLinkSyntaxError, parse_digital_link
 from apps.gs1.models import Gtin
 
-VALID_GTIN14 = "79521141123453"   # EPC TDS §7.18 example (check digit verified)
-OTHER_GTIN14 = "09506000134352"   # GS1 Digital Link example GTIN (check digit verified)
+VALID_GTIN14 = "79521141123453"  # EPC TDS §7.18 example (check digit verified)
+OTHER_GTIN14 = "09506000134352"  # GS1 Digital Link example GTIN (check digit verified)
 
 
 class TestParseDigitalLink:
@@ -59,11 +59,11 @@ class TestParseDigitalLink:
 
     def test_gtin_must_be_14_digits(self):
         with pytest.raises(DigitalLinkSyntaxError, match="14-digit"):
-            parse_digital_link("01/12345670/10/94519E")   # GTIN-8 form not allowed in AI 01
+            parse_digital_link("01/12345670/10/94519E")  # GTIN-8 form not allowed in AI 01
 
     def test_unsupported_primary_key_rejected(self):
         with pytest.raises(DigitalLinkSyntaxError, match="primary key"):
-            parse_digital_link("00/312345678901234561")   # SSCC not a resolver key here
+            parse_digital_link("00/312345678901234561")  # SSCC not a resolver key here
 
     def test_unsupported_qualifier_rejected(self):
         with pytest.raises(DigitalLinkSyntaxError, match="qualifier"):
@@ -94,10 +94,16 @@ class TestDigitalLinkResolver:
         from apps.traceability.models import Lot
 
         product = ProductProfile.objects.create(tenant=tenant, name="Golden Apples")
-        Gtin.objects.create(tenant=tenant, gtin=VALID_GTIN14, company_prefix="9521141",
-                            product_name="Golden Apples", product=product)
-        lot = Lot.objects.create(tenant=tenant, lot_ref="LOT-1", product=product,
-                                 quantity=Decimal("500"), unit="kg")
+        Gtin.objects.create(
+            tenant=tenant,
+            gtin=VALID_GTIN14,
+            company_prefix="9521141",
+            product_name="Golden Apples",
+            product=product,
+        )
+        lot = Lot.objects.create(
+            tenant=tenant, lot_ref="LOT-1", product=product, quantity=Decimal(500), unit="kg"
+        )
         other_product = ProductProfile.objects.create(tenant=tenant, name="Pears")
         other_lot = Lot.objects.create(tenant=tenant, lot_ref="LOT-PEARS", product=other_product)
         return {"lot": lot, "other_lot": other_lot}
@@ -113,7 +119,7 @@ class TestDigitalLinkResolver:
         # decodes it before routing (the parser handles both forms).
         from apps.traceability.models import Lot
 
-        lot = Lot.objects.create(tenant=tenant, lot_ref="32a/b")
+        Lot.objects.create(tenant=tenant, lot_ref="32a/b")
         res = Client().get(f"/id/01/{VALID_GTIN14}/10/32a%2Fb")
         assert res.status_code == 302
         assert res["Location"].startswith("/t/")

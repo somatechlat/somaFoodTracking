@@ -26,17 +26,18 @@ _HINT = "Generate it with `uv run python scripts/init_secrets.py` (see docs/09 Â
 def load_secrets(path: Path) -> dict:
     """Load and validate the secrets file; fail closed on anything missing."""
     if not path.is_file():
-        raise ImproperlyConfigured(
-            f"SomaFoodTracking secrets file is missing: {path}. {_HINT}")
+        raise ImproperlyConfigured(f"SomaFoodTracking secrets file is missing: {path}. {_HINT}")
     try:
         data = json.loads(path.read_text())
     except (OSError, ValueError) as exc:
         raise ImproperlyConfigured(
             f"SomaFoodTracking secrets file is unreadable or invalid JSON: {path} ({exc}). "
-            f"{_HINT}")
+            f"{_HINT}"
+        )
     if not isinstance(data, dict):
         raise ImproperlyConfigured(
-            f"SomaFoodTracking secrets file must contain a JSON object: {path}. {_HINT}")
+            f"SomaFoodTracking secrets file must contain a JSON object: {path}. {_HINT}"
+        )
 
     missing = [key for key in REQUIRED_KEYS if key not in data]
     database = data.get("DATABASE")
@@ -47,5 +48,6 @@ def load_secrets(path: Path) -> dict:
     if missing:
         raise ImproperlyConfigured(
             f"SomaFoodTracking secrets file {path} is missing required key(s): "
-            f"{', '.join(missing)}. {_HINT}")
+            f"{', '.join(missing)}. {_HINT}"
+        )
     return data

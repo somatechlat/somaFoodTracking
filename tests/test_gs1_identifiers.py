@@ -31,9 +31,9 @@ from apps.gs1.models import Gln, Gtin, Sscc
 VALID_GTIN13 = "4006381333931"
 VALID_GTIN8 = "12345670"
 VALID_GTIN12 = "036000291452"
-VALID_GTIN14 = "79521141123453"   # TDS §7.18 example
+VALID_GTIN14 = "79521141123453"  # TDS §7.18 example
 VALID_GLN = "4012345000009"
-VALID_GLN_TDS = "9521141123454"   # TDS §6.3.4 example
+VALID_GLN_TDS = "9521141123454"  # TDS §6.3.4 example
 VALID_SSCC = "312345678901234561"
 
 
@@ -122,45 +122,62 @@ class TestEpcUriConstruction:
 @pytest.mark.django_db
 class TestGtinModel:
     def test_valid_gtin_stored(self, tenant):
-        gtin = Gtin.objects.create(tenant=tenant, gtin=VALID_GTIN14, company_prefix="9521141",
-                                   product_name="Golden Apples")
+        gtin = Gtin.objects.create(
+            tenant=tenant, gtin=VALID_GTIN14, company_prefix="9521141", product_name="Golden Apples"
+        )
         gtin.full_clean()
         assert str(gtin).startswith(VALID_GTIN14)
 
     def test_wrong_check_digit_rejected_by_model(self, tenant):
-        gtin = Gtin(tenant=tenant, gtin="79521141123454", company_prefix="9521141",
-                    product_name="Golden Apples")
+        gtin = Gtin(
+            tenant=tenant,
+            gtin="79521141123454",
+            company_prefix="9521141",
+            product_name="Golden Apples",
+        )
         with pytest.raises(ValidationError, match="check digit"):
             gtin.full_clean()
 
     def test_company_prefix_must_match_gtin(self, tenant):
-        gtin = Gtin(tenant=tenant, gtin=VALID_GTIN14, company_prefix="1234567",
-                    product_name="Golden Apples")
+        gtin = Gtin(
+            tenant=tenant, gtin=VALID_GTIN14, company_prefix="1234567", product_name="Golden Apples"
+        )
         with pytest.raises(ValidationError, match="Company prefix"):
             gtin.full_clean()
 
     def test_unique_per_tenant(self, tenant):
-        Gtin.objects.create(tenant=tenant, gtin=VALID_GTIN14, company_prefix="9521141",
-                            product_name="A")
-        with pytest.raises(Exception):
-            Gtin.objects.create(tenant=tenant, gtin=VALID_GTIN14, company_prefix="9521141",
-                                product_name="B")
+        from django.db import IntegrityError
+
+        Gtin.objects.create(
+            tenant=tenant, gtin=VALID_GTIN14, company_prefix="9521141", product_name="A"
+        )
+        with pytest.raises(IntegrityError):
+            Gtin.objects.create(
+                tenant=tenant, gtin=VALID_GTIN14, company_prefix="9521141", product_name="B"
+            )
 
     def test_links_to_catalog_product(self, tenant):
         from apps.catalog.models import ProductProfile
 
         product = ProductProfile.objects.create(tenant=tenant, name="Golden Apples")
-        gtin = Gtin.objects.create(tenant=tenant, gtin=VALID_GTIN14, company_prefix="9521141",
-                                   product_name="Golden Apples", product=product,
-                                   count_ai37=None, measure_uom="KGM")
+        gtin = Gtin.objects.create(
+            tenant=tenant,
+            gtin=VALID_GTIN14,
+            company_prefix="9521141",
+            product_name="Golden Apples",
+            product=product,
+            count_ai37=None,
+            measure_uom="KGM",
+        )
         assert gtin.product == product
 
 
 @pytest.mark.django_db
 class TestGlnModel:
     def test_valid_gln_stored(self, tenant):
-        gln = Gln.objects.create(tenant=tenant, gln=VALID_GLN, company_prefix="4012345",
-                                 name="Plant 1")
+        gln = Gln.objects.create(
+            tenant=tenant, gln=VALID_GLN, company_prefix="4012345", name="Plant 1"
+        )
         gln.full_clean()
 
     def test_wrong_check_digit_rejected(self, tenant):
@@ -169,8 +186,13 @@ class TestGlnModel:
             gln.full_clean()
 
     def test_extension_recorded(self, tenant):
-        gln = Gln.objects.create(tenant=tenant, gln=VALID_GLN_TDS, company_prefix="9521141",
-                                 name="Dock 3", extension="400")
+        gln = Gln.objects.create(
+            tenant=tenant,
+            gln=VALID_GLN_TDS,
+            company_prefix="9521141",
+            name="Dock 3",
+            extension="400",
+        )
         gln.full_clean()
         assert gln.extension == "400"
 
@@ -181,8 +203,7 @@ class TestSsccModel:
         from apps.traceability.models import Lot
 
         lot = Lot.objects.create(tenant=tenant, lot_ref="LOT-1")
-        sscc = Sscc.objects.create(tenant=tenant, sscc=VALID_SSCC,
-                                   status=Sscc.STATUS_CLOSED)
+        sscc = Sscc.objects.create(tenant=tenant, sscc=VALID_SSCC, status=Sscc.STATUS_CLOSED)
         sscc.lots.add(lot)
         assert list(sscc.lots.all()) == [lot]
         assert sscc.status == "closed"

@@ -34,10 +34,13 @@ class FDASpreadsheetView(APIView):
                 return HttpResponse(status=404)
         lot_refs = [v for v in request.query_params.getlist("lot") if v]
         base_url = request.build_absolute_uri("/").rstrip("/")
-        data = build_fda_workbook(tenant=tenant, organization=org,
-                                 lot_refs=lot_refs or None, base_url=base_url)
+        data = build_fda_workbook(
+            tenant=tenant, organization=org, lot_refs=lot_refs or None, base_url=base_url
+        )
         response = HttpResponse(
-            data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-        response["Content-Disposition"] = \
+            data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        )
+        response["Content-Disposition"] = (
             f'attachment; filename="fda-sortable-spreadsheet-{tenant.slug}.xlsx"'
+        )
         return response

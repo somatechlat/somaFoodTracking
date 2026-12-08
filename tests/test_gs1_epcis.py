@@ -10,7 +10,7 @@ business step (the task brief's illustrative names): `commissioning` and
 from __future__ import annotations
 
 import hashlib
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
@@ -29,23 +29,30 @@ from apps.gs1.epcis import (
 from apps.traceability.domain.catalog import CTE_TYPES
 from apps.traceability.models import Event, EventLot, Lot
 
-OCCURRED = datetime.now(timezone.utc) - timedelta(hours=1)
-VALID_GTIN14 = "79521141123453"   # EPC TDS §7.18 example
+OCCURRED = datetime.now(UTC) - timedelta(hours=1)
+VALID_GTIN14 = "79521141123453"  # EPC TDS §7.18 example
 VALID_GLN = "4012345000009"
 
 
 def _make_event(tenant, cte_type, lot_links=(), **kdes) -> Event:
     chain_index = Event.objects.filter(tenant=tenant).count()
     event = Event.objects.create(
-        tenant=tenant, cte_type=cte_type, occurred_at=OCCURRED,
-        kdes=kdes, prev_hash="0" * 64,
+        tenant=tenant,
+        cte_type=cte_type,
+        occurred_at=OCCURRED,
+        kdes=kdes,
+        prev_hash="0" * 64,
         event_hash=hashlib.sha256(uuid4().bytes).hexdigest(),
         chain_index=chain_index,
     )
     for side, lot, qty in lot_links:
-        EventLot.objects.create(event=event, lot=lot, side=side,
-                                quantity=Decimal(qty) if qty is not None else None,
-                                unit=lot.unit if qty is not None else "")
+        EventLot.objects.create(
+            event=event,
+            lot=lot,
+            side=side,
+            quantity=Decimal(qty) if qty is not None else None,
+            unit=lot.unit if qty is not None else "",
+        )
     return event
 
 
@@ -57,24 +64,38 @@ def gs1_data(tenant):
     from apps.gs1.models import Gln, Gtin
 
     product = ProductProfile.objects.create(tenant=tenant, name="Golden Apples")
-    Gtin.objects.create(tenant=tenant, gtin=VALID_GTIN14, company_prefix="9521141",
-                        product_name="Golden Apples", product=product)
+    Gtin.objects.create(
+        tenant=tenant,
+        gtin=VALID_GTIN14,
+        company_prefix="9521141",
+        product_name="Golden Apples",
+        product=product,
+    )
     org = Organization.objects.create(tenant=tenant, name="Soma Farms", kind="farm")
     facility = Facility.objects.create(tenant=tenant, organization=org, name="Block 7")
-    Gln.objects.create(tenant=tenant, gln=VALID_GLN, company_prefix="4012345",
-                       name="Block 7", facility=facility)
-    lot = Lot.objects.create(tenant=tenant, lot_ref="LOT-1", product=product,
-                             quantity=Decimal("500"), unit="kg")
-    plain_lot = Lot.objects.create(tenant=tenant, lot_ref="LOT-RAW", quantity=Decimal("12"),
-                                   unit="kg")
-    return {"product": product, "facility": facility, "org": org,
-            "lot": lot, "plain_lot": plain_lot}
+    Gln.objects.create(
+        tenant=tenant, gln=VALID_GLN, company_prefix="4012345", name="Block 7", facility=facility
+    )
+    lot = Lot.objects.create(
+        tenant=tenant, lot_ref="LOT-1", product=product, quantity=Decimal(500), unit="kg"
+    )
+    plain_lot = Lot.objects.create(
+        tenant=tenant, lot_ref="LOT-RAW", quantity=Decimal(12), unit="kg"
+    )
+    return {
+        "product": product,
+        "facility": facility,
+        "org": org,
+        "lot": lot,
+        "plain_lot": plain_lot,
+    }
 
 
 class TestCteToCbvMapping:
     def test_mapping_covers_every_cte_type(self):
-        assert set(CTE_EPCIS_MAPPING) == set(CTE_TYPES), (
-            "every CTE type must have an explicit, documented CBV mapping")
+        assert set(CTE_EPCIS_MAPPING) == set(
+            CTE_TYPES
+        ), "every CTE type must have an explicit, documented CBV mapping"
 
     def test_biz_steps_are_real_cbv2_vocabulary(self):
         for name, mapping in CTE_EPCIS_MAPPING.items():
@@ -88,8 +109,9 @@ class TestCteToCbvMapping:
     def test_actions_follow_epcis2_action_enum(self):
         for name, mapping in CTE_EPCIS_MAPPING.items():
             if mapping.event_type == "TransformationEvent":
-                assert mapping.action is None, (
-                    "EPCIS 2.0 TransformationEvent has no action field (§7.4.5)")
+                assert (
+                    mapping.action is None
+                ), "EPCIS 2.0 TransformationEvent has no action field (§7.4.5)"
             else:
                 assert mapping.action in {"OBSERVE", "ADD", "DELETE"}, name
 
@@ -98,9 +120,18 @@ class TestCteToCbvMapping:
         # the illustrative names from the task brief do not exist.
         assert "harvesting" not in CBV_BIZSTEPS
         assert "processing" not in CBV_BIZSTEPS
-        assert {"commissioning", "creating_class_instance", "packing",
-                "repackaging", "receiving", "shipping", "transporting",
-                "retail_selling", "cycle_counting", "holding"} <= CBV_BIZSTEPS
+        assert {
+            "commissioning",
+            "creating_class_instance",
+            "packing",
+            "repackaging",
+            "receiving",
+            "shipping",
+            "transporting",
+            "retail_selling",
+            "cycle_counting",
+            "holding",
+        } <= CBV_BIZSTEPS
 
 
 @pytest.mark.django_db
@@ -121,7 +152,9 @@ class TestEpcisDocument:
     def test_harvest_maps_to_commissioning_add(self, tenant, gs1_data):
         lot = gs1_data["lot"]
         _make_event(tenant, "harvest", [("output", lot, "500")], harvest_date="2026-12-04")
-        event_json = self._doc(tenant, [Event.objects.get(tenant=tenant)])["epcisBody"]["eventList"][0]
+        event_json = self._doc(tenant, [Event.objects.get(tenant=tenant)])["epcisBody"][
+            "eventList"
+        ][0]
         assert event_json["type"] == "ObjectEvent"
         assert event_json["action"] == "ADD"
         assert event_json["bizStep"] == "commissioning"
@@ -132,11 +165,17 @@ class TestEpcisDocument:
 
     def test_processing_is_transformation_without_action(self, tenant, gs1_data):
         lot, plain = gs1_data["lot"], gs1_data["plain_lot"]
-        _make_event(tenant, "processing", [("input", lot, "500"), ("output", plain, "12")],
-                    processing_method="pressing")
-        event_json = self._doc(tenant, [Event.objects.get(tenant=tenant)])["epcisBody"]["eventList"][0]
+        _make_event(
+            tenant,
+            "processing",
+            [("input", lot, "500"), ("output", plain, "12")],
+            processing_method="pressing",
+        )
+        event_json = self._doc(tenant, [Event.objects.get(tenant=tenant)])["epcisBody"][
+            "eventList"
+        ][0]
         assert event_json["type"] == "TransformationEvent"
-        assert "action" not in event_json          # EPCIS 2.0 §7.4.5
+        assert "action" not in event_json  # EPCIS 2.0 §7.4.5
         assert event_json["bizStep"] == "creating_class_instance"
         assert "transformationID" in event_json
         assert len(event_json["inputQuantityList"]) == 1
@@ -145,17 +184,21 @@ class TestEpcisDocument:
     def test_lgtin_used_when_gtin_registered(self, tenant, gs1_data):
         lot = gs1_data["lot"]
         _make_event(tenant, "harvest", [("output", lot, "500")])
-        event_json = self._doc(tenant, [Event.objects.get(tenant=tenant)])["epcisBody"]["eventList"][0]
+        event_json = self._doc(tenant, [Event.objects.get(tenant=tenant)])["epcisBody"][
+            "eventList"
+        ][0]
         element = event_json["quantityList"][0]
         # TDS §7.18 construction from GTIN 79521141123453 / prefix 9521141 / lot LOT-1
         assert element["epcClass"] == "urn:epc:class:lgtin:9521141.712345.LOT-1"
         assert element["quantity"] == 500.0
-        assert element["uom"] == "KGM"   # UN/ECE Rec 20 for kg
+        assert element["uom"] == "KGM"  # UN/ECE Rec 20 for kg
 
     def test_user_vocabulary_uri_without_gtin(self, tenant, gs1_data):
         plain = gs1_data["plain_lot"]
         _make_event(tenant, "harvest", [("output", plain, "12")])
-        event_json = self._doc(tenant, [Event.objects.get(tenant=tenant)])["epcisBody"]["eventList"][0]
+        event_json = self._doc(tenant, [Event.objects.get(tenant=tenant)])["epcisBody"][
+            "eventList"
+        ][0]
         element = event_json["quantityList"][0]
         assert element["epcClass"] == "https://somafoodtracking.somatech.dev/lots/LOT-RAW"
         assert "uom" in element
@@ -164,20 +207,28 @@ class TestEpcisDocument:
         lot, facility = gs1_data["lot"], gs1_data["facility"]
         event = _make_event(tenant, "harvest", [("output", lot, "500")])
         Event.objects.filter(pk=event.pk).update(facility=facility)
-        event_json = self._doc(tenant, [Event.objects.get(tenant=tenant)])["epcisBody"]["eventList"][0]
+        event_json = self._doc(tenant, [Event.objects.get(tenant=tenant)])["epcisBody"][
+            "eventList"
+        ][0]
         assert event_json["readPoint"] == {"id": "urn:epc:id:sgln:4012345.00000.0"}
         assert event_json["bizLocation"] == {"id": "urn:epc:id:sgln:4012345.00000.0"}
 
-    @pytest.mark.parametrize("status,expected", [
-        ("pass", "conformant"), ("Passed inspection", "conformant"),
-        ("fail", "non_conformant"), ("non-conformant", "non_conformant"),
-        ("pending", None),
-    ])
+    @pytest.mark.parametrize(
+        "status,expected",
+        [
+            ("pass", "conformant"),
+            ("Passed inspection", "conformant"),
+            ("fail", "non_conformant"),
+            ("non-conformant", "non_conformant"),
+            ("pending", None),
+        ],
+    )
     def test_quality_inspection_disposition_from_kde(self, tenant, gs1_data, status, expected):
         lot = gs1_data["lot"]
-        _make_event(tenant, "quality_inspection", [("output", lot, None)],
-                    quality_status=status)
-        event_json = self._doc(tenant, [Event.objects.get(tenant=tenant)])["epcisBody"]["eventList"][0]
+        _make_event(tenant, "quality_inspection", [("output", lot, None)], quality_status=status)
+        event_json = self._doc(tenant, [Event.objects.get(tenant=tenant)])["epcisBody"][
+            "eventList"
+        ][0]
         assert event_json["bizStep"] == "inspecting"
         assert event_json.get("disposition") == expected
 
@@ -196,8 +247,9 @@ class TestEpcisDocument:
     def test_every_exported_vocabulary_value_is_official(self, tenant, gs1_data):
         lot, plain = gs1_data["lot"], gs1_data["plain_lot"]
         for cte in CTE_TYPES:
-            _make_event(tenant, cte, [("output", lot, "500"), ("input", plain, "12")],
-                        quality_status="pass")
+            _make_event(
+                tenant, cte, [("output", lot, "500"), ("input", plain, "12")], quality_status="pass"
+            )
         doc = self._doc(tenant, Event.objects.filter(tenant=tenant))
         for event_json in doc["epcisBody"]["eventList"]:
             assert event_json["bizStep"] in CBV_BIZSTEPS
@@ -235,9 +287,11 @@ class TestEpcisApi:
     def test_export_returns_jsonld(self, tenant, api_key, gs1_data):
         lot = gs1_data["lot"]
         _make_event(tenant, "harvest", [("output", lot, "500")])
-        res = Client().get("/api/v1/gs1/epcis/LOT-1",
-                           HTTP_AUTHORIZATION=f"Bearer {api_key}",
-                           HTTP_X_TENANT="soma-farms")
+        res = Client().get(
+            "/api/v1/gs1/epcis/LOT-1",
+            HTTP_AUTHORIZATION=f"Bearer {api_key}",
+            HTTP_X_TENANT="soma-farms",
+        )
         assert res.status_code == 200
         assert res["Content-Type"] == "application/ld+json"
         body = res.json()
@@ -245,9 +299,11 @@ class TestEpcisApi:
         assert body["epcisBody"]["eventList"][0]["bizStep"] == "commissioning"
 
     def test_unknown_lot_is_problem_json(self, tenant, api_key, gs1_data):
-        res = Client().get("/api/v1/gs1/epcis/NOPE",
-                           HTTP_AUTHORIZATION=f"Bearer {api_key}",
-                           HTTP_X_TENANT="soma-farms")
+        res = Client().get(
+            "/api/v1/gs1/epcis/NOPE",
+            HTTP_AUTHORIZATION=f"Bearer {api_key}",
+            HTTP_X_TENANT="soma-farms",
+        )
         assert res.status_code == 404
         assert res["Content-Type"] == "application/problem+json"
         assert res.json()["type"].endswith("lot-not-found")

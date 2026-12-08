@@ -15,7 +15,15 @@ class GtinAdmin(admin.ModelAdmin):
 
 @admin.register(Gln)
 class GlnAdmin(admin.ModelAdmin):
-    list_display = ("gln", "name", "extension", "company_prefix", "facility", "organization", "tenant")
+    list_display = (
+        "gln",
+        "name",
+        "extension",
+        "company_prefix",
+        "facility",
+        "organization",
+        "tenant",
+    )
     list_filter = ("tenant",)
     search_fields = ("gln", "name")
     readonly_fields = ("created_at",)

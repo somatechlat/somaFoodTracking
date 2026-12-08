@@ -33,8 +33,9 @@ from urllib.parse import parse_qsl, unquote
 # The 82-character subset of ISO/IEC 646 used by GS1 application identifiers
 # (GS1 General Specifications — the "XCHAR" set): digits, A-Z, a-z, space and
 # the 20 characters below.
-_XCHAR = set("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-             " !\"%&'()*+,-./:;<=>?_")
+_XCHAR = set(
+    "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz" " !\"%&'()*+,-./:;<=>?_"
+)
 
 # Primary GS1 identification keys accepted by this resolver (AI -> label).
 PRIMARY_KEYS = {"01": "gtin"}
@@ -69,11 +70,11 @@ def _validate_value(ai: str, value: str) -> None:
     limits = {"01": (14, 14), "10": (1, 20), "21": (1, 20), "22": (1, 20)}
     lo, hi = limits[ai]
     if not (lo <= len(value) <= hi):
-        raise DigitalLinkSyntaxError(
-            "value-length", f"AI {ai} value must be {lo}..{hi} characters")
+        raise DigitalLinkSyntaxError("value-length", f"AI {ai} value must be {lo}..{hi} characters")
     if any(ch not in _XCHAR for ch in value):
         raise DigitalLinkSyntaxError(
-            "value-charset", f"AI {ai} value contains characters outside the GS1 XCHAR set")
+            "value-charset", f"AI {ai} value contains characters outside the GS1 XCHAR set"
+        )
 
 
 def parse_digital_link(path: str, query: str = "") -> DigitalLink:
@@ -96,12 +97,15 @@ def parse_digital_link(path: str, query: str = "") -> DigitalLink:
     primary_ai, primary_value = pairs[0]
     if primary_ai not in PRIMARY_KEYS:
         raise DigitalLinkSyntaxError(
-            "unsupported-key", f"AI {primary_ai} is not a supported primary key")
+            "unsupported-key", f"AI {primary_ai} is not a supported primary key"
+        )
     if not _GTIN14.match(primary_value):
         raise DigitalLinkSyntaxError(
-            "gtin-form", "AI 01 value must be the 14-digit GTIN (AI 01 form)")
+            "gtin-form", "AI 01 value must be the 14-digit GTIN (AI 01 form)"
+        )
     _validate_value(primary_ai, primary_value)
     from apps.gs1.identifiers import CheckDigitError, validate_gtin
+
     try:
         validate_gtin(primary_value)
     except CheckDigitError as exc:
@@ -112,14 +116,15 @@ def parse_digital_link(path: str, query: str = "") -> DigitalLink:
     for ai, value in pairs[1:]:
         if ai not in KEY_QUALIFIERS:
             raise DigitalLinkSyntaxError(
-                "unsupported-qualifier", f"AI {ai} is not a key qualifier of the GTIN")
+                "unsupported-qualifier", f"AI {ai} is not a key qualifier of the GTIN"
+            )
         if ai in values:
             raise DigitalLinkSyntaxError("qualifier-repeat", f"AI {ai} appears twice")
         rank = KEY_QUALIFIERS.index(ai)
         if rank <= last_rank:
             raise DigitalLinkSyntaxError(
-                "qualifier-order",
-                "key qualifiers must appear in the order 22, 10, 21")
+                "qualifier-order", "key qualifiers must appear in the order 22, 10, 21"
+            )
         _validate_value(ai, value)
         values[ai] = value
         last_rank = rank
@@ -145,7 +150,6 @@ def _parse_pairs(decoded: list[str]) -> list[tuple[str, str]]:
     pair boundary the value takes the shortest run of segments for which the
     remainder of the path still parses as complete AI/value pairs.
     """
-    pairs: list[tuple[str, str]] = []
 
     def walk(index: int, acc: list[tuple[str, str]]) -> list[tuple[str, str]] | None:
         if index == len(decoded):
@@ -154,7 +158,7 @@ def _parse_pairs(decoded: list[str]) -> list[tuple[str, str]]:
         if not (2 <= len(ai) <= 4) or not ai.isdigit():
             return None
         for span in range(1, len(decoded) - index):
-            value = "/".join(decoded[index + 1: index + 1 + span])
+            value = "/".join(decoded[index + 1 : index + 1 + span])
             result = walk(index + 1 + span, acc + [(ai, value)])
             if result is not None:
                 return result

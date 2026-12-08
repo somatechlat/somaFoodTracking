@@ -25,8 +25,7 @@ def _make_user(username: str, password: str):
 
     from apps.identity.models import SomaUser
 
-    return SomaUser.objects.create(
-        username=username, password=make_password(password))
+    return SomaUser.objects.create(username=username, password=make_password(password))
 
 
 class TestRateLimitUnit:

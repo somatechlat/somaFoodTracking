@@ -2,11 +2,17 @@
 """API plumbing: RFC 9457 problem+json errors (FR-SFT-51) and cursor pagination (SFT-07 §2)."""
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from rest_framework import status
 from rest_framework.exceptions import APIException
 from rest_framework.pagination import CursorPagination as DrfCursorPagination
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
+
+if TYPE_CHECKING:
+    from apps.core.models import Tenant
 
 
 class TenantMismatch(APIException):
@@ -17,7 +23,19 @@ class TenantMismatch(APIException):
     default_code = "tenant-mismatch"
 
 
-def resolve_tenant(request):
+class TenantUnresolvable(APIException):
+    """No tenant could be resolved for the request (e.g. several active tenants
+    and no explicit X-Tenant)."""
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = (
+        "Tenant could not be resolved. Provide the X-Tenant header when more than one "
+        "tenant exists."
+    )
+    default_code = "tenant-required"
+
+
+def resolve_tenant(request: Request) -> Tenant | None:
     """Resolve the request tenant, pinned to the caller's identity (F-01).
 
     A machine credential (Bearer) or a console session is always bound to its
@@ -59,7 +77,9 @@ def problem_exception_handler(exc, context):
     detail = exc.detail if isinstance(exc, APIException) else str(exc)
     errors = []
     if isinstance(detail, dict):
-        errors = [{"field": k, "messages": v if isinstance(v, list) else [v]} for k, v in detail.items()]
+        errors = [
+            {"field": k, "messages": v if isinstance(v, list) else [v]} for k, v in detail.items()
+        ]
         title = "Request validation failed"
     else:
         title = detail if isinstance(detail, str) else "Request failed"

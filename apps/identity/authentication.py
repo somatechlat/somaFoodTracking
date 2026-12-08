@@ -8,7 +8,7 @@ from __future__ import annotations
 from django.utils import timezone
 from rest_framework import authentication, exceptions
 
-from apps.identity.models import APICredential, KEY_PREFIX
+from apps.identity.models import KEY_PREFIX, APICredential
 
 
 class BearerTokenAuthentication(authentication.BaseAuthentication):
@@ -26,7 +26,9 @@ class BearerTokenAuthentication(authentication.BaseAuthentication):
         except ValueError:
             raise exceptions.AuthenticationFailed("Malformed token")
         try:
-            cred = APICredential.objects.select_related("user", "tenant").get(prefix=prefix, is_active=True)
+            cred = APICredential.objects.select_related("user", "tenant").get(
+                prefix=prefix, is_active=True
+            )
         except APICredential.DoesNotExist:
             raise exceptions.AuthenticationFailed("Invalid credentials")
         if not cred.verify(secret):

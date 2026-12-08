@@ -11,25 +11,29 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from django.db import IntegrityError, transaction
-from django.utils import timezone as djtz
 from django.test import Client
+from django.utils import timezone as djtz
 
 from apps.core.models import OutboxEntry, Tenant
 from apps.interop.adapters.ledger import FabricLedgerAdapter
 from apps.interop.tasks import MAX_ATTEMPTS, _handle_event_anchor, dispatch_outbox
 from apps.traceability.models import Event, EventLot, Lot, LotRelation
 
-OCCURRED = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+OCCURRED = (datetime.now(UTC) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 HARVEST = {
     "cte_type": "harvest",
     "occurred_at": OCCURRED,
-    "kdes": {"harvest_date": "2026-12-04", "harvest_quantity": "10",
-             "batch_id": "B-ARCH-1", "harvest_location": "Field 7"},
+    "kdes": {
+        "harvest_date": "2026-12-04",
+        "harvest_quantity": "10",
+        "batch_id": "B-ARCH-1",
+        "harvest_location": "Field 7",
+    },
 }
 
 
@@ -37,20 +41,25 @@ def _second_tenant_with_key(slug: str = "green-valley"):
     from apps.identity.models import APICredential, SomaUser
 
     tenant = Tenant.objects.create(name=slug.title(), slug=slug)
-    user = SomaUser.objects.create(username=f"svc-{slug}", tenant=tenant,
-                                   role=SomaUser.ROLE_FIELD)
+    user = SomaUser.objects.create(username=f"svc-{slug}", tenant=tenant, role=SomaUser.ROLE_FIELD)
     _, token = APICredential.create_key(
-        name=f"key-{slug}", tenant=tenant, user=user,
-        scopes=["events:write", "events:read"])
+        name=f"key-{slug}", tenant=tenant, user=user, scopes=["events:write", "events:read"]
+    )
     return tenant, token
 
 
 def _mk_event(tenant, chain_index=0, **kw):
     from apps.traceability.domain.hashing import GENESIS_HASH
 
-    defaults = dict(tenant=tenant, cte_type="harvest", occurred_at=OCCURRED,
-                    kdes={}, chain_index=chain_index, prev_hash=GENESIS_HASH,
-                    event_hash=uuid.uuid4().hex * 2)
+    defaults = {
+        "tenant": tenant,
+        "cte_type": "harvest",
+        "occurred_at": OCCURRED,
+        "kdes": {},
+        "chain_index": chain_index,
+        "prev_hash": GENESIS_HASH,
+        "event_hash": uuid.uuid4().hex * 2,
+    }
     defaults.update(kw)
     return Event.objects.create(**defaults)
 
@@ -149,8 +158,8 @@ class TestHonestFabricF05:
         settings.SOMA = {**settings.SOMA, "FABRIC_ENABLED": True}
         event = _mk_event(tenant, chain_index=1)
         entry = OutboxEntry.objects.create(
-            tenant=tenant, event_type="event.anchor",
-            payload={"event_id": event.id})
+            tenant=tenant, event_type="event.anchor", payload={"event_id": event.id}
+        )
         with pytest.raises(Exception) as excinfo:
             _handle_event_anchor(entry)
         assert "not implemented" in str(excinfo.value).lower()
@@ -161,7 +170,8 @@ class TestHonestFabricF05:
 class TestOutboxDispatchF07:
     def _entry(self, tenant, event_type="event.anchor", **kw):
         return OutboxEntry.objects.create(
-            tenant=tenant, event_type=event_type, payload=kw.pop("payload", {}), **kw)
+            tenant=tenant, event_type=event_type, payload=kw.pop("payload", {}), **kw
+        )
 
     def _event(self, tenant, chain_index=1):
         return _mk_event(tenant, chain_index=chain_index)
@@ -175,8 +185,9 @@ class TestOutboxDispatchF07:
         assert event.fabric_tx_id.startswith("baseline:")
 
     def test_recall_without_webhook_defers_honestly(self, db, tenant):
-        entry = self._entry(tenant, event_type="bridge.recall_proposal",
-                            payload={"note": "no webhook configured"})
+        entry = self._entry(
+            tenant, event_type="bridge.recall_proposal", payload={"note": "no webhook configured"}
+        )
         dispatch_outbox()
         entry.refresh_from_db()
         assert entry.status == OutboxEntry.STATUS_FAILED  # will retry, not 'delivered'
@@ -205,8 +216,10 @@ class TestOutboxDispatchF07:
     def test_dead_after_max_attempts(self, db, tenant):
         entry = self._entry(tenant, payload={"event_id": "missing-event"})
         OutboxEntry.objects.filter(id=entry.id).update(
-            attempts=MAX_ATTEMPTS - 1, status=OutboxEntry.STATUS_FAILED,
-            next_attempt_at=djtz.now() - timedelta(minutes=1))
+            attempts=MAX_ATTEMPTS - 1,
+            status=OutboxEntry.STATUS_FAILED,
+            next_attempt_at=djtz.now() - timedelta(minutes=1),
+        )
         dispatch_outbox()
         entry.refresh_from_db()
         assert entry.status == OutboxEntry.STATUS_DEAD
@@ -217,42 +230,64 @@ class TestGenealogyF06:
         from apps.traceability.application.record_event import record_event
         from apps.traceability.domain.events import EventEnvelope
 
-        return record_event(EventEnvelope(
-            tenant_slug=tenant.slug, cte_type="processing",
-            occurred_at=OCCURRED,
-            kdes={"processing_method": "wash", "processing_date": "2026-12-05",
-                  "input_batch": "in", "output_batch": "out"},
-            inputs=tuple(inputs), outputs=tuple(outputs)), idempotency_key="")
+        return record_event(
+            EventEnvelope(
+                tenant_slug=tenant.slug,
+                cte_type="processing",
+                occurred_at=OCCURRED,
+                kdes={
+                    "processing_method": "wash",
+                    "processing_date": "2026-12-05",
+                    "input_batch": "in",
+                    "output_batch": "out",
+                },
+                inputs=tuple(inputs),
+                outputs=tuple(outputs),
+            ),
+            idempotency_key="",
+        )
 
     def test_transformation_edge_created(self, db, tenant):
-        self._record(tenant,
-                     [{"lot_ref": "RAW-1", "qty": 10, "uom": "kg"}],
-                     [{"lot_ref": "WASHED-1", "qty": 10, "uom": "kg"}])
+        self._record(
+            tenant,
+            [{"lot_ref": "RAW-1", "qty": 10, "uom": "kg"}],
+            [{"lot_ref": "WASHED-1", "qty": 10, "uom": "kg"}],
+        )
         rel = LotRelation.objects.get(parent__lot_ref="RAW-1", child__lot_ref="WASHED-1")
         assert rel.relation == LotRelation.REL_TRANSFORMATION
         assert rel.event is not None
 
     def test_merge_and_split_relations(self, db, tenant):
-        self._record(tenant,
-                     [{"lot_ref": "A", "qty": 5, "uom": "kg"},
-                      {"lot_ref": "B", "qty": 5, "uom": "kg"}],
-                     [{"lot_ref": "MIX", "qty": 10, "uom": "kg"}])
-        assert LotRelation.objects.get(parent__lot_ref="A", child__lot_ref="MIX").relation \
+        self._record(
+            tenant,
+            [{"lot_ref": "A", "qty": 5, "uom": "kg"}, {"lot_ref": "B", "qty": 5, "uom": "kg"}],
+            [{"lot_ref": "MIX", "qty": 10, "uom": "kg"}],
+        )
+        assert (
+            LotRelation.objects.get(parent__lot_ref="A", child__lot_ref="MIX").relation
             == LotRelation.REL_MERGE
-        self._record(tenant,
-                     [{"lot_ref": "MIX", "qty": 10, "uom": "kg"}],
-                     [{"lot_ref": "S1", "qty": 5, "uom": "kg"},
-                      {"lot_ref": "S2", "qty": 5, "uom": "kg"}])
-        assert LotRelation.objects.get(parent__lot_ref="MIX", child__lot_ref="S1").relation \
+        )
+        self._record(
+            tenant,
+            [{"lot_ref": "MIX", "qty": 10, "uom": "kg"}],
+            [{"lot_ref": "S1", "qty": 5, "uom": "kg"}, {"lot_ref": "S2", "qty": 5, "uom": "kg"}],
+        )
+        assert (
+            LotRelation.objects.get(parent__lot_ref="MIX", child__lot_ref="S1").relation
             == LotRelation.REL_SPLIT
+        )
 
     def test_blast_radius_traverses_both_ways(self, db, tenant):
-        self._record(tenant,
-                     [{"lot_ref": "RAW-1", "qty": 10, "uom": "kg"}],
-                     [{"lot_ref": "WASHED-1", "qty": 10, "uom": "kg"}])
-        self._record(tenant,
-                     [{"lot_ref": "WASHED-1", "qty": 10, "uom": "kg"}],
-                     [{"lot_ref": "PACK-1", "qty": 10, "uom": "kg"}])
+        self._record(
+            tenant,
+            [{"lot_ref": "RAW-1", "qty": 10, "uom": "kg"}],
+            [{"lot_ref": "WASHED-1", "qty": 10, "uom": "kg"}],
+        )
+        self._record(
+            tenant,
+            [{"lot_ref": "WASHED-1", "qty": 10, "uom": "kg"}],
+            [{"lot_ref": "PACK-1", "qty": 10, "uom": "kg"}],
+        )
         from apps.recall.services import blast_radius
 
         radius = blast_radius(tenant, ["WASHED-1"])
@@ -285,8 +320,11 @@ class TestPortalAiDecouplingF08:
 
         self._lot_with_event(tenant)
         calls = []
-        monkeypatch.setattr(ai_service, "lot_story",
-                            lambda *a, **k: calls.append(1) or {"status": "ok", "response": "x"})
+        monkeypatch.setattr(
+            ai_service,
+            "lot_story",
+            lambda *a, **k: calls.append(1) or {"status": "ok", "response": "x"},
+        )
         res = Client().get("/t/QR-AI-1")
         assert res.status_code == 200
         assert calls == []  # F-08: no inline AI on the scan path
@@ -298,8 +336,10 @@ class TestPortalAiDecouplingF08:
         self._lot_with_event(tenant, "QR-AI-2")
         calls = []
         monkeypatch.setattr(
-            ai_service, "lot_story",
-            lambda *a, **k: calls.append(1) or {"status": "ok", "response": "fresh story"})
+            ai_service,
+            "lot_story",
+            lambda *a, **k: calls.append(1) or {"status": "ok", "response": "fresh story"},
+        )
         res1 = Client().get("/t/QR-AI-2/story")
         assert res1.status_code == 200
         assert res1.json()["story"] == "fresh story"

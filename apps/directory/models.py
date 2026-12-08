@@ -15,8 +15,10 @@ from apps.core.ulids import prefixed_id
 def _gen_fac_id() -> str:
     return prefixed_id("fac")
 
+
 def _gen_lic_id() -> str:
     return prefixed_id("lic")
+
 
 def _gen_org_id() -> str:
     return prefixed_id("org")
@@ -47,11 +49,17 @@ class Organization(models.Model):
     # --- farm map (docs/22): the whole-property outline the manager draws on
     # the map. Only stored/drawn geometry is ever shown — nothing invented. ---
     boundary = models.JSONField(
-        default=dict, blank=True,
-        help_text="GeoJSON Polygon/MultiPolygon of the whole farm perimeter")
+        default=dict,
+        blank=True,
+        help_text="GeoJSON Polygon/MultiPolygon of the whole farm perimeter",
+    )
     area_hectares = models.DecimalField(
-        max_digits=12, decimal_places=4, null=True, blank=True,
-        help_text="Total farm area in hectares, computed from the drawn boundary")
+        max_digits=12,
+        decimal_places=4,
+        null=True,
+        blank=True,
+        help_text="Total farm area in hectares, computed from the drawn boundary",
+    )
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     is_active = models.BooleanField(default=True)
@@ -60,8 +68,11 @@ class Organization(models.Model):
     class Meta:
         ordering = ["name"]
         constraints = [
-            models.UniqueConstraint(fields=["tenant", "erp_ref"], name="uniq_org_erp_ref",
-                                    condition=~models.Q(erp_ref=""))
+            models.UniqueConstraint(
+                fields=["tenant", "erp_ref"],
+                name="uniq_org_erp_ref",
+                condition=~models.Q(erp_ref=""),
+            )
         ]
 
     def __str__(self) -> str:
@@ -78,17 +89,28 @@ class Facility(models.Model):
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_fac_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="facilities")
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="facilities")
-    sector = models.ForeignKey("Sector", null=True, blank=True, on_delete=models.SET_NULL,
-                               related_name="facilities",
-                               help_text="Sector/zone this parcel belongs to (required before use)")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="facilities"
+    )
+    sector = models.ForeignKey(
+        "Sector",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="facilities",
+        help_text="Sector/zone this parcel belongs to (required before use)",
+    )
     name = models.CharField(max_length=200)
-    code = models.CharField(max_length=64, blank=True, help_text="Field identifier / location code (KDE)")
+    code = models.CharField(
+        max_length=64, blank=True, help_text="Field identifier / location code (KDE)"
+    )
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     boundary = models.JSONField(
-        default=dict, blank=True,
-        help_text="GeoJSON Polygon/MultiPolygon geometry as digitized on the map")
+        default=dict,
+        blank=True,
+        help_text="GeoJSON Polygon/MultiPolygon geometry as digitized on the map",
+    )
     area_hectares = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
     soil_type = models.CharField(max_length=64, blank=True)
     slope_degrees = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
@@ -110,18 +132,24 @@ class License(models.Model):
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_lic_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="licenses")
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="licenses")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="licenses"
+    )
     number = models.CharField(max_length=100)
     license_type = models.CharField(max_length=100)
     jurisdiction = models.CharField(max_length=100, blank=True)
     issued_on = models.DateField(null=True, blank=True)
     expires_on = models.DateField(null=True, blank=True)
-    document_hash = models.CharField(max_length=64, blank=True, help_text="SHA-256 of the stored certificate (FR-SFT-28)")
+    document_hash = models.CharField(
+        max_length=64, blank=True, help_text="SHA-256 of the stored certificate (FR-SFT-28)"
+    )
 
     class Meta:
         ordering = ["expires_on"]
         constraints = [
-            models.UniqueConstraint(fields=["tenant", "organization", "number"], name="uniq_license_number")
+            models.UniqueConstraint(
+                fields=["tenant", "organization", "number"], name="uniq_license_number"
+            )
         ]
 
     def __str__(self) -> str:
@@ -131,11 +159,14 @@ class License(models.Model):
 def _gen_sec_id() -> str:
     return prefixed_id("sec")
 
+
 def _gen_per_id() -> str:
     return prefixed_id("per")
 
+
 def _gen_rsc_id() -> str:
     return prefixed_id("rsc")
+
 
 def _gen_stk_id() -> str:
     return prefixed_id("stk")
@@ -153,16 +184,20 @@ class Sector(models.Model):
     name = models.CharField(max_length=200)
     code = models.CharField(max_length=64, blank=True)
     description = models.TextField(blank=True)
-    parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL,
-                               related_name="subsectors")
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="subsectors"
+    )
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["organization", "name"]
         constraints = [
-            models.UniqueConstraint(fields=["organization", "code"], name="uniq_sector_code",
-                                    condition=~models.Q(code="")),
+            models.UniqueConstraint(
+                fields=["organization", "code"],
+                name="uniq_sector_code",
+                condition=~models.Q(code=""),
+            ),
         ]
 
     def __str__(self) -> str:
@@ -192,13 +227,21 @@ class Personnel(models.Model):
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_per_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="personnel")
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="personnel")
-    user = models.ForeignKey("identity.SomaUser", null=True, blank=True,
-                             on_delete=models.SET_NULL, related_name="personnel_records")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="personnel"
+    )
+    user = models.ForeignKey(
+        "identity.SomaUser",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="personnel_records",
+    )
     full_name = models.CharField(max_length=200)
     employee_code = models.CharField(max_length=64, blank=True)
-    role = models.ForeignKey(PersonRole, null=True, blank=True, on_delete=models.SET_NULL,
-                             related_name="personnel")
+    role = models.ForeignKey(
+        PersonRole, null=True, blank=True, on_delete=models.SET_NULL, related_name="personnel"
+    )
     phone = models.CharField(max_length=40, blank=True)
     email = models.EmailField(blank=True)
     is_active = models.BooleanField(default=True)
@@ -208,9 +251,11 @@ class Personnel(models.Model):
         ordering = ["full_name"]
         verbose_name_plural = "personnel"
         constraints = [
-            models.UniqueConstraint(fields=["organization", "employee_code"],
-                                    name="uniq_personnel_emp_code",
-                                    condition=~models.Q(employee_code="")),
+            models.UniqueConstraint(
+                fields=["organization", "employee_code"],
+                name="uniq_personnel_emp_code",
+                condition=~models.Q(employee_code=""),
+            ),
         ]
 
     def __str__(self) -> str:
@@ -228,29 +273,42 @@ class Resource(models.Model):
     CATEGORY_TOOL = "tool"
     CATEGORY_OTHER = "other"
     CATEGORY_CHOICES = [
-        (CATEGORY_MACHINERY, "Machinery"), (CATEGORY_IRRIGATION, "Irrigation"),
-        (CATEGORY_VEHICLE, "Vehicle"), (CATEGORY_STORAGE, "Storage"),
-        (CATEGORY_SENSOR, "Sensor"), (CATEGORY_TOOL, "Tool"), (CATEGORY_OTHER, "Other"),
+        (CATEGORY_MACHINERY, "Machinery"),
+        (CATEGORY_IRRIGATION, "Irrigation"),
+        (CATEGORY_VEHICLE, "Vehicle"),
+        (CATEGORY_STORAGE, "Storage"),
+        (CATEGORY_SENSOR, "Sensor"),
+        (CATEGORY_TOOL, "Tool"),
+        (CATEGORY_OTHER, "Other"),
     ]
     STATUS_AVAILABLE = "available"
     STATUS_IN_USE = "in_use"
     STATUS_MAINTENANCE = "maintenance"
     STATUS_RETIRED = "retired"
     STATUS_CHOICES = [
-        (STATUS_AVAILABLE, "Available"), (STATUS_IN_USE, "In use"),
-        (STATUS_MAINTENANCE, "Maintenance"), (STATUS_RETIRED, "Retired"),
+        (STATUS_AVAILABLE, "Available"),
+        (STATUS_IN_USE, "In use"),
+        (STATUS_MAINTENANCE, "Maintenance"),
+        (STATUS_RETIRED, "Retired"),
     ]
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_rsc_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="resources")
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="resources")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="resources"
+    )
     name = models.CharField(max_length=200)
     code = models.CharField(max_length=64, blank=True)
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default=CATEGORY_OTHER)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_AVAILABLE)
-    facility = models.ForeignKey(Facility, null=True, blank=True, on_delete=models.SET_NULL,
-                                 related_name="resources",
-                                 help_text="Where it is based / deployed")
+    facility = models.ForeignKey(
+        Facility,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="resources",
+        help_text="Where it is based / deployed",
+    )
     notes = models.TextField(blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -258,8 +316,11 @@ class Resource(models.Model):
     class Meta:
         ordering = ["organization", "category", "name"]
         constraints = [
-            models.UniqueConstraint(fields=["organization", "code"], name="uniq_resource_code",
-                                    condition=~models.Q(code="")),
+            models.UniqueConstraint(
+                fields=["organization", "code"],
+                name="uniq_resource_code",
+                condition=~models.Q(code=""),
+            ),
         ]
 
     def __str__(self) -> str:
@@ -271,11 +332,15 @@ class InputStock(models.Model):
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_stk_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="input_stocks")
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="input_stocks")
-    material = models.ForeignKey("catalog.InputMaterial", on_delete=models.PROTECT,
-                                 related_name="stocks")
-    facility = models.ForeignKey(Facility, null=True, blank=True, on_delete=models.SET_NULL,
-                                 related_name="input_stocks")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="input_stocks"
+    )
+    material = models.ForeignKey(
+        "catalog.InputMaterial", on_delete=models.PROTECT, related_name="stocks"
+    )
+    facility = models.ForeignKey(
+        Facility, null=True, blank=True, on_delete=models.SET_NULL, related_name="input_stocks"
+    )
     quantity = models.DecimalField(max_digits=14, decimal_places=3)
     uom = models.CharField(max_length=16, help_text="Unit of measure, e.g. kg, L")
     updated_at = models.DateTimeField(auto_now=True)

@@ -10,9 +10,16 @@ from apps.compliance.models import TraceabilityPlan
 class TraceabilityPlanForm(forms.ModelForm):
     class Meta:
         model = TraceabilityPlan
-        fields = ["ftl_identification", "procedures", "tlc_assignment_method",
-                  "farm_map_description", "poc_name", "poc_email", "poc_phone",
-                  "effective_date"]
+        fields = [
+            "ftl_identification",
+            "procedures",
+            "tlc_assignment_method",
+            "farm_map_description",
+            "poc_name",
+            "poc_email",
+            "poc_phone",
+            "effective_date",
+        ]
         widgets = {
             "ftl_identification": forms.Textarea(attrs={"rows": 3}),
             "procedures": forms.Textarea(attrs={"rows": 3}),

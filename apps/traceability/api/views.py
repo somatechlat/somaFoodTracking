@@ -5,13 +5,19 @@ Contract: SFT-07 §3. Errors follow RFC 9457 problem+json (SFT-07 §5).
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
 from django.conf import settings
-from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
+from rest_framework.authentication import BaseAuthentication
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+if TYPE_CHECKING:
+    from rest_framework.permissions import _PermissionClass
 
 from apps.core.models import Tenant
 from apps.identity.permissions import SCOPE_EVENTS_READ, SCOPE_EVENTS_WRITE
@@ -24,11 +30,17 @@ from apps.traceability.domain.events import EventEnvelope
 from apps.traceability.models import Event, EventLot, Lot
 
 
-def _problem(code: str, title: str, status_code: int, detail: str = "",
-             errors: list | None = None) -> Response:
+def _problem(
+    code: str, title: str, status_code: int, detail: str = "", errors: list | None = None
+) -> Response:
     return Response(
-        {"type": f"https://somafoodtracking.problems/{code}", "title": title,
-         "status": status_code, "detail": detail, "errors": errors or []},
+        {
+            "type": f"https://somafoodtracking.problems/{code}",
+            "title": title,
+            "status": status_code,
+            "detail": detail,
+            "errors": errors or [],
+        },
         status=status_code,
         content_type="application/problem+json",
     )
@@ -45,8 +57,8 @@ def _tenant_from_request(request: Request) -> Tenant | None:
 class EventTypesView(APIView):
     """CTE/KDE catalog — drives the dynamic capture forms (SFT-07 §3)."""
 
-    authentication_classes: list = []
-    permission_classes: list = []
+    authentication_classes: Sequence[type[BaseAuthentication]] = []
+    permission_classes: Sequence[_PermissionClass] = []
 
     @extend_schema(responses={200: dict}, description="CTE types with required KDEs")
     def get(self, request: Request) -> Response:
@@ -62,8 +74,12 @@ class EventCollection(APIView):
     def post(self, request: Request) -> Response:
         tenant = _tenant_from_request(request)
         if tenant is None:
-            return _problem("tenant-required", "Tenant could not be resolved", 400,
-                            "Provide the X-Tenant header when more than one tenant exists.")
+            return _problem(
+                "tenant-required",
+                "Tenant could not be resolved",
+                400,
+                "Provide the X-Tenant header when more than one tenant exists.",
+            )
 
         body = request.data if isinstance(request.data, dict) else {}
         envelope = EventEnvelope(
@@ -86,16 +102,26 @@ class EventCollection(APIView):
             )
         except EventValidationError as exc:
             return _problem(
-                "event-validation", "Event failed validation", 422,
-                errors=[{"code": i.code, "field": i.field, "message": i.message}
-                        for i in exc.result.errors])
+                "event-validation",
+                "Event failed validation",
+                422,
+                errors=[
+                    {"code": i.code, "field": i.field, "message": i.message}
+                    for i in exc.result.errors
+                ],
+            )
         except Tenant.DoesNotExist:
             return _problem("tenant-not-found", "Unknown tenant", 404)
 
         return Response(
-            {"event_id": result.event_id, "status": result.status,
-             "event_hash": result.event_hash, "warnings": list(result.warnings)},
-            status=status.HTTP_202_ACCEPTED)
+            {
+                "event_id": result.event_id,
+                "status": result.status,
+                "event_hash": result.event_hash,
+                "warnings": list(result.warnings),
+            },
+            status=status.HTTP_202_ACCEPTED,
+        )
 
 
 class EventStatusView(APIView):
@@ -111,18 +137,24 @@ class EventStatusView(APIView):
     def get(self, request: Request, event_id: str) -> Response:
         tenant = _tenant_from_request(request)
         if tenant is None:
-            return _problem("tenant-required", "Tenant could not be resolved", 400,
-                            "Provide the X-Tenant header when more than one tenant exists.")
+            return _problem(
+                "tenant-required",
+                "Tenant could not be resolved",
+                400,
+                "Provide the X-Tenant header when more than one tenant exists.",
+            )
         event = Event.objects.filter(tenant=tenant, id=event_id).first()
         if event is None:
             return _problem("event-not-found", "Unknown event", 404)
-        return Response({
-            "event_id": event.id,
-            "status": event.status,
-            "event_hash": event.event_hash,
-            "fabric_status": event.fabric_status,
-            "warnings": event.warnings or [],
-        })
+        return Response(
+            {
+                "event_id": event.id,
+                "status": event.status,
+                "event_hash": event.event_hash,
+                "fabric_status": event.fabric_status,
+                "warnings": event.warnings or [],
+            }
+        )
 
 
 class LotJourneyView(APIView):
@@ -135,8 +167,8 @@ class LotJourneyView(APIView):
 
     required_scope = SCOPE_EVENTS_READ
 
-    authentication_classes: list = []
-    permission_classes: list = []
+    authentication_classes: Sequence[type[BaseAuthentication]] = []
+    permission_classes: Sequence[_PermissionClass] = []
 
     @extend_schema(responses={200: dict}, description="Redacted product journey for one lot")
     def get(self, request: Request, lot_ref: str) -> Response:
@@ -145,35 +177,42 @@ class LotJourneyView(APIView):
             return _problem("tenant-required", "Tenant could not be resolved", 400)
         lot = Lot.objects.filter(tenant=tenant, lot_ref=lot_ref).first()
         if lot is None:
-            return _problem("lot-not-found", "Unknown lot", 404,
-                            f"No lot '{lot_ref}' for this tenant.")
+            return _problem(
+                "lot-not-found", "Unknown lot", 404, f"No lot '{lot_ref}' for this tenant."
+            )
 
-        event_lots = (EventLot.objects
-                      .filter(lot=lot)
-                      .select_related("event")
-                      .order_by("event__occurred_at"))
+        event_lots = (
+            EventLot.objects.filter(lot=lot).select_related("event").order_by("event__occurred_at")
+        )
         events = []
         for link in event_lots:
             event = link.event
-            events.append({
-                "event_id": event.id,
-                "cte_type": event.cte_type,
-                "label": event.get_cte_type_display() if hasattr(event, "get_cte_type_display")
-                         else event.cte_type,
-                "occurred_at": event.occurred_at.isoformat(),
-                "organization": event.organization.name if event.organization else "",
-                "location": event.facility.name if event.facility else "",
-                "summary": _redacted_summary(event.kdes),
-                "side": link.side,
-            })
-        return Response({
-            "lot_ref": lot.lot_ref,
-            "product": lot.product.name if lot.product else "",
-            "events": events,
-        })
+            events.append(
+                {
+                    "event_id": event.id,
+                    "cte_type": event.cte_type,
+                    "label": (
+                        event.get_cte_type_display()  # pyright: ignore[reportAttributeAccessIssue]
+                        if hasattr(event, "get_cte_type_display")
+                        else event.cte_type
+                    ),
+                    "occurred_at": event.occurred_at.isoformat(),
+                    "organization": event.organization.name if event.organization else "",
+                    "location": event.facility.name if event.facility else "",
+                    "summary": _redacted_summary(event.kdes),
+                    "side": link.side,
+                }
+            )
+        return Response(
+            {
+                "lot_ref": lot.lot_ref,
+                "product": lot.product.name if lot.product else "",
+                "events": events,
+            }
+        )
 
 
-from apps.traceability.domain.redaction import redact_kdes  # noqa: E402 — single source (F-22)
+from apps.traceability.domain.redaction import redact_kdes
 
 
 def _redacted_summary(kdes: dict) -> dict:

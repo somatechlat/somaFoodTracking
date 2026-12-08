@@ -37,9 +37,10 @@ def dispatch_outbox(self, batch_size: int = 50) -> int:
     delivered = 0
     now = timezone.now()
     due_ids = list(
-        OutboxEntry.objects
-        .filter(status__in=[OutboxEntry.STATUS_PENDING, OutboxEntry.STATUS_FAILED],
-                next_attempt_at__lte=now)
+        OutboxEntry.objects.filter(
+            status__in=[OutboxEntry.STATUS_PENDING, OutboxEntry.STATUS_FAILED],
+            next_attempt_at__lte=now,
+        )
         .order_by("next_attempt_at")
         .values_list("id", flat=True)[:batch_size]
     )
@@ -47,12 +48,13 @@ def dispatch_outbox(self, batch_size: int = 50) -> int:
         # Claim the entry under a row lock; skip_locked lets parallel workers
         # take other rows instead of double-processing this one (F-07).
         with transaction.atomic():
-            entry = (OutboxEntry.objects
-                     .select_for_update(skip_locked=True)
-                     .filter(id=entry_id,
-                             status__in=[OutboxEntry.STATUS_PENDING,
-                                         OutboxEntry.STATUS_FAILED])
-                     .first())
+            entry = (
+                OutboxEntry.objects.select_for_update(skip_locked=True)
+                .filter(
+                    id=entry_id, status__in=[OutboxEntry.STATUS_PENDING, OutboxEntry.STATUS_FAILED]
+                )
+                .first()
+            )
             if entry is None:
                 continue  # claimed by another worker
             entry.status = OutboxEntry.STATUS_RUNNING
@@ -61,8 +63,7 @@ def dispatch_outbox(self, batch_size: int = 50) -> int:
         try:
             handler = _HANDLERS.get(entry.event_type)
             if handler is None:
-                raise PermanentOutboxFailure(
-                    f"No handler for outbox event_type {entry.event_type}")
+                raise PermanentOutboxFailure(f"No handler for outbox event_type {entry.event_type}")
             handler(entry)
             entry.status = OutboxEntry.STATUS_DELIVERED
             entry.delivered_at = timezone.now()
@@ -75,7 +76,7 @@ def dispatch_outbox(self, batch_size: int = 50) -> int:
             entry.last_error = str(exc)
             entry.save(update_fields=["status", "attempts", "last_error"])
             logger.error("Outbox entry %s dead (permanent failure): %s", entry.id, exc)
-        except Exception as exc:  # noqa: BLE001 — per-entry backoff, batch continues
+        except Exception as exc:
             entry.attempts += 1
             entry.last_error = str(exc)
             if entry.attempts >= MAX_ATTEMPTS:
@@ -83,11 +84,10 @@ def dispatch_outbox(self, batch_size: int = 50) -> int:
             else:
                 entry.status = OutboxEntry.STATUS_FAILED
                 entry.next_attempt_at = timezone.now() + timedelta(
-                    seconds=BACKOFF_BASE_S * (2 ** (entry.attempts - 1)))
-            entry.save(update_fields=["status", "attempts", "last_error",
-                                      "next_attempt_at"])
-            logger.exception("Outbox entry %s failed (attempt %d)",
-                             entry.id, entry.attempts)
+                    seconds=BACKOFF_BASE_S * (2 ** (entry.attempts - 1))
+                )
+            entry.save(update_fields=["status", "attempts", "last_error", "next_attempt_at"])
+            logger.exception("Outbox entry %s failed (attempt %d)", entry.id, entry.attempts)
     return delivered
 
 
@@ -118,10 +118,11 @@ def _handle_recall_proposal(entry: OutboxEntry) -> None:
 
     Without a configured webhook the proposal stays queued (outbox as audit);
     delivery is attempted later once SOMA_BRIDGE_WEBHOOK_URL is set."""
-    from urllib import error, request as urlrequest
+    import ssl
+    from urllib import error
+    from urllib import request as urlrequest
 
     import certifi
-    import ssl
 
     webhook = settings.SOMA["BRIDGE_WEBHOOK_URL"]
     if not webhook:
@@ -130,14 +131,18 @@ def _handle_recall_proposal(entry: OutboxEntry) -> None:
         raise RuntimeError("Bridge webhook not configured — proposal stays queued")
     body = json.dumps(entry.payload).encode()
     req = urlrequest.Request(
-        webhook, data=body, method="POST",
-        headers={"Content-Type": "application/json",
-                 "X-Correlation-ID": entry.id,
-                 "X-Soma-Event": "bridge.recall_proposal"},
+        webhook,
+        data=body,
+        method="POST",
+        headers={
+            "Content-Type": "application/json",
+            "X-Correlation-ID": entry.id,
+            "X-Soma-Event": "bridge.recall_proposal",
+        },
     )
     context = ssl.create_default_context(cafile=certifi.where())
     try:
-        with urlrequest.urlopen(req, timeout=10, context=context) as resp:  # noqa: S310 — fixed internal URL
+        with urlrequest.urlopen(req, timeout=10, context=context) as resp:
             if resp.status >= 300:
                 raise RuntimeError(f"Bridge webhook returned HTTP {resp.status}")
     except error.URLError as exc:

@@ -9,9 +9,6 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from django.db.models import Count, Q
-from django.db.models.functions import TruncWeek
-
 from apps.catalog.models import CropProfile, InputMaterial
 from apps.traceability.models import Event
 
@@ -35,8 +32,12 @@ CATEGORY_ORDER = ["Planting", "Inputs", "Water", "Health", "Harvest", "Other"]
 
 # Chart palette — stable per category/crop across the app.
 CATEGORY_COLORS = {
-    "Planting": "#6FBF5B", "Inputs": "#FF4D00", "Water": "#5B7BD5",
-    "Health": "#F2A33C", "Harvest": "#E2452F", "Other": "#9DAA9C",
+    "Planting": "#6FBF5B",
+    "Inputs": "#FF4D00",
+    "Water": "#5B7BD5",
+    "Health": "#F2A33C",
+    "Harvest": "#E2452F",
+    "Other": "#9DAA9C",
 }
 
 
@@ -46,9 +47,11 @@ def profile_for(crop_type: str) -> CropProfile | None:
 
 def events_for_crop(crop) -> list[Event]:
     """CTE events touching the crop's lot — the single source of truth."""
-    return list(Event.objects.filter(
-        tenant=crop.tenant, event_lots__lot__lot_ref=crop.lot_ref
-    ).distinct().order_by("occurred_at"))
+    return list(
+        Event.objects.filter(tenant=crop.tenant, event_lots__lot__lot_ref=crop.lot_ref)
+        .distinct()
+        .order_by("occurred_at")
+    )
 
 
 def stage_state(profile: CropProfile | None, events: list[Event]) -> list[dict]:
@@ -79,7 +82,7 @@ def stage_state(profile: CropProfile | None, events: list[Event]) -> list[dict]:
     return states
 
 
-def current_stage(profile: CropProfile | None, events: list[dict] | list[Event]):
+def current_stage(profile: CropProfile | None, events: list[Event]):
     for st in stage_state(profile, events):
         if st["state"] == "current":
             return st
@@ -117,10 +120,14 @@ def activity_series(events: list[Event], weeks: int = 8) -> dict:
         idx = min((occurred - start).days // 7, weeks - 1)
         cat = ACTIVITY_CATEGORIES.get(event.cte_type, "Other")
         series[cat][idx] += 1
-    return {"labels": labels,
-            "series": [{"name": cat, "data": series[cat],
-                        "color": CATEGORY_COLORS[cat]} for cat in CATEGORY_ORDER
-                       if any(series[cat])]}
+    return {
+        "labels": labels,
+        "series": [
+            {"name": cat, "data": series[cat], "color": CATEGORY_COLORS[cat]}
+            for cat in CATEGORY_ORDER
+            if any(series[cat])
+        ],
+    }
 
 
 def inputs_for_stage(profile: CropProfile | None, stage_key: str | None) -> list[InputMaterial]:
@@ -173,13 +180,15 @@ def next_actions(crop_entries: list[dict], limit: int = 4) -> list[dict]:
         if profile is None or stage is None:
             continue
         for act in profile.stage_activities.get(stage["key"], []):
-            out.append({
-                "crop": entry["crop"], "stage": stage,
-                "action": act,
-                "inputs": profile.stage_inputs.get(stage["key"], [])[:3],
-            })
+            out.append(
+                {
+                    "crop": entry["crop"],
+                    "stage": stage,
+                    "action": act,
+                    "inputs": profile.stage_inputs.get(stage["key"], [])[:3],
+                }
+            )
     return out[:limit]
-
 
 
 # --- real geometry: area from a drawn polygon -------------------------------
@@ -216,8 +225,8 @@ def polygon_area_hectares(geom: dict) -> float:
     for poly in polys:
         if not poly:
             continue
-        total_m2 += _ring_area_m2(poly[0])          # outer ring
-        for hole in poly[1:]:                        # subtract holes
+        total_m2 += _ring_area_m2(poly[0])  # outer ring
+        for hole in poly[1:]:  # subtract holes
             total_m2 -= _ring_area_m2(hole)
     return round(max(total_m2, 0.0) / 10000.0, 4)
 

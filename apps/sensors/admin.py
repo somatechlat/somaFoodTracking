@@ -12,8 +12,16 @@ class SensorTypeAdmin(admin.ModelAdmin):
 
 @admin.register(Sensor)
 class SensorAdmin(admin.ModelAdmin):
-    list_display = ("external_id", "name", "sensor_type", "status",
-                    "organization", "facility", "last_seen_at", "is_active")
+    list_display = (
+        "external_id",
+        "name",
+        "sensor_type",
+        "status",
+        "organization",
+        "facility",
+        "last_seen_at",
+        "is_active",
+    )
     list_filter = ("status", "sensor_type", "is_active")
     search_fields = ("external_id", "name")
     readonly_fields = ("auth_token_hash",)

@@ -21,7 +21,7 @@
   <div class="card">
     <h2>Resource registry <span class="right soft">{{ resources|length }} item{{ resources|length|pluralize }}</span></h2>
     <table class="data">
-      <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Status</th><th>Based at</th></tr></thead>
+      <thead><tr><th>Code</th><th>Name</th><th>Category</th><th>Status</th><th>Based at</th><th></th></tr></thead>
       <tbody>
         {% for r in resources %}
         <tr>
@@ -33,15 +33,58 @@
               {% elif r.status == "maintenance" %}<span class="chip warn">Maintenance</span>
               {% else %}<span class="chip">Retired</span>{% endif %}</td>
           <td>{% if r.facility %}{{ r.facility.code|default:r.facility.name }}{% else %}—{% endif %}</td>
+          <td style="white-space:nowrap;">
+            <a class="btn sm ghost" href="?org={{ org.id }}&edit={{ r.id }}">✏️ Edit</a>
+            <a class="btn sm ghost" href="?org={{ org.id }}&delete={{ r.id }}">🗑 Delete</a>
+          </td>
         </tr>
         {% empty %}
-        <tr><td colspan="5" class="soft">No resources yet — register the farm's equipment.</td></tr>
+        <tr><td colspan="6" class="soft">No resources yet — register the farm's equipment.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 
   <div class="card">
+    {% if edit_obj %}
+    <h2>Edit resource · {{ edit_obj.name }}</h2>
+    {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="resource_update">
+      <input type="hidden" name="org" value="{{ org.id }}">
+      <input type="hidden" name="id" value="{{ edit_obj.id }}">
+      <div class="grid cols-2" style="margin:0 0 8px;">
+        <div>{{ edit_form.name.label_tag }}{{ edit_form.name }}</div>
+        <div>{{ edit_form.code.label_tag }}{{ edit_form.code }}</div>
+      </div>
+      <div class="grid cols-2" style="margin:0 0 8px;">
+        <div>{{ edit_form.category.label_tag }}{{ edit_form.category }}</div>
+        <div>{{ edit_form.status.label_tag }}{{ edit_form.status }}</div>
+      </div>
+      <div style="margin-bottom:8px;">{{ edit_form.facility.label_tag }}{{ edit_form.facility }}</div>
+      {{ edit_form.notes.label_tag }}{{ edit_form.notes }}
+      <button class="btn sm" type="submit" style="margin-top:8px;">Save resource</button>
+      <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+    </form>
+    {% elif delete_obj %}
+    <h2>Delete resource · {{ delete_obj.name }}</h2>
+    <p class="soft">This deactivates the resource — the record stays in history and the
+      audit trail, it is never erased.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="resource_delete">
+      <input type="hidden" name="org" value="{{ org.id }}">
+      <input type="hidden" name="id" value="{{ delete_obj.id }}">
+      <div style="margin-bottom:8px;">
+        <label for="id_reason">Reason</label>
+        <input id="id_reason" name="reason" maxlength="200" required
+               placeholder="e.g. retired from service">
+      </div>
+      <button class="btn sm" type="submit">Deactivate resource</button>
+      <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+    </form>
+    {% else %}
     <h2>Add resource</h2>
     {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
     <form method="post">
@@ -61,6 +104,7 @@
     </form>
     <div class="honest" style="margin-top:12px;">Input stock (catalog inputs held at a site)
       is tracked per material in the Inputs catalog and the admin for now.</div>
+    {% endif %}
   </div>
 </div>
 

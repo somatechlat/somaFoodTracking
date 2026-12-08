@@ -21,7 +21,7 @@
   <div class="card">
     <h2>Personnel registry <span class="right soft">{{ people|length }} on record</span></h2>
     <table class="data">
-      <thead><tr><th>Code</th><th>Name</th><th>Role</th><th>Phone</th><th>Email</th><th>Login</th></tr></thead>
+      <thead><tr><th>Code</th><th>Name</th><th>Role</th><th>Phone</th><th>Email</th><th>Login</th><th></th></tr></thead>
       <tbody>
         {% for p in people %}
         <tr>
@@ -31,9 +31,13 @@
           <td class="mono">{{ p.phone|default:"—" }}</td>
           <td>{{ p.email|default:"—" }}</td>
           <td>{% if p.user %}<span class="chip ok">{{ p.user.username }}</span>{% else %}<span class="chip">field crew</span>{% endif %}</td>
+          <td style="white-space:nowrap;">
+            <a class="btn sm ghost" href="?org={{ org.id }}&edit={{ p.id }}">✏️ Edit</a>
+            <a class="btn sm ghost" href="?org={{ org.id }}&delete={{ p.id }}">🗑 Delete</a>
+          </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="soft">Nobody on record yet — add the farm team.</td></tr>
+        <tr><td colspan="7" class="soft">Nobody on record yet — add the farm team.</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -41,6 +45,44 @@
 
   <div>
     <div class="card">
+      {% if edit_obj %}
+      <h2>Edit person · {{ edit_obj.full_name }}</h2>
+      {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="person_update">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <input type="hidden" name="id" value="{{ edit_obj.id }}">
+        <div style="margin-bottom:8px;">{{ edit_form.full_name.label_tag }}{{ edit_form.full_name }}</div>
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ edit_form.employee_code.label_tag }}{{ edit_form.employee_code }}</div>
+          <div>{{ edit_form.role.label_tag }}{{ edit_form.role }}</div>
+        </div>
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ edit_form.phone.label_tag }}{{ edit_form.phone }}</div>
+          <div>{{ edit_form.email.label_tag }}{{ edit_form.email }}</div>
+        </div>
+        <button class="btn sm" type="submit">Save person</button>
+        <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+      </form>
+      {% elif delete_obj %}
+      <h2>Delete person · {{ delete_obj.full_name }}</h2>
+      <p class="soft">This deactivates the person — the record stays in history and the
+        audit trail, it is never erased.</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="person_delete">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <input type="hidden" name="id" value="{{ delete_obj.id }}">
+        <div style="margin-bottom:8px;">
+          <label for="id_reason">Reason</label>
+          <input id="id_reason" name="reason" maxlength="200" required
+                 placeholder="e.g. left the farm">
+        </div>
+        <button class="btn sm" type="submit">Deactivate person</button>
+        <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+      </form>
+      {% else %}
       <h2>Add person</h2>
       {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
       <form method="post">
@@ -57,6 +99,7 @@
         </div>
         <button class="btn sm" type="submit">Register person</button>
       </form>
+      {% endif %}
     </div>
 
     <div class="card" style="margin-top:16px;">

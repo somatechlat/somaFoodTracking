@@ -38,7 +38,7 @@ class InspectMiddleware:
                 "Access-Control-Allow-Origin": origin,
                 "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
                 "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Tenant, "
-                                                "X-Correlation-ID, Idempotency-Key",
+                "X-Correlation-ID, Idempotency-Key",
             }
             if request.method == "OPTIONS":
                 response = HttpResponse(status=204)
@@ -56,6 +56,10 @@ class InspectMiddleware:
             response[key] = value
         logger.info(
             "inspect method=%s path=%s status=%s duration_ms=%.1f correlation_id=%s",
-            request.method, request.path, response.status_code, elapsed_ms, correlation_id,
+            request.method,
+            request.path,
+            response.status_code,
+            elapsed_ms,
+            correlation_id,
         )
         return response

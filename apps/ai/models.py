@@ -19,11 +19,19 @@ def _gen_ai_id() -> str:
 class AIInteraction(models.Model):
     id = models.CharField(primary_key=True, max_length=40, default=_gen_ai_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="ai_interactions")
-    capability = models.CharField(max_length=40, help_text="assist_capture | lot_story | recall_risk | ask")
-    subject = models.CharField(max_length=128, blank=True, help_text="CTE type / lot ref / recall id")
+    capability = models.CharField(
+        max_length=40, help_text="assist_capture | lot_story | recall_risk | ask"
+    )
+    subject = models.CharField(
+        max_length=128, blank=True, help_text="CTE type / lot ref / recall id"
+    )
     actor = models.CharField(max_length=200, blank=True)
-    prompt_digest = models.CharField(max_length=64, blank=True, help_text="SHA-256 of message (no raw PII at rest)")
-    context_id = models.CharField(max_length=64, blank=True, help_text="Agent Zero chat context (continuity)")
+    prompt_digest = models.CharField(
+        max_length=64, blank=True, help_text="SHA-256 of message (no raw PII at rest)"
+    )
+    context_id = models.CharField(
+        max_length=64, blank=True, help_text="Agent Zero chat context (continuity)"
+    )
     model = models.CharField(max_length=80, default="agent-zero")
     ok = models.BooleanField(default=True)
     latency_ms = models.PositiveIntegerField(default=0)

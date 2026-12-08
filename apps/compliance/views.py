@@ -40,11 +40,19 @@ def plan_view(request: HttpRequest, org_id: str) -> HttpResponse:
     else:
         form = TraceabilityPlanForm(instance=plan)
 
-    return render_console(request, "compliance/plan_form.html", {
-        "user": user, "org": org, "membership": membership,
-        "plan": plan, "form": form, "error": error,
-        "fields": Facility.objects.filter(organization=org, is_active=True),
-    })
+    return render_console(
+        request,
+        "compliance/plan_form.html",
+        {
+            "user": user,
+            "org": org,
+            "membership": membership,
+            "plan": plan,
+            "form": form,
+            "error": error,
+            "fields": Facility.objects.filter(organization=org, is_active=True),
+        },
+    )
 
 
 def fda_download(request: HttpRequest, org_id: str) -> HttpResponse:
@@ -61,7 +69,9 @@ def fda_download(request: HttpRequest, org_id: str) -> HttpResponse:
     base_url = request.build_absolute_uri("/").rstrip("/")
     data = build_fda_workbook(tenant=org.tenant, organization=org, base_url=base_url)
     response = HttpResponse(
-        data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    response["Content-Disposition"] = \
+        data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    response["Content-Disposition"] = (
         f'attachment; filename="fda-sortable-spreadsheet-{org.id}.xlsx"'
+    )
     return response

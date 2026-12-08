@@ -16,3 +16,5 @@ Append-only. Never delete other agents' entries.
 - 2026-12-05 · agent-FLUTTER · CLAIMS: somaflutter/
 - 2026-12-05 · MiMoCode (SFT) · CLAIMS: apps/sensors/ (new), apps/directory/models+migrations, apps/farm/{views,ui,land.html}, apps/identity/permissions, tests/test_sensor_capture.py (map + native sensor capture, commit c0d3e9b)
 - 2026-12-05 · MiMoCode (SFT) · CLAIMS (next): apps/farm/sensor UI + read modal, apps/interop/voyant connector, docs/INTEGRATION_SOMAFOOD (SomaFood<->Voyant)
+- 2026-12-07 · subagent-MiMo (OpenAgri research) · CLAIMS: docs/plans/2026-12-07-openagri-algorithm-reference.md (new), docs/plans/2026-12-07-openagri-integration-plan.md (banner only) — READ-ONLY elsewhere
+- 2026-12-07 · MiMo-SFT · CLAIMS: apps/farm/{views,forms,ui}, apps/sensors/*, apps/pos/*, apps/core/api.py, apps/ai/api/views.py, apps/gs1/views.py, apps/traceability/{models.py,api/views.py}, apps/compliance/fda_export.py, apps/interop/api/views.py, apps/portal/api/views.py, tests/test_farm_crud.py, docs/28_FEATURES_TO_IMPLEMENT.md, docs/27_HR_LABOUR_COMPLIANCE_PACKS.md (P0 CRUD + quality-gate wave)

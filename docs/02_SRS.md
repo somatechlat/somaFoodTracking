@@ -211,6 +211,98 @@ land map (SFT-22). Governing rules that apply throughout C8:
 | FR-SFT-68 | The system SHALL register production lots in Odoo (via the bridge) so farm output is a first-class ERP lot. | Must | |
 | FR-SFT-69 | The system SHALL provide a **farm-setup wizard** driven by the per-farm options (nursery on/off, crop types, lifecycle tuning, RUC/tenant, map). | Should | Deferred "at the end" per owner |
 
+**C8.5 Farm Areas & the color-coded farm map** (answers "parcel and sector are what?")
+
+A farm is not just crop land — it is a set of **typed AREAS** (a barn, an input-creation area, a crop
+area, …). Model: **`Tenant` → `Organization` (the whole farm) → `Sector` (optional grouping) →
+`Facility` (a typed AREA / parcel)**. Every area has exactly one **`AreaType`** and is drawn on the
+map in that type's color. AreaType catalog (**10 types**):
+
+`crop` (open-field) · `greenhouse` · `barn` (structures) · `livestock_pasture` (grazing) ·
+`input_production` (JADAM / compost / bio-input making) · `processing_plant` · `post_harvest`
+(wash/dry/grade/pack) · `storage` · `water` (reservoir/irrigation) · `infrastructure` (roads/buildings).
+
+| ID | Requirement | Priority | Notes |
+|---|---|---|---|
+| FR-SFT-111 | The system SHALL model every farm area (`Facility`) with a required **`AreaType`** from the 10-type catalog above (cross-referenced, never free-typed — FR-SFT-60). | Must | Answers the domain question |
+| FR-SFT-112 | The system SHALL render **every area on one farm map**, color-coded + icon-coded by `AreaType`, with a modern **legend + type filter + hover/lock cards**, area in **hectares computed from the real drawn geometry** (never invented — docs/22). | Must | Modern UI/UX, brand tokens |
+| FR-SFT-113 | Managers SHALL **draw / edit / delete** area shapes (Leaflet toolbar) and **save them reliably** (the CSRF/token bug is fixed: the `fetch` save reads the CSRF token from the DOM, keeping `CSRF_COOKIE_HTTPONLY`). Whole-farm boundary, per-area boundaries, and sensor pins all on one map. | Must | Fixes the reported map-save failure |
+| FR-SFT-114 | The system SHALL support **importing boundaries** (GeoJSON / Shapefile / CSV) in addition to drawing, and **map points** for farm assets (water, gates, buildings, bins, sensors) with history. | Should | Best-of Autarla/OpenAgri/FarmManager |
+| FR-SFT-115 | Areas SHALL carry agronomic attributes by type (e.g. crop: soil/water; barn: capacity; input_production: method/recipe; storage: capacity/cold), and support **nesting a paddock/section inside an area** where useful. | Should | Type-driven attributes |
+
+**C8.6 Farm management, RUC & unlimited multi-farm**
+
+| ID | Requirement | Priority | Notes |
+|---|---|---|---|
+| FR-SFT-116 | The system SHALL provide a **Farms screen** with full CRUD (create/edit/soft-delete) for a farm (`Organization`): name, kind, description, logo. | Must | Master-data first |
+| FR-SFT-117 | A farm SHALL be assignable a **RUC/cédula via LIVE SRI lookup** (Odoo `detect_taxpayer`/`get_client_data`): auto-fill legal name + taxpayer type, live mod-10/11 validation, SRI status badge; the RUC anchors the farm to the Odoo partner (`erp_ref`). **Real SRI data only — never invented.** | Must | Reality rule; ref farm RUC 1713488185001 = CADENA PEÑA |
+| FR-SFT-118 | The system SHALL support **unlimited farms per tenant and unlimited tenants**, with a farm picker and a per-user **default farm** (the console opens on it). | Must | Multi-farm |
+| FR-SFT-119 | Everything belonging to a farm SHALL be managed on/through the farm: areas (sectors + typed parcels), crops, people, resources, sensors, inputs, and **POS config** (channel-tagged products → Odoo `available_in_pos`). | Must | POS ties to a farm |
+
+**C8.7 Multi-tenant · multi-user · role-perfect security**
+
+| ID | Requirement | Priority | Notes |
+|---|---|---|---|
+| FR-SFT-120 | **Tenant isolation** SHALL be enforced on every query: a user only ever sees farms they are a member of; a posted `org_id`/`tenant` is never trusted (resolved from the session user's memberships). | Must | Tenant pinning |
+| FR-SFT-121 | Access SHALL be **profile-driven and role-based** (`owner`/`manager`/`worker`/`viewer` + `can_manage`); every create/edit/delete is role-gated with a **clear warning** when a role blocks it (FR-SFT-62). No privilege escalation. | Must | |
+| FR-SFT-122 | Every mutation SHALL write an **append-only, hash-chained audit entry** (who/what/when/reason) and anchor to the ledger (FR-SFT-66); sessions use HttpOnly/SameSite cookies + CSRF. | Must | Security perfect |
+
+**C8.8 Full CRUD on every farm record + farm-to-fork differentiator**
+
+| ID | Requirement | Priority | Notes |
+|---|---|---|---|
+| FR-SFT-123 | Every farm record SHALL support **Create / Read / Update / Soft-Delete** (Sector, Area, Person, Resource, Sensor, Crop, Input) — update & delete were previously missing. | Must | Fixes "CRUD not working" |
+| FR-SFT-124 | **Farm-to-fork in one system**: an area's crop → production lot → trace events → POS receipt (QR/GS1) → SRI document. Most competitors stop at the farm gate; SomaFood carries it to the receipt. | Must | Differentiator vs Agworld/Granular/FarmERP |
+| FR-SFT-125 | **Input-production areas** (JADAM/compost/bio-input) SHALL record batch/recipe + use, feeding the input→crop→lot cost chain (contract §6.5). | Should | Rare in the global field |
+| FR-SFT-126 | The system SHALL show **agronomic plan-vs-actual + yield by area/crop/season** (money stays in Odoo; SomaFood shows the agronomy), matching the leading tools' planning/budget features. | Should | Division of capacity |
+
+**C8.9 Human Resources — managed in SFT, Odoo-optional, country-agnostic**
+
+All HR/people are managed in **SomaFood** (the workforce flow), with **Odoo** as the accounting/payroll
+system of record **only when a farm enables it**. Three first-class engagement types: **(a) hired
+employee**, **(b) occasional / time-to-time (contingent, specific-work)**, **(c) hourly / day labour**.
+Labour rules are **per-country compliance packs** (Ecuador = first full pack, per its Código del Trabajo,
+IESS, SRI); any farm/country can switch packs.
+
+| ID | Requirement | Priority | Notes |
+|---|---|---|---|
+| FR-SFT-127 | The system SHALL manage the workforce in SFT — people, engagement, roles, work hours/piece-rates, tasks — covering three engagement types: **hired employee**, **occasional/contingent**, **hourly/day labour**. | Must | HR flow in SFT |
+| FR-SFT-128 | Labour rules SHALL be **country-agnostic, config-driven compliance packs** (benefits, contribution rates, contract-type rules, workday limits, tax hooks). **Ecuador** is the first complete pack (Código del Trabajo contract types & limits, mandatory décimo tercero / décimo cuarto, vacation, 15% profit-sharing, overtime 50/100%, IESS employer/employee %, SRI withholding & rol de pagos). | Must | Ecuador first; any country |
+| FR-SFT-129 | The system SHALL provide a **contract lifecycle** in SFT: create/assign a contract (type, wage, hours, dates), track renewals/expiry, record hours/piece-rates per person per task, soft-delete + audit (FR-SFT-65/66). | Must | Contracts + time |
+| FR-SFT-130 | **Odoo tie-in is optional and per-farm**: when enabled, contracts/hours/benefits flow to Odoo for payroll, IESS, liquidaciones and accounting (Odoo = finance system of record, division of capacity); when disabled, SFT manages HR standalone with **no accounting**. | Must | Toggle per farm |
+
+**C8.10 Farm Settings / admin panel (per-farm feature activation)**
+
+| ID | Requirement | Priority | Notes |
+|---|---|---|---|
+| FR-SFT-131 | The system SHALL provide a **Farm Settings / admin panel** (role-gated: owner/admin) with **per-farm toggles**: activate **People/HR**, **Contracts**, **Payroll & accounting**, and choose each module's **source (SFT-native vs Odoo-sourced)**, plus compliance **jurisdiction** and the existing per-farm options (nursery, POS, crop types). Toggles drive which modules/fields appear. | Must | Admin panel |
+| FR-SFT-132 | Settings changes SHALL be **tenant-scoped and audited** (who/what/when/reason); the panel reflects the division of capacity — turning on "accounting" activates the **full Odoo functions**, otherwise SFT runs finance-free. | Must | Security + capacity |
+
+**C8.11 Native agronomy modules (agronomy depth — build thin, cherry-pick open algorithms)**
+
+Built as native Django modules inside SomaFood (NOT by deploying an external platform). The
+agronomy math (Penman-Monteith ETo, GDD phenology, pest-risk rules) is adapted from open
+Apache-2.0 reference implementations; OCSM/GS1 is adopted only as an export/interop standard.
+
+| ID | Requirement | Priority | Notes |
+|---|---|---|---|
+| FR-SFT-133 | The system SHALL provide a **weather & climate module** per farm: ingest forecast/history from real weather APIs, and compute **growing degree days (GDD)**, **chilling hours**, **THI** livestock heat-stress, and a **spray-window / UAV-flight forecast**. Real data only (FR-SFT-3). | Should | AGRO-1 |
+| FR-SFT-134 | The system SHALL provide a **pest & disease risk engine**: a rules/threshold engine over weather + scouting + GDD phenology producing a 0–100 daily risk score and a short-range forecast, to support spray decisions. | Should | AGRO-2 |
+| FR-SFT-135 | The system SHALL provide **irrigation analytics**: FAO Penman-Monteith **reference evapotranspiration (ETo)** and a **soil-moisture balance** (field capacity, permanent wilting point, irrigation-event detection) using stored sensor + weather data. | Should | AGRO-3 |
+| FR-SFT-136 | The system SHALL provide a **crop-rotation & season planning board** over sectors/parcels/crops/seasons. | Could | AGRO-4 |
+| FR-SFT-137 | The system SHALL generate an **agronomy reporting suite** ("collect once, use many"): GlobalGAP, organic, PDO, CAP/SAIO field notebook, from data already captured. | Should | AGRO-5 |
+| FR-SFT-138 | The system SHALL support **agronomy interoperability export** mapping our entities (Organization/Facility/Sector/Crop/activity) to **OCSM/JSON-LD + GS1** for external exchange. Standards only — no external platform required. | Could | AGRO-6 |
+| FR-SFT-139 | The system SHALL capture **structured scouting & observations** (geo-pinned notes, growth stage, stress, disease) that feed the pest-risk engine (FR-SFT-134). | Should | AGRO-7 |
+
+_Benchmark note (2026-12-07): feature set derived from the leading global platforms (Agworld, Granular,
+FarmERP, Farmbrite, AgriWebb, Croptracker, FarmManager, Climate FieldView, xFarm, Verdnt, Autarla,
+OpenAgri). Common modules: field mapping + boundaries, crop cycles & planning, agronomy & spray records,
+input/application records, tasks & labor, harvest/yield/quality, inventory & equipment, traceability &
+compliance, livestock, financials, climate, reporting, multi-site, integrations, mobile/offline, and
+roles. SomaFood **improves** on these by unifying farm→trace→POS→SRI in one system (124), typed
+color-coded areas (111–115), live Ecuadorian SRI/RUC (117), input-production tracking (125), and
+role-perfect multi-tenant security (120–122)._
+
 ## 6. Non-Functional Requirements
 
 | ID | Category (25010) | Requirement | Target |

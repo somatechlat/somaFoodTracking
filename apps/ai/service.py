@@ -40,16 +40,30 @@ GUIDANCE = (
 def _last_context(tenant: Tenant, capability: str, subject: str, actor: str = "") -> str:
     # Scoped per actor (architect F-14): two users asking about the same subject
     # must never share one agent chat history.
-    row = (AIInteraction.objects
-           .filter(tenant=tenant, capability=capability, subject=subject,
-                   actor=actor, context_id__gt="", ok=True)
-           .order_by("-created_at").first())
+    row = (
+        AIInteraction.objects.filter(
+            tenant=tenant,
+            capability=capability,
+            subject=subject,
+            actor=actor,
+            context_id__gt="",
+            ok=True,
+        )
+        .order_by("-created_at")
+        .first()
+    )
     return row.context_id if row else ""
 
 
-def _engage(tenant: Tenant, capability: str, subject: str, actor: str,
-            task: str, lifetime_hours: float = DEFAULT_LIFETIME_HOURS,
-            keep_chat: bool = False) -> dict:
+def _engage(
+    tenant: Tenant,
+    capability: str,
+    subject: str,
+    actor: str,
+    task: str,
+    lifetime_hours: float = DEFAULT_LIFETIME_HOURS,
+    keep_chat: bool = False,
+) -> dict:
     """One real conversation turn with the SOMA AI agent. Returns an honest result dict.
 
     Chat hygiene (perfect interaction management): one-shot capabilities delete
@@ -63,19 +77,30 @@ def _engage(tenant: Tenant, capability: str, subject: str, actor: str,
     started = time.monotonic()
     try:
         reply = client.send_message(
-            message, context_id=context_id, lifetime_hours=lifetime_hours,
+            message,
+            context_id=context_id,
+            lifetime_hours=lifetime_hours,
             project_name=settings.SOMA.get("AI_PROJECT_NAME", "somafoodtracking"),
-            agent_profile=AGENT_PROFILE)
+            agent_profile=AGENT_PROFILE,
+        )
         ok = True
         response = reply.response
         new_context = reply.context_id
-    except AgentUnavailable as exc:
+    except AgentUnavailable:
         latency_ms = int((time.monotonic() - started) * 1000)
         _audit(tenant, capability, subject, actor, message, context_id, False, latency_ms)
-        raise exc
+        raise
     latency_ms = int((time.monotonic() - started) * 1000)
-    _audit(tenant, capability, subject, actor, message,
-           new_context if keep_chat else "", ok, latency_ms)
+    _audit(
+        tenant,
+        capability,
+        subject,
+        actor,
+        message,
+        new_context if keep_chat else "",
+        ok,
+        latency_ms,
+    )
     if not keep_chat:
         # One-shot: the chat is not needed anymore — delete it from the agent.
         try:
@@ -83,16 +108,35 @@ def _engage(tenant: Tenant, capability: str, subject: str, actor: str,
         except AgentUnavailable:
             logger.warning("Could not delete one-shot chat %s (agent busy)", new_context)
         new_context = ""
-    return {"status": "ok", "capability": capability, "subject": subject,
-            "response": response, "context_id": new_context}
+    return {
+        "status": "ok",
+        "capability": capability,
+        "subject": subject,
+        "response": response,
+        "context_id": new_context,
+    }
 
 
-def _audit(tenant: Tenant, capability: str, subject: str, actor: str,
-           message: str, context_id: str, ok: bool, latency_ms: int) -> None:
+def _audit(
+    tenant: Tenant,
+    capability: str,
+    subject: str,
+    actor: str,
+    message: str,
+    context_id: str,
+    ok: bool,
+    latency_ms: int,
+) -> None:
     AIInteraction.objects.create(
-        tenant=tenant, capability=capability, subject=subject, actor=actor,
+        tenant=tenant,
+        capability=capability,
+        subject=subject,
+        actor=actor,
         prompt_digest=hashlib.sha256(message.encode()).hexdigest(),
-        context_id=context_id, model="agent-zero", ok=ok, latency_ms=latency_ms,
+        context_id=context_id,
+        model="agent-zero",
+        ok=ok,
+        latency_ms=latency_ms,
     )
 
 
@@ -103,7 +147,7 @@ def assist_capture(tenant: Tenant, free_text: str, cte_type: str = "", actor: st
         f"Operator capture assistance. CTE type: {cte_type or 'infer from the notes'}. "
         f"Operator notes: '{free_text}'. "
         "Read the traceability CTE/KDE catalog of this platform, then return ONLY a "
-        "JSON object: {{\"cte_type\": ..., \"kdes\": {{...}}}} filling every required KDE. "
+        'JSON object: {{"cte_type": ..., "kdes": {{...}}}} filling every required KDE. '
         "If information is missing, put null values and list what the operator must supply."
     )
     return _engage(tenant, "assist_capture", cte_type or "general", actor, task)
@@ -112,18 +156,25 @@ def assist_capture(tenant: Tenant, free_text: str, cte_type: str = "", actor: st
 # --- capability 2: consumer product story ------------------------------------
 def lot_story(tenant: Tenant, lot_ref: str, actor: str = "") -> dict:
     """Consumer narrative for the TrustQR journey — grounded in real recorded events."""
-    from apps.traceability.models import Event, EventLot, Lot
+    from apps.traceability.models import EventLot, Lot
 
     lot = Lot.objects.filter(tenant=tenant, lot_ref=lot_ref).first()
     if lot is None:
-        return {"status": "not_found", "subject": lot_ref,
-                "response": f"No traceability data for lot '{lot_ref}'.", "context_id": ""}
+        return {
+            "status": "not_found",
+            "subject": lot_ref,
+            "response": f"No traceability data for lot '{lot_ref}'.",
+            "context_id": "",
+        }
     facts = []
-    for link in (EventLot.objects.filter(lot=lot).select_related("event")
-                 .order_by("event__occurred_at")):
+    for link in (
+        EventLot.objects.filter(lot=lot).select_related("event").order_by("event__occurred_at")
+    ):
         e = link.event
-        facts.append(f"{e.cte_type} @ {e.occurred_at:%Y-%m-%d %H:%M} UTC "
-                     f"(recorded {e.recorded_at:%Y-%m-%d}, status {e.status})")
+        facts.append(
+            f"{e.cte_type} @ {e.occurred_at:%Y-%m-%d %H:%M} UTC "
+            f"(recorded {e.recorded_at:%Y-%m-%d}, status {e.status})"
+        )
     fact_block = "\n".join(facts) or "no recorded events"
     task = (
         f"Write a warm, honest 3-sentence consumer-facing product story for lot "
@@ -139,8 +190,12 @@ def recall_risk(tenant: Tenant, recall_id: str, actor: str = "") -> dict:
 
     recall = Recall.objects.filter(tenant=tenant, id=recall_id).first()
     if recall is None:
-        return {"status": "not_found", "subject": recall_id,
-                "response": f"No recall '{recall_id}'.", "context_id": ""}
+        return {
+            "status": "not_found",
+            "subject": recall_id,
+            "response": f"No recall '{recall_id}'.",
+            "context_id": "",
+        }
     lots = ", ".join(recall.lots.values_list("lot_ref", flat=True)) or "none linked"
     task = (
         f"Recall risk assessment. Title: {recall.title}. Severity: {recall.severity}. "
@@ -173,7 +228,10 @@ def end_conversation(tenant: Tenant, lot_ref: str = "", actor: str = "") -> dict
         return {"status": "no_conversation", "subject": subject}
     get_agent_client().terminate_chat(context_id)
     AIInteraction.objects.filter(
-        tenant=tenant, capability="ask", subject=subject, actor=actor,
+        tenant=tenant,
+        capability="ask",
+        subject=subject,
+        actor=actor,
         context_id=context_id,
     ).update(context_id="")
     return {"status": "deleted", "subject": subject}

@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from django.test import Client
 
-from apps.traceability.domain.events import EventEnvelope
 from apps.traceability.domain.hashing import GENESIS_HASH, event_hash
 from apps.traceability.models import Event, EventLot, Lot
 
 # Always safely in the past (within the 72h late-skew window) regardless of run time.
-OCCURRED = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+OCCURRED = (datetime.now(UTC) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 @pytest.mark.django_db
@@ -28,13 +27,22 @@ class TestEventCollection:
 
     def test_record_event_accepted(self, tenant, api_key):
         client = Client()
-        res = self._post(client, {
-            "cte_type": "harvest",
-            "occurred_at": OCCURRED,
-            "kdes": {"harvest_date": "2026-12-04", "harvest_quantity": "500",
-                     "batch_id": "LOT-1", "harvest_location": "Block 7"},
-            "outputs": [{"lot_ref": "LOT-1", "qty": 500, "uom": "kg"}],
-        }, HTTP_X_TENANT="soma-farms", HTTP_AUTHORIZATION=f"Bearer {api_key}")
+        res = self._post(
+            client,
+            {
+                "cte_type": "harvest",
+                "occurred_at": OCCURRED,
+                "kdes": {
+                    "harvest_date": "2026-12-04",
+                    "harvest_quantity": "500",
+                    "batch_id": "LOT-1",
+                    "harvest_location": "Block 7",
+                },
+                "outputs": [{"lot_ref": "LOT-1", "qty": 500, "uom": "kg"}],
+            },
+            HTTP_X_TENANT="soma-farms",
+            HTTP_AUTHORIZATION=f"Bearer {api_key}",
+        )
         assert res.status_code == 202
         body = res.json()
         assert body["status"] == "recorded"
@@ -46,15 +54,21 @@ class TestEventCollection:
         assert EventLot.objects.filter(event=event, side="output").count() == 1
         # anchoring enqueued via outbox
         from apps.core.models import OutboxEntry
+
         assert OutboxEntry.objects.filter(event_type="event.anchor").exists()
 
     def test_validation_error_is_problem_json(self, tenant, api_key):
         client = Client()
-        res = self._post(client, {
-            "cte_type": "harvest",
-            "occurred_at": OCCURRED,
-            "kdes": {"harvest_date": "2026-12-04"},
-        }, HTTP_X_TENANT="soma-farms", HTTP_AUTHORIZATION=f"Bearer {api_key}")
+        res = self._post(
+            client,
+            {
+                "cte_type": "harvest",
+                "occurred_at": OCCURRED,
+                "kdes": {"harvest_date": "2026-12-04"},
+            },
+            HTTP_X_TENANT="soma-farms",
+            HTTP_AUTHORIZATION=f"Bearer {api_key}",
+        )
         assert res.status_code == 422
         assert res["Content-Type"] == "application/problem+json"
         body = res.json()
@@ -66,8 +80,12 @@ class TestEventCollection:
         payload = {
             "cte_type": "harvest",
             "occurred_at": OCCURRED,
-            "kdes": {"harvest_date": "2026-12-04", "harvest_quantity": "500",
-                     "batch_id": "LOT-2", "harvest_location": "Block 7"},
+            "kdes": {
+                "harvest_date": "2026-12-04",
+                "harvest_quantity": "500",
+                "batch_id": "LOT-2",
+                "harvest_location": "Block 7",
+            },
             "outputs": [{"lot_ref": "LOT-2", "qty": 500, "uom": "kg"}],
         }
         auth = {"HTTP_X_TENANT": "soma-farms", "HTTP_AUTHORIZATION": f"Bearer {api_key}"}
@@ -82,8 +100,12 @@ class TestEventCollection:
         base = {
             "cte_type": "harvest",
             "occurred_at": OCCURRED,
-            "kdes": {"harvest_date": "2026-12-04", "harvest_quantity": "500",
-                     "batch_id": "L", "harvest_location": "B"},
+            "kdes": {
+                "harvest_date": "2026-12-04",
+                "harvest_quantity": "500",
+                "batch_id": "L",
+                "harvest_location": "B",
+            },
         }
         auth = {"HTTP_X_TENANT": "soma-farms", "HTTP_AUTHORIZATION": f"Bearer {api_key}"}
         self._post(client, base, **auth)
@@ -96,13 +118,22 @@ class TestEventCollection:
 
     def test_late_event_quarantined(self, tenant, api_key):
         client = Client()
-        res = self._post(client, {
-            "cte_type": "harvest",
-            "occurred_at": "2026-01-01T10:00:00Z",
-            "kdes": {"harvest_date": "2026-01-01", "harvest_quantity": "500",
-                     "batch_id": "OLD", "harvest_location": "B"},
-            "outputs": [{"lot_ref": "OLD", "qty": 500, "uom": "kg"}],
-        }, HTTP_X_TENANT="soma-farms", HTTP_AUTHORIZATION=f"Bearer {api_key}")
+        res = self._post(
+            client,
+            {
+                "cte_type": "harvest",
+                "occurred_at": "2026-01-01T10:00:00Z",
+                "kdes": {
+                    "harvest_date": "2026-01-01",
+                    "harvest_quantity": "500",
+                    "batch_id": "OLD",
+                    "harvest_location": "B",
+                },
+                "outputs": [{"lot_ref": "OLD", "qty": 500, "uom": "kg"}],
+            },
+            HTTP_X_TENANT="soma-farms",
+            HTTP_AUTHORIZATION=f"Bearer {api_key}",
+        )
         assert res.status_code == 202
         assert res.json()["status"] == "quarantined"
         assert "late_event" in res.json()["warnings"]
@@ -112,15 +143,26 @@ class TestEventCollection:
 class TestLotJourney:
     def test_journey_redacts_personnel_kdes(self, tenant, api_key):
         client = Client()
-        client.post("/api/v1/events", data=json.dumps({
-            "cte_type": "harvest",
-            "occurred_at": OCCURRED,
-            "kdes": {"harvest_date": "2026-12-04", "harvest_quantity": "500",
-                     "batch_id": "LOT-J", "harvest_location": "Block 7",
-                     "inspector_name": "Jane Auditor"},
-            "outputs": [{"lot_ref": "LOT-J", "qty": 500, "uom": "kg"}],
-        }), content_type="application/json", HTTP_X_TENANT="soma-farms",
-            HTTP_AUTHORIZATION=f"Bearer {api_key}")
+        client.post(
+            "/api/v1/events",
+            data=json.dumps(
+                {
+                    "cte_type": "harvest",
+                    "occurred_at": OCCURRED,
+                    "kdes": {
+                        "harvest_date": "2026-12-04",
+                        "harvest_quantity": "500",
+                        "batch_id": "LOT-J",
+                        "harvest_location": "Block 7",
+                        "inspector_name": "Jane Auditor",
+                    },
+                    "outputs": [{"lot_ref": "LOT-J", "qty": 500, "uom": "kg"}],
+                }
+            ),
+            content_type="application/json",
+            HTTP_X_TENANT="soma-farms",
+            HTTP_AUTHORIZATION=f"Bearer {api_key}",
+        )
 
         res = client.get("/api/v1/lots/LOT-J/journey", HTTP_X_TENANT="soma-farms")
         assert res.status_code == 200
@@ -128,7 +170,7 @@ class TestLotJourney:
         assert body["lot_ref"] == "LOT-J"
         assert len(body["events"]) == 1
         summary = body["events"][0]["summary"]
-        assert "inspector_name" not in summary          # redacted (FR-SFT-16)
+        assert "inspector_name" not in summary  # redacted (FR-SFT-16)
         assert summary["harvest_location"] == "Block 7"
 
     def test_unknown_lot_is_problem_json(self, tenant):

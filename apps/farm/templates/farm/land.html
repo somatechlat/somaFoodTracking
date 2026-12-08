@@ -85,6 +85,8 @@
             <button class="btn sm ghost show-geo" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">🎯 Show on map</button>
             <button class="btn sm ghost set-pos" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">📍 Set position</button>
             <button class="btn sm ghost draw-bnd" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">⬡ Draw boundary</button>
+            <a class="btn sm ghost" href="?org={{ org.id }}&edit_parcel={{ p.id }}">✏️ Edit</a>
+            <a class="btn sm ghost" href="?org={{ org.id }}&delete_parcel={{ p.id }}">🗑 Delete</a>
           </td>
         </tr>
         {% empty %}
@@ -101,11 +103,45 @@
         {% for s in sectors %}
         <div class="seg-row"><span class="name mono">{{ s.code|default:"—" }}</span>
           <span style="flex:1;">{{ s.name }}</span>
-          <span class="val">{{ s.facilities.count }} p</span></div>
+          <span class="val">{{ s.facilities.count }} p</span>
+          <a class="btn sm ghost" href="?org={{ org.id }}&edit_sector={{ s.id }}">✏️</a>
+          <a class="btn sm ghost" href="?org={{ org.id }}&delete_sector={{ s.id }}">🗑</a>
+        </div>
         {% empty %}
         <div class="honest">No sectors yet — a parcel must sit in a sector before crops can use it.</div>
         {% endfor %}
       </div>
+      {% if edit_sector %}
+      <h3 style="margin-top:12px;">Edit sector · {{ edit_sector.name }}</h3>
+      <form method="post" style="margin-top:12px;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sector_update">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <input type="hidden" name="id" value="{{ edit_sector.id }}">
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ sector_edit_form.name.label_tag }}{{ sector_edit_form.name }}</div>
+          <div>{{ sector_edit_form.code.label_tag }}{{ sector_edit_form.code }}</div>
+        </div>
+        {{ sector_edit_form.description.label_tag }}{{ sector_edit_form.description }}
+        <button class="btn sm" type="submit" style="margin-top:8px;">Save sector</button>
+        <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+      </form>
+      {% elif delete_sector %}
+      <h3 style="margin-top:12px;">Delete sector · {{ delete_sector.name }}</h3>
+      <p class="soft">Deactivates the sector — kept in history and the audit trail,
+        never erased.</p>
+      <form method="post" style="margin-top:12px;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sector_delete">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <input type="hidden" name="id" value="{{ delete_sector.id }}">
+        <label for="id_reason_sector">Reason</label>
+        <input id="id_reason_sector" name="reason" maxlength="200" required
+               placeholder="e.g. merged into South">
+        <button class="btn sm" type="submit" style="margin-top:8px;">Deactivate sector</button>
+        <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+      </form>
+      {% else %}
       <form method="post" style="margin-top:12px;">
         {% csrf_token %}
         <input type="hidden" name="action" value="sector_create">
@@ -117,9 +153,48 @@
         {{ sector_form.description.label_tag }}{{ sector_form.description }}
         <button class="btn sm" type="submit" style="margin-top:8px;">Add sector</button>
       </form>
+      {% endif %}
     </div>
 
     <div class="card" style="margin-top:16px;">
+      {% if edit_parcel %}
+      <h2>Edit parcel · {{ edit_parcel.name }}</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="parcel_update">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <input type="hidden" name="id" value="{{ edit_parcel.id }}">
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ parcel_edit_form.name.label_tag }}{{ parcel_edit_form.name }}</div>
+          <div>{{ parcel_edit_form.code.label_tag }}{{ parcel_edit_form.code }}</div>
+        </div>
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ parcel_edit_form.sector.label_tag }}{{ parcel_edit_form.sector }}</div>
+          <div>{{ parcel_edit_form.area_hectares.label_tag }}{{ parcel_edit_form.area_hectares }}</div>
+        </div>
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ parcel_edit_form.soil_type.label_tag }}{{ parcel_edit_form.soil_type }}</div>
+          <div>{{ parcel_edit_form.water_source.label_tag }}{{ parcel_edit_form.water_source }}</div>
+        </div>
+        <button class="btn sm" type="submit">Save parcel</button>
+        <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+      </form>
+      {% elif delete_parcel %}
+      <h2>Delete parcel · {{ delete_parcel.name }}</h2>
+      <p class="soft">Deactivates the parcel — kept in history and the audit trail,
+        never erased.</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="parcel_delete">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <input type="hidden" name="id" value="{{ delete_parcel.id }}">
+        <label for="id_reason_parcel">Reason</label>
+        <input id="id_reason_parcel" name="reason" maxlength="200" required
+               placeholder="e.g. sold the plot">
+        <button class="btn sm" type="submit">Deactivate parcel</button>
+        <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+      </form>
+      {% else %}
       <h2>New parcel</h2>
       <form method="post">
         {% csrf_token %}
@@ -139,6 +214,7 @@
         </div>
         <button class="btn sm" type="submit">Add parcel</button>
       </form>
+      {% endif %}
     </div>
   </div>
 </div>
@@ -256,6 +332,13 @@
   var pending = { lat: null, lng: null, boundary: null };
 
   function csrftoken() {
+    // CSRF_COOKIE_HTTPONLY=True keeps the cookie out of JS reach, so the token
+    // is read from the DOM instead: a <meta name="csrf-token"> tag, else the
+    // {% csrf_token %} hidden input rendered with every form (FIX-1).
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    if (meta && meta.content) { return meta.content; }
+    var input = document.querySelector('input[name="csrfmiddlewaretoken"]');
+    if (input && input.value) { return input.value; }
     var m = document.cookie.match(/csrftoken=([^;]+)/);
     return m ? m[1] : "";
   }

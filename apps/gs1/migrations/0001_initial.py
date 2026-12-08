@@ -144,9 +144,7 @@ class Migration(migrations.Migration):
                 "verbose_name": "GTIN",
                 "ordering": ["gtin"],
                 "constraints": [
-                    models.UniqueConstraint(
-                        fields=("tenant", "gtin"), name="uniq_gtin_per_tenant"
-                    )
+                    models.UniqueConstraint(fields=("tenant", "gtin"), name="uniq_gtin_per_tenant")
                 ],
             },
         ),
@@ -176,9 +174,7 @@ class Migration(migrations.Migration):
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 (
                     "lots",
-                    models.ManyToManyField(
-                        blank=True, related_name="ssccs", to="traceability.lot"
-                    ),
+                    models.ManyToManyField(blank=True, related_name="ssccs", to="traceability.lot"),
                 ),
                 (
                     "tenant",
@@ -194,9 +190,7 @@ class Migration(migrations.Migration):
                 "verbose_name_plural": "SSCCs",
                 "ordering": ["sscc"],
                 "constraints": [
-                    models.UniqueConstraint(
-                        fields=("tenant", "sscc"), name="uniq_sscc_per_tenant"
-                    )
+                    models.UniqueConstraint(fields=("tenant", "sscc"), name="uniq_sscc_per_tenant")
                 ],
             },
         ),

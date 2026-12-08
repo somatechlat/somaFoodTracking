@@ -19,7 +19,8 @@ import json
 import logging
 import ssl
 from dataclasses import dataclass
-from urllib import error, request as urlrequest
+from urllib import error
+from urllib import request as urlrequest
 
 import certifi
 from django.conf import settings
@@ -51,7 +52,8 @@ class AgentZeroClient:
         body = json.dumps(payload).encode()
         req = urlrequest.Request(
             f"{self.api_base}/{endpoint}",
-            data=body, method="POST",
+            data=body,
+            method="POST",
             headers={"Content-Type": "application/json", "X-API-KEY": self.api_key},
         )
         # Full TLS verification against the certifi CA bundle (macOS Python
@@ -71,9 +73,15 @@ class AgentZeroClient:
             raise AgentUnavailable(f"{endpoint} error: {data['error']}")
         return data
 
-    def send_message(self, message: str, *, context_id: str = "",
-                     lifetime_hours: float = 24.0,
-                     project_name: str = "", agent_profile: str = "") -> AgentReply:
+    def send_message(
+        self,
+        message: str,
+        *,
+        context_id: str = "",
+        lifetime_hours: float = 24.0,
+        project_name: str = "",
+        agent_profile: str = "",
+    ) -> AgentReply:
         payload: dict = {"message": message, "lifetime_hours": lifetime_hours}
         if context_id:
             payload["context_id"] = context_id
@@ -113,5 +121,6 @@ def get_agent_client() -> AgentZeroClient:
         raise AgentUnavailable(
             "AI_API_KEY is not configured — set it in somafoodtracking/secrets.json "
             "to the Agent Zero external API key (Settings > External Services in "
-            "the agent UI).")
+            "the agent UI)."
+        )
     return AgentZeroClient(api_base, api_key, conf.get("AI_TIMEOUT_S", 300.0))

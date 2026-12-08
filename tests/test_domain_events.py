@@ -2,7 +2,7 @@
 """Domain tests — CTE/KDE validation (SFT-06 §3/§5, FR-SFT-01..05). Pure, no DB."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime
 
 from apps.traceability.domain.catalog import (
     CONSERVATION_CTE_TYPES,
@@ -11,22 +11,22 @@ from apps.traceability.domain.catalog import (
 )
 from apps.traceability.domain.events import EventEnvelope, validate_envelope
 
-NOW = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
+NOW = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)
 
 
 def envelope(**overrides) -> EventEnvelope:
-    base = dict(
-        tenant_slug="t",
-        cte_type="harvest",
-        occurred_at="2026-12-04T10:00:00Z",
-        kdes={
+    base = {
+        "tenant_slug": "t",
+        "cte_type": "harvest",
+        "occurred_at": "2026-12-04T10:00:00Z",
+        "kdes": {
             "harvest_date": "2026-12-04",
             "harvest_quantity": "1200",
             "batch_id": "LOT-1",
             "harvest_location": "Block 7",
         },
-        outputs=({"lot_ref": "LOT-1", "qty": 1200, "uom": "kg"},),
-    )
+        "outputs": ({"lot_ref": "LOT-1", "qty": 1200, "uom": "kg"},),
+    }
     base.update(overrides)
     return EventEnvelope(**base)
 
@@ -84,8 +84,12 @@ class TestValidation:
     def test_transformation_conservation_tolerance(self):
         env = envelope(
             cte_type="processing",
-            kdes={"processing_method": "milling", "processing_date": "2026-12-04",
-                  "input_batch": "IN-1", "output_batch": "OUT-1"},
+            kdes={
+                "processing_method": "milling",
+                "processing_date": "2026-12-04",
+                "input_batch": "IN-1",
+                "output_batch": "OUT-1",
+            },
             inputs=({"lot_ref": "IN-1", "qty": 1000, "uom": "kg"},),
             outputs=({"lot_ref": "OUT-1", "qty": 800, "uom": "kg"},),
         )
@@ -95,8 +99,12 @@ class TestValidation:
         # Within tolerance (0.4% loss)
         env_ok = envelope(
             cte_type="processing",
-            kdes={"processing_method": "milling", "processing_date": "2026-12-04",
-                  "input_batch": "IN-1", "output_batch": "OUT-1"},
+            kdes={
+                "processing_method": "milling",
+                "processing_date": "2026-12-04",
+                "input_batch": "IN-1",
+                "output_batch": "OUT-1",
+            },
             inputs=({"lot_ref": "IN-1", "qty": 1000, "uom": "kg"},),
             outputs=({"lot_ref": "OUT-1", "qty": 996, "uom": "kg"},),
         )

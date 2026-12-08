@@ -26,7 +26,9 @@ SECRETS = load_secrets(SECRETS_PATH)
 
 SECRET_KEY = SECRETS["SECRET_KEY"]
 
-ALLOWED_HOSTS = [h for h in os.environ.get("SOMA_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h]
+ALLOWED_HOSTS = [
+    h for h in os.environ.get("SOMA_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h
+]
 
 # --- Database: PostgreSQL only (NFR-SFT-01). Credentials come exclusively
 # from secrets.json — never from the environment. Only TOPOLOGY (host/port,
@@ -166,12 +168,16 @@ CSRF_COOKIE_SECURE = ENV != "dev"
 # these origins (edge :8000, Flutter :8080); without them a real browser POST
 # (login, forms) is rejected as cross-origin. Topology/policy, not a secret —
 # env-overridable like ALLOWED_HOSTS / DEV_CORS_ORIGINS.
-CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get(
-    "SOMA_CSRF_TRUSTED_ORIGINS",
-    "http://localhost:8000,http://127.0.0.1:8000,"
-    "https://localhost:8000,https://127.0.0.1:8000,"
-    "http://localhost:8080,http://127.0.0.1:8080"
-).split(",") if o.strip()]
+CSRF_TRUSTED_ORIGINS = [
+    o.strip()
+    for o in os.environ.get(
+        "SOMA_CSRF_TRUSTED_ORIGINS",
+        "http://localhost:8000,http://127.0.0.1:8000,"
+        "https://localhost:8000,https://127.0.0.1:8000,"
+        "http://localhost:8080,http://127.0.0.1:8080",
+    ).split(",")
+    if o.strip()
+]
 X_FRAME_OPTIONS = "DENY"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
@@ -230,7 +236,11 @@ SOMA = {
     "VOYANT_API_KEY": (SECRETS.get("VOYANT") or {}).get("API_KEY", ""),
     # Dev-only CORS allowlist for the Flutter web client (F-22: never echo
     # arbitrary Origins). Topology, not a credential — env-overridable.
-    "DEV_CORS_ORIGINS": [o.strip() for o in os.environ.get(
-        "SOMA_DEV_CORS_ORIGINS", "http://localhost:8080,http://127.0.0.1:8080"
-    ).split(",") if o.strip()],
+    "DEV_CORS_ORIGINS": [
+        o.strip()
+        for o in os.environ.get(
+            "SOMA_DEV_CORS_ORIGINS", "http://localhost:8080,http://127.0.0.1:8080"
+        ).split(",")
+        if o.strip()
+    ],
 }

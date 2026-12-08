@@ -16,6 +16,7 @@ from apps.core.ulids import prefixed_id
 def _gen_brd_id() -> str:
     return prefixed_id("brd")
 
+
 def _default_locales() -> list:
     return ["en", "es"]
 
@@ -25,14 +26,14 @@ def _default_feature_flags() -> dict:
 
 
 DEFAULT_FEATURE_FLAGS = {
-    "scan": True,               # QR / digital-link resolution
-    "journey": True,            # consumer product journey
-    "capture": True,            # field/process event capture
+    "scan": True,  # QR / digital-link resolution
+    "journey": True,  # consumer product journey
+    "capture": True,  # field/process event capture
     "recall": False,
     "compliance": False,
     "sustainability": False,
     "trust": False,
-    "analytics_scans": False,   # consumer scan analytics are OPT-IN per tenant (FR-SFT-15)
+    "analytics_scans": False,  # consumer scan analytics are OPT-IN per tenant (FR-SFT-15)
     "cannabis_overlay": False,  # OpenTHC-style overlay for cannabis tenants (SFT-06 §6)
 }
 

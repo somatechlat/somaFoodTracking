@@ -16,8 +16,9 @@ def current_console_user(request: HttpRequest) -> SomaUser | None:
     return SomaUser.objects.filter(id=user_id, is_active=True).first() if user_id else None
 
 
-def render_console(request: HttpRequest, template: str, ctx: dict,
-                   status: int = 200) -> HttpResponse:
+def render_console(
+    request: HttpRequest, template: str, ctx: dict, status: int = 200
+) -> HttpResponse:
     """Render on the Soma shell (portal base needs branding/css context)."""
     from apps.core.models import Tenant
     from apps.portal.views import _branding_context

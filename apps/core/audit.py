@@ -28,9 +28,8 @@ class AuditMiddleware:
         if request.method in MUTATING_METHODS:
             try:
                 self._record(request, response)
-            except Exception:  # noqa: BLE001 — auditing must never break a request
-                logger.exception("Audit write failed for %s %s",
-                                 request.method, request.path)
+            except Exception:
+                logger.exception("Audit write failed for %s %s", request.method, request.path)
         return response
 
     @staticmethod
@@ -56,8 +55,7 @@ class AuditMiddleware:
     def _record(self, request: HttpRequest, response: HttpResponse) -> None:
         auth = getattr(request, "auth", None)
         user = self._actor_user(request)
-        tenant = (getattr(auth, "tenant", None)
-                  or getattr(user, "tenant", None))
+        tenant = getattr(auth, "tenant", None) or getattr(user, "tenant", None)
         AuditLog.objects.create(
             tenant=tenant,
             actor=self._actor(request),

@@ -13,6 +13,7 @@ Nothing is fabricated.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from io import BytesIO
@@ -24,8 +25,8 @@ from apps.core.models import Tenant
 from apps.directory.models import Facility, Organization
 from apps.traceability.models import Event, EventLot, Lot
 
-
 # --- row context -----------------------------------------------------------
+
 
 @dataclass
 class RowContext:
@@ -57,26 +58,34 @@ class RowContext:
         hint = str(self.kdes.get("field_id") or self.kdes.get("harvest_location") or "")
         if not hint:
             return None
-        return Facility.objects.filter(
-            organization=org, code=hint).first() or Facility.objects.filter(
-            organization=org, name=hint).first()
+        return (
+            Facility.objects.filter(organization=org, code=hint).first()
+            or Facility.objects.filter(organization=org, name=hint).first()
+        )
 
     def crop(self):
         """farm.Crop for the lot, if a crop season exists (crop_type/variety/unit)."""
         if self.lot is None:
             return None
         from apps.farm.models import Crop
+
         return Crop.objects.filter(lot=self.lot).select_related("facility").first()
 
     def commodity(self) -> str:
         crop = self.crop()
-        return str(self.kdes.get("crop_type") or self.kdes.get("commodity")
-                   or (crop.crop_type if crop else ""))
+        return str(
+            self.kdes.get("crop_type")
+            or self.kdes.get("commodity")
+            or (crop.crop_type if crop else "")
+        )
 
     def variety(self) -> str:
         crop = self.crop()
-        return str(self.kdes.get("crop_variety") or self.kdes.get("variety")
-                   or (crop.variety if crop else ""))
+        return str(
+            self.kdes.get("crop_variety")
+            or self.kdes.get("variety")
+            or (crop.variety if crop else "")
+        )
 
     def unit(self) -> str:
         crop = self.crop()
@@ -97,11 +106,13 @@ class RowContext:
         if "immediate previous source" in s:
             return str(self.kdes.get("supplier_name") or self.kdes.get("transferring_org") or "")
         if "farm where the food was harvested" in s or "harvester" in s:
-            return str(self.kdes.get("farm_location") or
-                       (self.organization.name if self.organization else ""))
+            return str(
+                self.kdes.get("farm_location")
+                or (self.organization.name if self.organization else "")
+            )
         # locations we operate (cooling, packing, receiving, shipping origin,
         # transformation, TLC source, first land-based receiver)
-        return (self.organization.name if self.organization else "")
+        return self.organization.name if self.organization else ""
 
     def geo(self) -> str:
         fac = self.facility
@@ -186,27 +197,24 @@ def _product_description_column(c: RowContext, header: str) -> str:
 # (substring of the normalized column header -> extractor). First match wins;
 # ORDER MATTERS: specific rules before generic ones. Unmatched columns stay "".
 
-RULES: list[tuple[str, callable]] = [
+RULES: list[tuple[str, Callable[..., str]]] = [
     # --- TLC columns (specific before generic) ---
-    ("new traceability lot code",
-     lambda c: c.k("output_batch", "new_lot_ref")),
-    ("traceability lot code for the ftl food used",
-     lambda c: c.k("input_batch", "source_batch")),
-    ("traceability lot code (which you must assign",
-     lambda c: c.k("product_lot_number") or c.lot_ref),
-    ("traceability lot code (the traceability lot code you assigned to this packed food)",
-     lambda c: c.k("product_lot_number") or c.lot_ref),
-    ("traceability lot code source reference",
-     lambda c: c.tlc_source_ref()),
-    ("traceability lot code",
-     lambda c: c.lot_ref),
-
+    ("new traceability lot code", lambda c: c.k("output_batch", "new_lot_ref")),
+    ("traceability lot code for the ftl food used", lambda c: c.k("input_batch", "source_batch")),
+    (
+        "traceability lot code (which you must assign",
+        lambda c: c.k("product_lot_number") or c.lot_ref,
+    ),
+    (
+        "traceability lot code (the traceability lot code you assigned to this packed food)",
+        lambda c: c.k("product_lot_number") or c.lot_ref,
+    ),
+    ("traceability lot code source reference", lambda c: c.tlc_source_ref()),
+    ("traceability lot code", lambda c: c.lot_ref),
     # --- location description blocks ---
     ("location description", _location_column),
-
     # --- product description ---
     ("product description", _product_description_column),
-
     # --- commodity / variety / quantities / units ---
     ("commodity", lambda c: c.commodity()),
     ("species", lambda c: c.k("species", "species_name")),
@@ -220,9 +228,16 @@ RULES: list[tuple[str, callable]] = [
     ("quantity of packed food", lambda c: c.k("quantity_packed", "quantity")),
     ("quantity of the food from this traceability lot", lambda c: c.k("quantity_used")),
     ("quantity of the food produced", lambda c: c.k("quantity_produced", "quantity")),
-    ("quantity", lambda c: c.k("harvest_quantity", "quantity", "quantity_received",
-                               "quantity_packed", "export_quantity")),
-
+    (
+        "quantity",
+        lambda c: c.k(
+            "harvest_quantity",
+            "quantity",
+            "quantity_received",
+            "quantity_packed",
+            "export_quantity",
+        ),
+    ),
     # --- dates ---
     ("harvest date start", _date_rule("harvest_date_start")),
     ("harvest date end", _date_rule("harvest_date_end")),
@@ -236,31 +251,30 @@ RULES: list[tuple[str, callable]] = [
     ("landing date", _date_rule("landing_date")),
     ("transformation completion date", _date_rule("processing_date")),
     ("date of purchase", _date_rule("purchase_date")),
-
     # --- field / harvest location ---
-    ("name of the field or other growing area",
-     lambda c: c.k("field_id", "harvest_location") or
-               (c.facility.name if c.facility else "")),
+    (
+        "name of the field or other growing area",
+        lambda c: c.k("field_id", "harvest_location") or (c.facility.name if c.facility else ""),
+    ),
     ("name of the container", lambda c: c.k("container_name")),
     ("harvest locations for the trip", lambda c: c.k("harvest_locations")),
     ("harvester business name", lambda c: c.business_name("harvester")),
     ("harvester phone number", lambda c: c.k("harvester_phone")),
-
     # --- packaging ---
     ("packaging size", lambda c: c.k("packaging_size")),
     ("packaging style", lambda c: c.k("packaging_type")),
-
     # --- reference documents ---
     ("reference document type2", lambda c: c.k("reference_document_type2")),
     ("reference document number2", lambda c: c.k("reference_document_number2")),
-    ("reference document type",
-     lambda c: c.k("reference_document_type") or
-               ("Shipment ID" if c.k("shipment_id") else
-                "Source Batch" if c.k("source_batch") else "")),
-    ("reference document number",
-     lambda c: c.k("reference_document_number") or
-               c.k("shipment_id", "source_batch")),
-
+    (
+        "reference document type",
+        lambda c: c.k("reference_document_type")
+        or ("Shipment ID" if c.k("shipment_id") else "Source Batch" if c.k("source_batch") else ""),
+    ),
+    (
+        "reference document number",
+        lambda c: c.k("reference_document_number") or c.k("shipment_id", "source_batch"),
+    ),
     # --- brand ---
     ("brand name", lambda c: c.k("brand_name")),
 ]
@@ -280,16 +294,20 @@ def map_column(header: str, c: RowContext) -> str:
 
 # --- workbook builder ------------------------------------------------------
 
-def build_fda_workbook(*, tenant: Tenant, organization: Organization | None = None,
-                       lot_refs: list[str] | None = None,
-                       base_url: str = "") -> bytes:
+
+def build_fda_workbook(
+    *,
+    tenant: Tenant,
+    organization: Organization | None = None,
+    lot_refs: list[str] | None = None,
+    base_url: str = "",
+) -> bytes:
     """Assemble the FDA sortable spreadsheet for a tenant (optionally scoped)."""
     events = Event.objects.filter(tenant=tenant).order_by("occurred_at")
     if lot_refs:
         events = events.filter(event_lots__lot__lot_ref__in=lot_refs)
     elif organization is not None:
-        events = events.filter(
-            models_q_org(organization))
+        events = events.filter(models_q_org(organization))
     events = events.distinct()
 
     rows_by_tab: dict[str, list[RowContext]] = {tab: [] for tab in FDA_CTE_COLUMNS}
@@ -297,14 +315,21 @@ def build_fda_workbook(*, tenant: Tenant, organization: Organization | None = No
         tab = SFT_TO_FDA_TAB.get(event.cte_type)
         if tab is None:
             continue
-        link = (EventLot.objects.filter(event=event)
-                .select_related("lot", "lot__organization").order_by("side").first())
-        ctx = RowContext(event=event, lot=link.lot if link else None,
-                         kdes=event.kdes or {}, base_url=base_url)
+        link = (
+            EventLot.objects.filter(event=event)
+            .select_related("lot", "lot__organization")
+            .order_by("side")
+            .first()
+        )
+        ctx = RowContext(
+            event=event, lot=link.lot if link else None, kdes=event.kdes or {}, base_url=base_url
+        )
         rows_by_tab[tab].append(ctx)
 
     wb = openpyxl.Workbook()
-    wb.remove(wb.active)
+    default_sheet = wb.active
+    if default_sheet is not None:
+        wb.remove(default_sheet)
     for tab, columns in FDA_CTE_COLUMNS.items():
         ws = wb.create_sheet(title=tab)
         ws.append(list(columns))
@@ -319,5 +344,5 @@ def build_fda_workbook(*, tenant: Tenant, organization: Organization | None = No
 def models_q_org(organization: Organization):
     """Event scope for one organization: its own events or its lots' events."""
     from django.db.models import Q
-    return (Q(organization=organization) |
-            Q(event_lots__lot__organization=organization))
+
+    return Q(organization=organization) | Q(event_lots__lot__organization=organization)
