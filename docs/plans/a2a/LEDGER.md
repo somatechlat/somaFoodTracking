@@ -46,3 +46,15 @@
 - `soma-ts/` npm-workspaces monorepo (packages/api-client, packages/sync, packages/branding, apps/web React+Vite PWA). 23 Dart parity cases ported TDD-first, zero dropped (35 tests); typecheck/lint/test/build gates green. `somaflutter/` deleted; :8080 serves the PWA (node→nginx image).
 - ACK CLAIMS.md line 16 (`2026-12-05 · agent-FLUTTER · CLAIMS: somaflutter/`): SUPERSEDED by owner decision DEC-L24 — the path is deleted; the claim is retired, entry preserved (append-only).
 - Docs sweep for stale "Flutter" references (docs 00/02/04/12/14/15/20/28/30/31/32, ADR-005 supersession, README.md, NOTICE) = open item OI-12, tracked in docs/34.
+
+### 2026-12-08 · MiMo-SFT (lead) · LAND: SFT-31 v1.8 scope-freeze re-land + SFT-35 work board · branch main
+- `docs/31_INDUSTRY_CAPABILITY_MATRIX.md` re-landed atomically to **v1.8** (2,281 → 2,743 lines). Landed: §7 SOMA network model (soma.lat, NET-1..10) · §8 SomaNetworkCore (naming table for 28 verticals + CORE-1..15, §8.10 DEC-23) · §8.3 SpiceDB authz (relationship schema, RBAC matrix, check-vs-expand, ZedTokens) · §8.4 predictions PRED-1..7 on Voyant · §8.5 AI agent API + tool registry · §6.10 economic-engine legs (restaurants + logistics, LOG-1..5) · DEC-23..DEC-29 · rev rows 1.4–1.8.
+- Renumber on insertion of §7/§8 (+2): POS→§9, license→§10, decisions→§11, roadmap→§12, approval→§13. ISO external refs (ISO 9001 §7.5, ISO 22000 §8.5/§8.9) preserved; stale §7.2 → §10.2.
+- Catalog marked **FROZEN** (v1.8 scope freeze); execution board pointer added.
+- `docs/35_MODULE_WORK_REGISTRATION.md` created (SFT-35 v1.0) — WS-CORE/WS-PROD/WS-ECON/WS-NET/WS-PRED registry (47 workstreams), seeded from real wave state, sequencing, shared-infra rules, DoD. docs/32/33/34 untouched (other agents' scope docs).
+- Verified: wc -l 2743 · grep -c SomaNetworkCore 16 · FROZEN marked · ls docs/3[2-5] → 32/33/34/35.
+
+### 2026-12-08 · MiMo-SFT (lead) · LAND: docs/31 v1.8 (scope freeze) + docs/35 work board · branch main
+- docs/31_INDUSTRY_CAPABILITY_MATRIX.md re-landed to v1.8 (2,743 lines): SOMA network model (NET-1…10), SomaNetworkCore (CORE-1…15, SpiceDB matrix, PRED-1…7, AI tool registry), monetization (MEM/BILL/LOG), DEC-23…29, catalog FROZEN as implementation baseline.
+- docs/35_MODULE_WORK_REGISTRATION.md created: 47 workstreams (WS-CORE/PROD/ECON/NET/PRED) with fenced paths, sequencing, DoD.
+- Honesty note for the record: an earlier agent report claiming docs/31 at "v1.7 / 3,774 lines" was a false overclaim (disk was v1.3); re-land verified against disk before and after.

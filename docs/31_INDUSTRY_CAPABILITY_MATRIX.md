@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # 31 — Industry × Capability Matrix: SRI-Aligned Vertical Catalog (Multi-Industry Platform Scope)
 
-**Document ID:** SFT-31 · **Version:** 1.3 · **Date:** 2026-12-08
+**Document ID:** SFT-31 · **Version:** 1.8 · **Date:** 2026-12-08
 **Author:** SomaFoodTracking project team · **Owner:** Platform Owner
 **Status:** Approved-for-review · **Review cycle:** every 6 months (next review 2027-06-08), or
 on any change to the frozen industry catalog (§1)
@@ -20,7 +20,12 @@ SFT-28 · SFT-29 · the architecture & resilience document ·
 | 1.0 | 2026-12-08 | SomaFoodTracking project team | Initial issue — 7-industry catalog; generic capability matrix; specialized matrices for agriculture / agri-processing / restaurant / hotel / food retail / distribution / services; POS specialization matrix; multi-crop & cannabis license-gate rules; decisions register (DEC-1…DEC-8); roadmap Phases 0–5 |
 | 1.1 | 2026-12-08 | SomaFoodTracking project team | **Scope expanded to full SRI-aligned vertical catalog.** Catalog restructured on the SRI economic-activity classification (CIIU Rev. 4 sections/divisions) and grown from 7 to **28 verticals covering all economic sectors**; every vertical now carries a full specialized section (modules matrix, defining workflows, POS applicability, integrations, compliance/traceability requirements, Odoo-side alignment, generic-layer dependencies); new **cross-vertical reuse table** (§3, generic engines vs vertical plugins); POS specialization matrix extended to all POS-bearing verticals (the POS matrix); decisions register extended (DEC-9…DEC-15); roadmap extended to all verticals with per-vertical tracking rows (the roadmap). **Pre-freeze catalog changes** (recorded per §1.3 rule 0): `food_service_distribution` widened to `wholesale_distribution`; generic `services` retained as the fallback code; 21 new codes added. Implementation priority unchanged: **agriculture remains Phase 1** |
 | 1.2 | 2026-12-08 | SomaFoodTracking project team | **Multi-vertical tenants + Soma Market (product differentiator).** (1) Tenant model upgraded to **multi-vertical**: one company/tenant = 1 primary + 0..N secondary verticals, module sets active simultaneously, cross-vertical users with (vertical scope × role × module) authorization, shared master data within a tenant, one event chain per tenant (new §1.6; DEC-4 rewritten; DEC-21/DEC-22 added). (2) New **§5 Soma Market** — the inter-farm B2B marketplace: network product catalog (provenance, grades, certifications, lab results), sourcing/matching ranked by **proximity (real Facility geometry) / quality / price** with configurable weights, request/quote → order → fulfillment → receipt flow, **cross-tenant traceability (lot chain continues farm → buyer, recall blast radius spans both tenants)**, Odoo inter-company fiscal flow (01/06/07; tax specifics ⏳), trust layer (ratings, verified certs/COAs, disputes), logistics options (pickup/delivery, cold chain via Voyant), market roles (seller/buyer/platform operator), MT-1…MT-9 tracking. (3) Roadmap: **Phase 3.5 — Soma Market** added; DEC-16…DEC-20 (market fees ⏳, payment terms, price governance, dispute resolution, cross-tenant visibility). Section renumbering (as of v1.2): POS matrix, license rules, DEC register, roadmap and approval each moved up one section number (historical note). Substrate reference: `docs/30_ARCHITECTURE_AND_RESILIENCE.md` (Kafka/MinIO/Fabric) |
-| 1.3 | 2026-12-08 | SomaFoodTracking project team | **SOMA NETWORK membership & monetization + DEC-16 resolution.** New **§6 SOMA NETWORK — membership & monetization model**: the payer rule (member pays — never Soma), membership lifecycle, **PlanConfig** data-driven plan/fee engine (`billing_mode: fixed \| percent_of_sales`, `fixed_amount`, `percent_rate` with floor), Soma-as-supplier (seeds / JADAM inputs / onboarding kits 📋, platform-as-vendor governance DEC-28), fiscal reality (Odoo owns money; commission facturas on market settlement), dynamic economic engine (AI-calibrated rates; floors the only hard-set values; equilibrium objective; one versioned rate source synced to listings/contracts/Odoo/ledger/assistant; governance & explainability), worked example (CADENA PEÑA, RUC 1713488185001), marketplace linkage, and tracking IDs MEM-1…MEM-5 / BILL-1…BILL-5. **DEC-16 RESOLVED (2026-12-08, owner): hybrid, configurable per member — fixed fee OR percent-of-sales commission per member; both modes in one plan engine; switching versioned & audited; floors the only hard-set values.** Sections renumbered to open the §6 slot (POS matrix → §7, license rules → §8, DEC register → §9, roadmap → §10, approval → §11) |
+| 1.3 | 2026-12-08 | SomaFoodTracking project team | **SOMA NETWORK membership & monetization + DEC-16 resolution.** New **§6 SOMA NETWORK — membership & monetization model**: the payer rule (member pays — never Soma), membership lifecycle, **PlanConfig** data-driven plan/fee engine (`billing_mode: fixed \| percent_of_sales`, `fixed_amount`, `percent_rate` with floor), Soma-as-supplier (seeds / JADAM inputs / onboarding kits 📋, platform-as-vendor governance DEC-28), fiscal reality (Odoo owns money; commission facturas on market settlement), dynamic economic engine (AI-calibrated rates; floors the only hard-set values; equilibrium objective; one versioned rate source synced to listings/contracts/Odoo/ledger/assistant; governance & explainability), worked example (CADENA PEÑA, RUC 1713488185001), marketplace linkage, and tracking IDs MEM-1…MEM-5 / BILL-1…BILL-5. **DEC-16 RESOLVED (2026-12-08, owner): hybrid, configurable per member — fixed fee OR percent-of-sales commission per member; both modes in one plan engine; switching versioned & audited; floors the only hard-set values.** Sections renumbered to open the §6 slot (POS matrix → §9, license rules → §10, DEC register → §11, roadmap → §12, approval → §13) |
+| 1.4 | 2026-12-08 | SomaFoodTracking project team | **SOMA network model (source of truth: soma.lat).** New **§7 SOMA network model** transcribing only the verified soma.lat concepts — two-crop model (cannabis financial engine + food crops; permaculture/rotation/rainwater/live soil); participants + **single registration** ("te registras una sola vez") with work by proximity/oficio/earned-trust; radical money transparency (anonymized public ledger, prices proposed publicly, multi-person approval, pay-for-real-work; illustrative 15/85 split flagged as snapshot only); farm sponsorship (fixed price, guaranteed supply, trial); home buyers (weekly baskets 2/4/6, à-la-carte, 24–48h); affiliated POS ("etiqueta naranja"); food stamps ("sellos de comida", 1 stamp = 1 product, forever); seed bank (local seeds per region, origin + year, shared); SOMA Assistant = Yachaq AI (photo diagnosis, WhatsApp; SomaTech LAT, CannaChain); constitutional promises. Mapped to modules + **NET-1…NET-10** rows. SOMA MARKET linkage updated; **DEC-24…DEC-29** added (revenue-allocation governance, food-stamp legal/fiscal, payment multi-approval thresholds, public anonymous-transparency view scope, platform-as-vendor conflict-of-interest, sponsorship-contract model); §1.6 + **DEC-21** updated for single-registration multi-role |
+| 1.5 | 2026-12-08 | SomaFoodTracking project team | **Who-pays precision + Soma-as-supplier + dynamic-engine legs.** Reinforced the normative **member-pays (never Soma)** rule; expanded **Soma-as-supplier** (seeds / JADAM inputs / onboarding kits 📋; platform-as-vendor DEC-28); added **§6.10 Economic-engine legs** — restaurants (plan + spot dynamic pricing + sponsorship fixed-price exception; POS/menu economics as engine inputs, farm-gate→plate one calibrated equation) and logistics (drivers/logistics as members "cargo taxi"; dynamic pay from distance/load/cold-chain/fuel/seasonality; worker-pay floors "who works, receives"; trust-score feedback; driver payouts; delivery-fee split; fleet vs independent variants); network **equilibrium equation** across food/inputs/seeds/services; **LOG-1…LOG-5** rows |
+| 1.6 | 2026-12-08 | SomaFoodTracking project team | **Generic administration core = SomaNetworkCore kernel.** New **§8** — core module inventory **CORE-1…CORE-15** (identity/access incl. single-registration & SYS ADMIN; membership/billing admin incl. floors governance & engine versioning; master-data admin incl. InputMaterial systems & seed registry & frozen code lists; documents/evidence MinIO WORM; traceability kernel hash chain/CTE/Fabric/verify-chain/recall; market administration; notifications; job monitoring; audit; settings/feature flags; API/portal; AI assistant admin; reporting; export/e-accounting) · specialized module registry (vertical bundles) · composition rules (industry→verticals→plan→modules) · generic→specialized extension pattern (POS kernel/contracts/billing/catalog) · deep module spec fields template |
+| 1.7 | 2026-12-08 | SomaFoodTracking project team | **SomaNetworkCore naming architecture + authorization/prediction/AI deepening.** §8.1 product naming table for all **28 verticals** (SomaFoodTracking, SomaRestaurantManager, SomaLogistics, SomaHotelManager, SomaRetailPOS, SomaMarketplace, SomaSeedBank, SomaWork, SomaManufacturing + proposed names) and four architecture rules (products = module bundles; zero vertical logic in kernel; one engine/log/marketplace/assistant; same-codebase feature activation per docs/30) · **§8.3 SpiceDB authorization layer** (relationship schema tenant/RUC·vertical·role·module·resource kinds; RBAC multi-role matrix; check-vs-expand; ZedToken read-your-writes; RUC namespace boundary; checks at API + AI-tool boundary) · **§8.4 prediction modules PRED-1…PRED-7** on Voyant (`voyant.sensor.aggregates`, `voyant.windowed_aggregation.v1`, rollup APIs) · **§8.5 AI agent API + tool registry** (tool contract: SpiceDB check as asking user, acting-for audit, streaming, WhatsApp, photo diagnosis, MinIO-vector RAG, rate limits, idempotency; tool registry table + registration convention) · **DEC-23** codebase-topology (extract SomaNetworkCore package, recommended ⏳ owner) |
+| 1.8 | 2026-12-08 | SomaFoodTracking project team | **Scope freeze + approval.** Catalog (§1) marked **FROZEN**; §1.3 freeze rules now in force; specialized modules, network model and SomaNetworkCore specs frozen for implementation baseline. Sections renumbered (+2) on insertion of §7/§8: POS matrix → **§9**, license rules → **§10**, decisions register → **§11**, roadmap → **§12**, approval → **§13**. Execution board: `docs/35_MODULE_WORK_REGISTRATION.md`. Added NET-1…10, CORE-1…15, PRED-1…7, MEM-1…5, BILL-1…5, LOG-1…5 tracking rows |
 
 ---
 
@@ -102,7 +107,7 @@ not data.
 |---|---|---|
 | A0122.01 | Cultivo de bananos / plátanos | `agriculture` — banana pack |
 | A0127.01 | Cultivo de café | `agriculture` — coffee pack |
-| A0116.03 | Cultivo de lino y cáñamo | `agriculture` — hemp/cannabis vertical (§8) |
+| A0116.03 | Cultivo de lino y cáñamo | `agriculture` — hemp/cannabis vertical (§10) |
 | — | Cacao | **UNVERIFIED** — ⏳ for finance verification (DEC-9) |
 
 Any other code in §1.2/§1.4 is ⏳ by definition of this rule.
@@ -110,7 +115,7 @@ Any other code in §1.2/§1.4 is ⏳ by definition of this rule.
 ### 1.2 Master catalog (28 verticals — complete, frozen-code proposal)
 
 Column "SRI sector mapping" = CIIU Rev. 4 Sección/División (⏳ = exact code for finance
-verification). "Phase" = roadmap phase of first implementation (§10).
+verification). "Phase" = roadmap phase of first implementation (§12).
 
 | Code (frozen slug) | Vertical | SRI sector mapping (CIIU Rev. 4) | SRI activity code | Phase | Definition |
 |---|---|---|---|---|---|
@@ -151,18 +156,18 @@ platform's economic scope, per their exclusion from national accounts.
 ### 1.3 Code-set rules (frozen-code proposal)
 
 1. **Rule 0 — change window:** the catalog is in *proposal* state until Phase 0 owner sign-off
-   (§10). Changes before the freeze are recorded in the revision history (v1.0 → v1.1 changes:
+   (§12). Changes before the freeze are recorded in the revision history (v1.0 → v1.1 changes:
    `food_service_distribution` widened to `wholesale_distribution`; generic `services` kept as
    fallback; 21 new codes). **After the freeze, rules 1–5 apply without exception.**
 2. Codes are **lower_snake_case**, stable, never renamed; renames = new code + deprecation.
 3. The catalog is **versioned** (`catalog_version`); a tenant is stamped with the version it
    was created under, so future additions never silently change an existing tenant.
 4. Adding a vertical = controlled change (this document's revision history + owner sign-off,
-   §11), not a code constant edit in one module.
+   §13), not a code constant edit in one module.
 5. Each tenant maps to **one primary vertical** (DEC-4: secondaries allowed) and its SRI
    economic activity(ies) are recorded per §1.1 with ⏳-verified codes (DEC-9).
 6. The code list must remain **alignable** with Odoo's Ecuadorian vertical localization
-   (`l10n_ec_*`) — exact mapping is open decision **DEC-1/DEC-2** (§9).
+   (`l10n_ec_*`) — exact mapping is open decision **DEC-1/DEC-2** (§11).
 
 ### 1.4 Fiscal notes & SRI document types per vertical
 
@@ -228,7 +233,7 @@ vertical's software with add-ons.
 | Cross-vertical users | A user belongs to the **tenant**, not to a vertical; authorization = **(vertical scope × role × module)**. E.g. `worker` in `agriculture` + `cashier-preset` in `restaurant`; each action is checked against its vertical's scope (DEC-21) |
 | Master data | **Shared by default** within a tenant: one People registry, one Customer/Supplier registry, one Product registry — the farm's vegetables *are* the restaurant's ingredients. Vertical-specific records (menu items, rooms, stages) reference the shared registry (DEC-22) |
 | Event chain | **One hash chain per tenant**; every event carries its vertical as a dimension. Cross-vertical flows (own farm → own kitchen) are internal transfers *inside* the chain — no market transaction needed |
-| POS profiles | Multiple POS profiles can be enabled per tenant (§7); terminals/outlets are assigned per profile (farm-gate terminal, cashier, KDS) |
+| POS profiles | Multiple POS profiles can be enabled per tenant (§9); terminals/outlets are assigned per profile (farm-gate terminal, cashier, KDS) |
 | Reporting | Per-vertical views plus consolidated tenant views (financial truth consolidated in Odoo — one RUC) |
 | Settings | Tenant-level settings (jurisdiction, finance, users) + per-vertical settings (venues, packs, thresholds); all audited |
 | Wizard order (Phase 2) | RUC verification → **primary vertical** → secondaries → module derivation (union) → per-vertical role templates → users & credential delivery (DEC-6) |
@@ -261,11 +266,11 @@ on top of this layer.
 | Audit log | ✅ all | ✅ | Who/what/when/before/after/reason on mutations; tenant-scoped. Vertical modules inherit it — no module may write outside it |
 | Document / evidence store (MinIO, WORM object-lock) | ✅ all | ⏳ | Certificates, COAs, RIDE/factura PDFs, contracts, permits, photos as immutable evidence. Stack is **locked** in the architecture & resilience document; deployment + retention policy ⏳. Hash-of-file recorded in the event log 🔨 (evidence binding) |
 | Event backbone (Kafka) + hash-chained event log + blockchain anchoring | ✅ all | ✅ / ⏳ | Hash-chained traceability events (per-tenant chain) ✅ tested. Kafka as ordered tenant-keyed backbone ⏳ (production topology; dev runs direct persistence). Fabric/FoodTraze Merkle anchoring ⏳ (spec'd in the architecture & resilience document; local FoodTraze network exists) |
-| Odoo finance seam (company/RUC truth; invoice → clave de acceso) | ✅ all | ✅ / 🔨 | Company/fiscal truth = Odoo (D1/D10). Live RUC/SRI lookup ✅; bridge ingest ✅; **write path** (create/post invoice → clave de acceso) 🔨; POS hand-off ⛔ pending R-SFT-POS-06 (§7) |
+| Odoo finance seam (company/RUC truth; invoice → clave de acceso) | ✅ all | ✅ / 🔨 | Company/fiscal truth = Odoo (D1/D10). Live RUC/SRI lookup ✅; bridge ingest ✅; **write path** (create/post invoice → clave de acceso) 🔨; POS hand-off ⛔ pending R-SFT-POS-06 (§9) |
 | Notifications / email | ✅ all | ⏳ | Transactional notifications (user invited, threshold breached, stage due, order ready, invoice authorized). Channel config + templates per tenant ⏳ |
 | Settings (tenant-scoped, audited, module-toggling) | ✅ all | 🔨 | Settings panel + jurisdiction + SFT-native vs Odoo-sourced toggles 🔨 (SEC-3/SEC-4). Extends to vertical module toggles in Phase 2 |
 | API / portal | ✅ all | ✅ / 🔨 | Django REST API + console portal ✅; public/tenant portal & external-API keys 🔨 (SFT-07). All endpoints tenant-scoped by RUC ✅ |
-| Flutter mobile | ✅ all | 🔨 | `somaflutter` client for field/worker use ✅ structure / 🔨 parity with console. Vertical POS clients are separate surfaces (§7), sharing the same API and domain engines |
+| Flutter mobile | ✅ all | 🔨 | `somaflutter` client for field/worker use ✅ structure / 🔨 parity with console. Vertical POS clients are separate surfaces (§9), sharing the same API and domain engines |
 
 **Generic-layer rules:**
 - No vertical module (§4) may duplicate a generic capability — it **extends** it (e.g. a menu
@@ -291,7 +296,7 @@ bound onto **shared engines**, never a fork. "Model" column: **G** = generic (in
 | R3 | Event backbone + hash chain + anchoring | All 28 | Vertical event vocabularies (stage records, production runs, clinical encounters, dispatches) — **one chain per tenant** | G+P |
 | R4 | Evidence store (MinIO WORM + hash binding) | All 28 | Evidence types: COA, RIDE/factura, permit, POD, contract, diploma, work order | G+P |
 | R5 | Odoo finance seam (company/RUC truth → invoice → clave de acceso) | All 28 | Document mix & fiscal configuration per vertical (DEC-3); never new tax logic in SMT | G+config |
-| R6 | POS domain engine (FIFO allocation, atomic sales, payments) | agriculture, restaurant, hotel, food_retail, retail_general, automotive, wholesale_distribution, direct_to_consumer, entertainment | POS profiles & surfaces (§7): KDS, lanes, farm-gate, floor terminal, workshop counter, mobile | G+P |
+| R6 | POS domain engine (FIFO allocation, atomic sales, payments) | agriculture, restaurant, hotel, food_retail, retail_general, automotive, wholesale_distribution, direct_to_consumer, entertainment | POS profiles & surfaces (§9): KDS, lanes, farm-gate, floor terminal, workshop counter, mobile | G+P |
 | R7 | Process-pack & stage-schedule engine (ordered stage catalogs, control parameters) | agriculture, livestock, aquaculture_fishing, agri_processing, food_beverage_manufacturing, manufacturing_general, cannabis vertical | Packs are **data** (`*_` stage keys, timing rules) — e.g. banana/coffee/cacao `ban_*`/`cof_*`/`cac_*`, hemp `hmp_*`, cannabis `can_*` | G+P |
 | R8 | Lab / analyte (LIMS) engine (panels, analyte rows, COA, chain-of-custody) | agriculture, food_beverage_manufacturing, aquaculture_fishing, health, cannabis, mining (assays) | Panel packs (e.g. 12-analyte food panel), limits & pass/fail per jurisdiction ⏳ | G+P |
 | R9 | GIS / map engine (typed areas, geometry, geodesic area) | agriculture, livestock, aquaculture_fishing, mining_quarrying, oil_gas, construction, real_estate, energy_utilities | Area-type catalogs (pond, block, concession, well pad, site, unit) + colour/icon sets | G+P |
@@ -336,13 +341,13 @@ tenants (§1.6) may be on both sides at once.
 
 **Definition & scope.** Farm/crop production on registered land: land/map registry, crop
 seasons driven by process packs, field operations, harvest, farm-gate sale; includes the
-cannabis vertical (§8) under license gates and forestry as a sub-case (A02 ⏳).
+cannabis vertical (§10) under license gates and forestry as a sub-case (A02 ⏳).
 
 | Module | Today | Priority | Notes |
 |---|---|---|---|
 | Land & map registry (sectors, parcels, typed areas) | ✅ | P1 | Typed colour-coded Leaflet map, geometry draw/edit, geodesic hectares, AreaType catalogue (10 types), full CRUD + audit (SFT-28 WS2) |
 | Crop packs & stage schedules — banana / coffee / cacao / generic | ✅ | P1 | Data-driven process packs (banana 16 / coffee 21 / cacao 17 stages + `generic_pack()`), dated stage schedules, control parameters; every stage writes real CTE events (SFT-29, FR-SFT-140…147). SRI anchors A0122.01 / A0127.01 ✅ (§1.1) |
-| Cannabis vertical — hemp / medicinal / adult-use segments | 📋 | P2 | `hmp_*` / `can_*` chains researched (cannabis chains research 2026-12-08); **AM 003-2025 seven-license catalog + capability gates — §8**; THC thresholds configurable |
+| Cannabis vertical — hemp / medicinal / adult-use segments | 📋 | P2 | `hmp_*` / `can_*` chains researched (cannabis chains research 2026-12-08); **AM 003-2025 seven-license catalog + capability gates — §10**; THC thresholds configurable |
 | Harvest (records, yield, lot creation) | ✅ | P1 | Harvest stages in packs; harvest → lot → FIFO inventory (POS engine allocates from lots ✅) |
 | Inputs & JADAM / organic input practice | ⏳ | P2 | Input application events (`input_application` CTE class ✅ schema); input catalogue, dose records, JADAM/organic practice presets ⏳ |
 | Irrigation | ⏳ | P2 | FAO Penman-Monteith ETo + soil-moisture balance analytics (AGRO-3); irrigation-event capture ⏳ |
@@ -362,16 +367,16 @@ cannabis vertical (§8) under license gates and forestry as a sub-case (A02 ⏳)
 
 | ID | Workflow | Steps / behavior |
 |---|---|---|
-| WF-A1 | Land & season setup | Create organization (RUC via live SRI lookup) → sectors/parcels on typed map → crop system(s) (multi-crop, §8) → season |
+| WF-A1 | Land & season setup | Create organization (RUC via live SRI lookup) → sectors/parcels on typed map → crop system(s) (multi-crop, §10) → season |
 | WF-A2 | Pack instantiation & stage recording | Instantiate pack on season → dated stage schedule → workers record stage observations vs control parameters → CTE event per record |
 | WF-A3 | Input application | Select input (catalog) → dose/rate → target parcel → `input_application` event + actor role; organic/JADAM presets flag practice |
 | WF-A4 | Harvest → lot | Harvest stage record → quantity/quality → new production lot (TLC assignment) → FIFO inventory |
 | WF-A5 | Farm-gate sale | POS sale of lots (FIFO allocation ✅) → payment (cash/card/transfer/wallet) → Odoo `create_invoice`/`post_invoice` → **clave de acceso** on receipt 🔨/⛔ (R-SFT-POS-06) |
 | WF-A6 | Lab sampling & COA | Sampling plan → chain-of-custody → lab results (analyte rows) → COA PDF to WORM → pass/fail gate on lot |
 | WF-A7 | Recall / genealogy | Query lot → upstream inputs/parcels/stages + downstream sales → recall set + evidence export |
-| WF-A8 | Gated cannabis cycle (§8) | License check at command layer → planting/cultivation events only under Lic. 2/3/4 → processing under Lic. 5 → acquisition/resale under Lic. 7 — **no transport license exists (gap note, §8)** |
+| WF-A8 | Gated cannabis cycle (§10) | License check at command layer → planting/cultivation events only under Lic. 2/3/4 → processing under Lic. 5 → acquisition/resale under Lic. 7 — **no transport license exists (gap note, §10)** |
 
-**POS applicability.** Farm-gate POS (§7 column 1): sales of lots over the counter at the
+**POS applicability.** Farm-gate POS (§9 column 1): sales of lots over the counter at the
 farm, markets/fairs (offline mode relevant P2), comprobante capture for payment reconciliation.
 
 **Integrations**
@@ -388,7 +393,7 @@ farm, markets/fairs (offline mode relevant P2), comprobante capture for payment 
 **Compliance & traceability.** ISO 22000 §8.5/§8.9 & ISO 22005 (stage→CTE binding) ✅ design ·
 FSMA-204 CTE/KDE sets applied **voluntarily** (banana/coffee/cacao outside FTL — SFT-29 note) ·
 GlobalG.A.P. IFA records mapped to pack parameters ⏳ · EUDR `[VERIFY]` · ARCSA/AGROCALIDAD
-obligations ⏳ · cannabis: AM 003-2025 licensing (§8) + lab panels ⏳.
+obligations ⏳ · cannabis: AM 003-2025 licensing (§10) + lab panels ⏳.
 
 **Odoo-side alignment.** Facility→`agro.plot`, Crop→`agro.cycle` (D10) · harvest → inventory
 · input purchases → cost (§6.5 of the Odoo contract) · farm-gate sale → factura 01 + guía 06
@@ -429,7 +434,7 @@ lots (milk, meat, eggs, honey), pasture land on the shared map.
 | WF-L6 | Slaughter hand-off | Select animals → dispatch to plant → received weight vs live weight → genealogy continuity |
 
 **POS applicability.** Farm-gate/dairy-shop POS reusing the POS engine (milk, eggs, honey by
-weight — scale support ⏳, §7); cold-chain on dispatch.
+weight — scale support ⏳, §9); cold-chain on dispatch.
 
 **Integrations.** Odoo (inventory/invoice) · Voyant (tank/ambient temperature) · scales/milk
 meters (device adapters ⏳) · sensor seam · GS1 lot identity.
@@ -521,7 +526,7 @@ not food traceability (DEC-15).
 | WF-M5 | Reconciliation | Periodic stockpile vs ledger reconciliation events (existing type) |
 
 **POS applicability.** None at the till (n/a) — weighbridge terminals instead (industrial
-terminal profile, §7 column *manufacturing/industrial floor terminal*).
+terminal profile, §9 column *manufacturing/industrial floor terminal*).
 
 **Integrations.** Odoo (inventory, invoices) · weighbridges/scales (device adapters ⏳) ·
 LIMS engine (assays) · GIS · environmental sensors (Voyant).
@@ -567,7 +572,7 @@ specific — **all fiscal/royalty statements here are ⏳ specialist scope**.
 | WF-O5 | Incident / HSE | Incident event → investigation evidence (WORM) → corrective actions → closure audit |
 
 **POS applicability.** Fuel retail at service stations is a **retail POS variant** (lane POS +
-pumps/tanks integration 📋) — captured under §7 *retail lane* column with pump-integration
+pumps/tanks integration 📋) — captured under §9 *retail lane* column with pump-integration
 note; bulk delivery uses dispatch terminals.
 
 **Integrations.** SCADA/historian systems (adapters 📋 — Voyant as telemetry sink where
@@ -612,7 +617,7 @@ between farm and factory — the classification boundary question is **DEC-13**.
 | WF-P5 | Dispatch | Sales order → allocate output lots → guía 06 → receiver acceptance |
 | WF-W1 | Waste / by-product | By-product lot or waste weight → disposal record — **destruction event type pending (CAN-F3) ⏳** |
 
-**POS applicability.** Not at the till; **packing/floor terminals + label printers** (§7
+**POS applicability.** Not at the till; **packing/floor terminals + label printers** (§9
 *manufacturing/industrial floor terminal* column); farm-gate POS may co-exist for direct sales.
 
 **Integrations.** Odoo (inventory/valuation) · LIMS engine (quality panels) · scales (device
@@ -661,7 +666,7 @@ shelf-life-critical, with formal quality release and recall capability.
 | WF-F6 | Recall | Trace suspect lot → affected batches/customers → notify (notification engine) → evidence pack |
 
 **POS applicability.** Factory-outlet retail via retail POS profile (optional); primary
-surface is **production floor terminals + label printers** (§7).
+surface is **production floor terminals + label printers** (§9).
 
 **Integrations.** Odoo (manufacturing/stock/accounting — mapping ⏳ DEC-2) · LIMS engine ·
 GS1 labels · scales/plc adapters 📋 · Voyant (cold rooms, process telemetry) · ERP planning ⏳.
@@ -707,7 +712,7 @@ maintenance — and **no food-safety traceability** (DEC-15: lot/batch/serial de
 | WF-N4 | Ship | Order → allocate (serial/batch) → dispatch → invoice via seam |
 | WF-N5 | Service loop | RMA/repair against serial → parts consumption → return shipment |
 
-**POS applicability.** Production floor terminals + label printers (§7); counter sales at the
+**POS applicability.** Production floor terminals + label printers (§9); counter sales at the
 factory via retail POS profile where applicable; workshop/service counters (automotive overlap).
 
 **Integrations.** Odoo (manufacturing/stock — boundary ⏳ DEC-2) · CAD/PLM exports 📋 ·
@@ -844,7 +849,7 @@ weighed goods, expiry/FEFO, high-volume receipts, replenishment. Food-safety rel
 | WF-R5 | Recall at store | Recall set → block-list lots at POS → customer notice (notification engine) |
 
 **POS applicability.** This vertical *is* POS-centric: lane POS (single/multi), scales, QR/
-barcode scanning, offline mode P1-relevant, Z-reports (§7 columns *food-retail lane*).
+barcode scanning, offline mode P1-relevant, Z-reports (§9 columns *food-retail lane*).
 
 **Integrations.** Odoo (invoices, purchase) · scales (device adapters ⏳) · GS1 (GTIN/PLU,
 `docs/21`) · supplier EDI 📋 · **Soma Market sourcing (§5)** · notification engine.
@@ -889,7 +894,7 @@ food-safety traceability (DEC-15: serial/variant depth).
 | WF-G4 | Warranty claim | Serial → claim event → repair/replacement loop (manufacturing/automotive service engine reuse) |
 | WF-G5 | Inter-store transfer | Allocate → dispatch → receive → chain events |
 
-**POS applicability.** Lane POS columns (§7): order taking ✅ engine, scanning, splits,
+**POS applicability.** Lane POS columns (§9): order taking ✅ engine, scanning, splits,
 returns, serial capture; scales rare (n/a mostly).
 
 **Integrations.** Odoo (invoices/credit notes) · GS1/serial labels · e-commerce feeds 📋 ·
@@ -933,7 +938,7 @@ POS-bearing (parts counter & service invoicing) and project-like (work orders).
 | WF-T4 | Invoice & close | Work order → invoice via seam (labor + parts split ⏳ DEC-3) → service history update |
 | WF-T5 | Recall campaign | Campaign → affected VINs → notifications → repair events |
 
-**POS applicability.** Parts-counter POS + workshop terminals (§7 *automotive workshop*
+**POS applicability.** Parts-counter POS + workshop terminals (§9 *automotive workshop*
 column); labor-time capture feeding invoicing.
 
 **Integrations.** Odoo (invoicing, parts purchasing) · parts catalog feeds 📋 ·
@@ -981,7 +986,7 @@ operations, routes/delivery, cold chain, dispatch/receipt, claims/returns. Widen
 | WF-D6 | Period reconciliation | Deliveries vs invoices vs stock — `reconciliation` events (existing type) |
 
 **POS applicability.** Wholesale counter POS (over-the-counter cash-and-carry) reusing the
-POS engine; driver-side collection payments (payment capture reuse); §7 *wholesale counter*
+POS engine; driver-side collection payments (payment capture reuse); §9 *wholesale counter*
 and *distribution/delivery* columns.
 
 **Integrations.** Odoo (orders/invoices/credit notes) · Voyant (cold chain) · GS1 (SSCC
@@ -1027,7 +1032,7 @@ differentiator when combined with `agriculture` (DEC-11 pack sharing).
 | WF-C4 | Payment | Online capture or cash-on-delivery (POS payment record) → Odoo invoice ⏳ |
 | WF-C5 | Return | Return request → pickup/receipt → disposition → refund/credit note ⏳ |
 
-**POS applicability.** Mobile/pop-up POS profile (§7 *D2C mobile* column): offline-tolerant
+**POS applicability.** Mobile/pop-up POS profile (§9 *D2C mobile* column): offline-tolerant
 order capture, card/cash payments, digital receipts.
 
 **Integrations.** Odoo (invoices) · payment gateways 📋 (selection & PCI scope ⏳ — never
@@ -1074,7 +1079,7 @@ Transport services appear in SRI general-regime materials — treatment ⏳ (DEC
 | WF-X5 | Freight invoicing | Completed consignments → rating → invoice via seam |
 
 **POS applicability.** Minimal: driver payment collection (POS payment capture reuse) and
-depot counter sales (POS profile where cash-and-carry) — §7 *distribution/delivery* column.
+depot counter sales (POS profile where cash-and-carry) — §9 *distribution/delivery* column.
 
 **Integrations.** Voyant (cold chain) · GPS/telematics 📋 (Voyant seam) · Odoo (freight
 invoices) · carrier/partner EDI 📋 · GS1 (SSCC/GTIN) · notification engine (ETA alerts).
@@ -1117,7 +1122,7 @@ confirm, never assume).
 | WF-V4 | Charter job | Contract → itinerary → invoices via seam |
 | WF-V5 | Driver settlement | Trip totals → settlement/payroll hand-off (Odoo payroll optional per D3) |
 
-**POS applicability.** Ticket-counter POS (§7 *retail lane* column with ticketing variant
+**POS applicability.** Ticket-counter POS (§9 *retail lane* column with ticketing variant
 📋); on-board/mobile ticketing 📋 (D2C mobile column).
 
 **Integrations.** Odoo (ticket revenue invoicing ⏳ document concepts) · GPS/telematics 📋 ·
@@ -1144,7 +1149,7 @@ charges, multi-venue.
 | Module | Today | Priority | Notes |
 |---|---|---|---|
 | **Kitchen POS (KDS — kitchen display / expediting)** | ⏳ | P1 | Distinct kitchen surface: order queue by station, bump/ready states, prep timers, all-day counts. Phase 3 core. Emits kitchen-state events into the tenant chain |
-| **Cashier / user POS** | 🔨 | P1 | POS domain engine ✅ core: FIFO lot allocation, atomic sales, payments (cash/card/transfer/wallet + comprobante capture). SRI hand-off 🔨/⛔ (R-SFT-POS-06, §7). Cashier UX & shift/close ⏳ |
+| **Cashier / user POS** | 🔨 | P1 | POS domain engine ✅ core: FIFO lot allocation, atomic sales, payments (cash/card/transfer/wallet + comprobante capture). SRI hand-off 🔨/⛔ (R-SFT-POS-06, §9). Cashier UX & shift/close ⏳ |
 | Tableside / mobile ordering | ⏳ | P2 | Flutter floor-ordering client → same order model as KDS + cashier |
 | Table & reservation management | ⏳ | P2 | Tables, sections, covers, reservations, wait list (booking engine reuse) |
 | Menu / recipe engineering (BOM → food cost) | ⏳ | P1 | Menu items composed from ingredient BOMs over master data; theoretical food cost, yield & waste — **BOM makes ingredient-level traceability possible** |
@@ -1169,7 +1174,7 @@ charges, multi-venue.
 | WF-K6 | Shift close | Drawer count → Z-report → variance record → day close |
 
 **POS applicability.** Two POS profiles by design: **kitchen POS (KDS + expeditor)** and
-**cashier/user POS**; tableside mobile profile; §7 columns *restaurant* (and *hotel outlet* for
+**cashier/user POS**; tableside mobile profile; §9 columns *restaurant* (and *hotel outlet* for
 in-house F&B).
 
 **Integrations.** Odoo (POS/invoice seam — ADR-SFT-007) · GS1 (ingredient lot identity) ·
@@ -1202,7 +1207,7 @@ multi-property. Channel manager is 📋 future only.
 | Reservations & channel intake | ⏳ | P1 | Direct bookings + channel intake (channel manager = 📋 P3, no integration promised) |
 | Guest folio & posting | ⏳ | P1 | Folio with room + outlet postings (outlet POS posts to folio); checkout → fiscal document |
 | Housekeeping | ⏳ | P2 | Room status board, task assignment, inspection (stage engine) |
-| POS for outlets | ⏳ | P1 | Restaurant/retail modules **reused, not forked** (§7 *hotel outlet* column); charges post to folio |
+| POS for outlets | ⏳ | P1 | Restaurant/retail modules **reused, not forked** (§9 *hotel outlet* column); charges post to folio |
 | ICE / tourism tax | ⏳ | — | §1.4 row `hotel` + DEC-3 — **applicability & rates must be confirmed; never assumed** |
 | Multi-property | ⏳ | P2 | Several properties per tenant with shared/per-property settings |
 | Guest identity & stay records | ⏳ | P2 | Guest registry; privacy/minimization per SFT-09; document retention ⏳ |
@@ -1221,7 +1226,7 @@ multi-property. Channel manager is 📋 future only.
 | WF-H5 | Housekeeping loop | Departure → clean/inspect → ready state → inventory of sellable rooms |
 
 **POS applicability.** Outlet POS profiles reused (restaurant KDS/cashier, retail lane for
-gift shops) with **folio-charge payment type** ⏳ (§7 *hotel outlet* column); front-desk
+gift shops) with **folio-charge payment type** ⏳ (§9 *hotel outlet* column); front-desk
 payment capture.
 
 **Integrations.** Odoo (folio → invoice seam; establishment mapping ⏳ DEC-2) · channel
@@ -1270,7 +1275,7 @@ capacity. Intermediation vs principal billing question 📋 ⏳ (DEC-3).
 | WF-Y5 | Post-trip | Feedback → claims (transport/claims engine reuse) → close |
 
 **POS applicability.** Counter/agency POS for walk-in sales (POS payment capture + invoice
-via seam); on-site activity ticketing (POS profile); §7 columns *D2C mobile* / *retail lane*.
+via seam); on-site activity ticketing (POS profile); §9 columns *D2C mobile* / *retail lane*.
 
 **Integrations.** Odoo (invoicing/settlement) · booking engine · notification engine ·
 supplier portals 📋 · channel/OTA feeds 📋 (no commitment).
@@ -1313,7 +1318,7 @@ treatment ⏳ (DEC-3 — confirm, never assume).
 | WF-S4 | Deliver | Deliverable → version → client acceptance event |
 | WF-S5 | Close | Final bill → archive matter → retention policy (SFT-09) |
 
-**POS applicability.** None at the till (n/a); **time & billing** surface (§7 *services/field
+**POS applicability.** None at the till (n/a); **time & billing** surface (§9 *services/field
 billing* column) — timers, quick-time entry on mobile.
 
 **Integrations.** Odoo (invoices, withholdings ⏳) · calendar systems 📋 · e-signature 📋 ·
@@ -1358,7 +1363,7 @@ certificates/diplomas as evidence. MEN/SENESCYT registrations ⏳ (DEC-12).
 | WF-U5 | Reporting | Period data → institutional reports (formats ⏳) |
 
 **POS applicability.** Cashier/counter POS for walk-in fee payments (POS payment capture +
-invoice via seam); bookstore/uniform sales = retail POS profile variant; §7 *services/field
+invoice via seam); bookstore/uniform sales = retail POS profile variant; §9 *services/field
 billing* + *retail lane*.
 
 **Integrations.** Odoo (tuition invoicing) · calendar/LMS 📋 · notification engine (absence
@@ -1451,7 +1456,7 @@ Digital-service and telecom rules ⏳ (DEC-3); telecom registrations ⏳ where a
 | WF-J4 | Project delivery | Milestones → time capture → progress billing ⏳ |
 | WF-J5 | Renewal | Renewal window → notification → plan change events |
 
-**POS applicability.** None at the till (n/a); **time & billing** surface (§7 *services/field
+**POS applicability.** None at the till (n/a); **time & billing** surface (§9 *services/field
 billing* column); usage billing is batch, not POS.
 
 **Integrations.** Odoo (subscription invoicing — mapping ⏳ DEC-2) · monitoring systems
@@ -1485,7 +1490,7 @@ core banking/insurance systems remain external.
 | Claims assistance | ⏳ | P2 | Claim intake → documentation pack (WORM) → insurer hand-off (external system) |
 | Remittance/payment agency ops | ⏳ | P2 | Transaction records + identity capture — **regulated flow stays with licensed provider 📋 (DEC-14)** |
 | Regulatory reporting support | ⏳ | P2 | Data exports for supervisory reporting ⏳ (formats never assumed) |
-| Collections at agency counters | ⏳ | P2 | POS payment capture at counters (§7 services column) |
+| Collections at agency counters | ⏳ | P2 | POS payment capture at counters (§9 services column) |
 
 **Defining workflows**
 
@@ -1497,7 +1502,7 @@ core banking/insurance systems remain external.
 | WF-FIN4 | Claim assistance | Incident → claim pack → insurer submission (external) → status tracking |
 | WF-FIN5 | Commission settle | Period sales → commission calculation ⏳ (rules configured, never hard-coded) → settlement in Odoo |
 
-**POS applicability.** Agency counter payment capture only (§7 *services/field billing*
+**POS applicability.** Agency counter payment capture only (§9 *services/field billing*
 column); no product POS.
 
 **Integrations.** Odoo (receipts/accounting) · insurer portals 📋 (external) ·
@@ -1571,7 +1576,7 @@ entertainment/spectacles is a *possible* regime — **scope & rates ⏳ (DEC-3)*
 | Events & scheduling | ⏳ | P1 | Event instances (booking engine reuse), staffing, set-up notes |
 | Memberships & subscriptions | ⏳ | P2 | Membership plans, check-in access, renewals (billing engine) |
 | Concession POS (F&B, merchandise) | 🔨 | P1 | POS engine ✅ core reused (restaurant/retail packs shared — DEC-11) |
-| Access control & scanning | ⏳ | P2 | QR/barcode scanning at entry (scan capability, §7) |
+| Access control & scanning | ⏳ | P2 | QR/barcode scanning at entry (scan capability, §9) |
 | Refunds & exchanges | ⏳ | P2 | Refund → credit note via Odoo ⏳; exchange rules |
 | Performer/vendor settlements | 📋 | P3 | Box-office splits & settlements ⏳ (tax treatment ⏳) |
 | Promotions & dynamic pricing | 📋 | P3 | Promo codes, dynamic pricing rules |
@@ -1586,7 +1591,7 @@ entertainment/spectacles is a *possible* regime — **scope & rates ⏳ (DEC-3)*
 | WF-EN4 | Concession | F&B/merch sale (POS profiles) → same fiscal hand-off (DEC-5) |
 | WF-EN5 | Refund/adjust | Refund request → approval → credit note via Odoo ⏳ |
 
-**POS applicability.** Ticketing POS + concession POS (§7 *retail lane* / *restaurant* columns
+**POS applicability.** Ticketing POS + concession POS (§9 *retail lane* / *restaurant* columns
 with ticketing variant 📋); mobile scanning; multi-venue support (DEC-4).
 
 **Integrations.** Odoo (ticket/concession invoicing) · ticketing platforms 📋 ·
@@ -1629,7 +1634,7 @@ via Odoo — the fallback that guarantees the catalog covers *every* RUC activit
 | WF-OS4 | Close | Service close → satisfaction note → retention policy |
 
 **POS applicability.** Counter POS for walk-in services/products (POS engine reuse);
-**time & billing** surface for field services (§7 *services/field billing* column).
+**time & billing** surface for field services (§9 *services/field billing* column).
 
 **Integrations.** Odoo (invoicing, optional payroll D3) · notification engine (appointment
 reminders) · payment capture (POS engine).
@@ -1690,7 +1695,7 @@ lab results already stored per tenant. A listing without provenance cannot be pu
 | Price & basis | Price per unit/kg/box, currency, validity window, volume tiers ⏳ | Seller-set (DEC-18) |
 | Availability & harvest windows | Predicted harvest dates, weekly volumes, seasonality | Seller's crop stage schedules (§4.1 packs) — **real schedule data** |
 | Provenance | Farm (organization), sector/parcel, map link (GIS), cultivation method | Seller's land registry (§4.1) |
-| Certifications | Organic, GlobalG.A.P., others; cannabis/hemp **only where legal** with license refs (§7.2) | WORM evidence store; verification status |
+| Certifications | Organic, GlobalG.A.P., others; cannabis/hemp **only where legal** with license refs (§10.2) | WORM evidence store; verification status |
 | Lab results | MRL/pesticide panels, quality metrics; COA references (LAB contract, 12-analyte panel) | LIMS engine (§3 R8); COA in MinIO |
 | Lots offered | Lot refs actually available (FIFO allocation on order) | Seller inventory / POS engine |
 | Lead time & minimum order | Harvest-to-delivery lead time, MOQ | Seller |
@@ -1971,9 +1976,417 @@ assigns this member **one** billing mode: **either** a fixed **USD 500 / year** 
 | BILL-4 | AI recommendation pipeline | Market data + Voyant cost signals → explainable recs | ⏳ |
 | BILL-5 | Floor governance | Floors change only by governance decision | ⏳ |
 
+### 6.10 Economic-engine legs: restaurants & logistics + network equilibrium
+
+The dynamic economic engine (§6.6) is **one calibrated equation across the whole chain** —
+from farm gate to plate — with each participating leg as a member whose economics are engine-
+priced. All rates remain AI-calibrated within floors (§6.6); the splits below are structure,
+not fixed values.
+
+**Restaurants leg (demand-side members).**
+- **Membership:** restaurant members pay per plan (§6.3) — the member pays, never Soma.
+- **Spot purchasing:** priced by the dynamic engine (§6.6) — no fixed price.
+- **Sponsorship (deliberate FIXED-price exception):** a sponsored restaurant contract may
+  hold a **fixed price even if fuel or the dollar changes** — a controlled exception to
+  dynamic pricing, with governance parameters (max deviation, duration, sponsor approval)
+  **⏳ owner/finance** (DEC-29).
+- **POS/menu economics are engine inputs:** food cost, plate price and margin feed the
+  calibration — the farm-gate→plate equation is **one calibrated model**, not two.
+
+**Logistics leg (drivers & logistics companies as members).**
+- **Drivers and logistics companies join as members** — a "cargo taxi" for the network.
+- **Dynamic pay** from distance, load, **cold-chain** (Voyant telemetry), fuel and
+  seasonality — engine-priced (§6.6).
+- **Worker pay FLOORS protect minimum pay** — "who works, receives." Floors are the only
+  hard-set values and change only by governance (§6.6 point 5 / BILL-5).
+- **Delivery performance feeds trust scores** (§5.6 / MT-8).
+- **Driver payouts** settle through Odoo (§6.5).
+- **Delivery fee is a revenue-split component** — logistics takes its calibrated share.
+- **Two variants:** company fleets vs independent drivers.
+
+**Network equilibrium equation.** One calibrated balance across every chain:
+
+`farm gate · packing · quality · transport · logistics · platform cut · buyer price`
+
+applied uniformly to **food, inputs, seeds and services** so no leg is starved and no buyer is
+priced out.
+
+**LOG tracking rows (logistics & engine legs):**
+
+| ID | Work package | Deliverable | Status |
+|---|---|---|---|
+| LOG-1 | Dynamic delivery-fee engine | Distance/load/cold-chain/fuel/seasonality pricing (§6.6) | ⏳ |
+| LOG-2 | Driver payout floors | Minimum-pay protection ("who works, receives") | ⏳ |
+| LOG-3 | Sponsorship fixed-price governance | Fixed-price exception + deviation/period params ⏳ (DEC-29) | ⏳ |
+| LOG-4 | Restaurant member plans | Demand-side plan pricing + POS/menu economics as engine inputs | ⏳ |
+| LOG-5 | Fleet vs independent driver payouts | Company vs independent settlement via Odoo (§6.5) | ⏳ |
+
 ---
 
-## 7. POS specialization matrix (owner's example: industry-based POS modules)
+## 7. SOMA network model (source of truth: soma.lat)
+
+> This section transcribes the **SOMA network model** as published at **soma.lat** — the
+> platform's product source of truth. Only the **verified concepts** below are recorded; nothing
+> is added beyond them. Each concept is mapped to the platform modules that implement it and to
+> a tracked **NET** row.
+
+**1. Two-crop model.** Each farm runs a **medicinal cannabis financial engine** alongside
+**food crops** — cannabis funds the network while food feeds it. Agronomy follows
+permaculture: **rotation, rainwater, living soil**. → Modules: crop packs (§4.1 / SFT-29),
+cannabis license gates (§10), sustainability engine. **NET-1.**
+
+**2. Participants.** Farms · workers · buyers · drivers · platform. **"Te registras una sola
+vez"** — one single registration for the whole network (multi-role by design, §1.6 / DEC-21).
+Work is taken by **proximity, oficio (trade), and confianza ganada (earned trust)**; workers
+are paid **per hour, per box, or per task**. → Modules: identity (CORE-1), work marketplace
+(SomaWork / NET-3), trust scores (§5.6). **NET-2.**
+
+**3. Radical money transparency.** Every payment is **written, visible and unchangeable**; an
+**anonymized public ledger** shows flows. Prices are **proposed publicly before acceptance**;
+**important payments require multi-person approval** (DEC-26); **only real work is paid**. The
+$100 → 15% SOMA / 85% chain (~30/20/15/10/10) split is an **illustrative snapshot only** — the
+dynamic engine computes real values (§6.6). → Modules: transparency ledger (CORE-10 / public
+view DEC-27), Fabric anchoring (docs/30). **NET-3.**
+
+**4. Farm sponsorship.** Annual contract, **fixed price**, guaranteed supply, ~30% purchasing
+replacement, **3-month trial**, menu-story provenance. → Modules: sponsorship (LOG-3 / DEC-29),
+traceability provenance (§5.2). **NET-4.**
+
+**5. Home buyers.** Weekly baskets for **2 / 4 / 6 persons**, plus à-la-carte, with **24–48h
+delivery**. → Modules: baskets/subscriptions (SomaMarketplace), logistics (SomaLogistics). **NET-5.**
+
+**6. Affiliated POS ("etiqueta naranja").** Affiliated stores carry the **orange label**,
+SOMA menus, **mobile markets** and resellers. → Modules: SomaRetailPOS / SomaRestaurantManager
+affiliation, market (§5). **NET-6.**
+
+**7. Food stamps ("sellos de comida").** **1 stamp = 1 product**, redeemable **anywhere
+affiliated**, **valid forever**. Legal/fiscal status **⏳ finance verification** (DEC-25). →
+Modules: food-stamp currency module, POS redemption. **NET-7.**
+
+**8. Seed bank.** **Every farm** holds a seed bank of **local seeds per region** (Costa /
+Amazonía / Andes), recording **origin + year**, **shared** across the network. → Modules:
+SomaSeedBank, seed registry (CORE-4 / NET), Soma-as-supplier (§6.4). **NET-8.**
+
+**9. SOMA Assistant = Yachaq AI.** 24/7 assistant at **yachaq.ai**: **photo diagnosis**,
+nutrient recommendations, **nearest-input sourcing**, mentor, **WhatsApp** entry. Related:
+**SomaTech LAT (somatech.dev)**, **CannaChain (cannachain.co)**. → Modules: AI agent API (§8.5),
+Yachaq AI admin (CORE-13). **NET-9.**
+
+**10. Constitutional promises.** Of all / for all · knowledge free forever · land is for
+growing · nothing wasted · diversity · who works, receives. These are the network's
+non-negotiable invariants and are encoded as governance floors (§6.6) and engine objectives.
+**NET-10.**
+
+**NET tracking rows:**
+
+| ID | soma.lat concept | Implementing modules | Status |
+|---|---|---|---|
+| NET-1 | Two-crop model (cannabis engine + food crops; permaculture) | Crop packs (§4.1/SFT-29), license gates (§10), sustainability | 📋 → ⏳ |
+| NET-2 | Participants + single registration ("te registras una sola vez") | CORE-1 identity, SomaWork, trust scores (§5.6) | 📋 → ⏳ |
+| NET-3 | Radical money transparency + anonymized public ledger | Transparency ledger (CORE-10), Fabric (docs/30), DEC-26/DEC-27 | 📋 → ⏳ |
+| NET-4 | Farm sponsorship (fixed price, guaranteed supply, trial) | SomaMarketplace sponsorship, traceability (§5.2), DEC-29 | 📋 → ⏳ |
+| NET-5 | Home buyers (weekly baskets 2/4/6, à-la-carte, 24–48h) | SomaMarketplace baskets, SomaLogistics | 📋 → ⏳ |
+| NET-6 | Affiliated POS ("etiqueta naranja", SOMA menus, mobile markets) | SomaRetailPOS / SomaRestaurantManager affiliation | 📋 → ⏳ |
+| NET-7 | Food stamps ("sellos de comida"; 1 stamp = 1 product, forever) | Food-stamp currency module, POS redemption, DEC-25 | 📋 → ⏳ |
+| NET-8 | Seed bank (local seeds per region, origin + year, shared) | SomaSeedBank, seed registry (CORE-4), §6.4 supplier | 📋 → ⏳ |
+| NET-9 | SOMA Assistant = Yachaq AI (photo diagnosis, WhatsApp) | AI agent API (§8.5), Yachaq admin (CORE-13) | 📋 → ⏳ |
+| NET-10 | Constitutional promises (of all/for all; who works, receives) | Governance floors (§6.6), engine objectives | ✅ spec |
+
+> **SOMA MARKET linkage & DEC updates (v1.4):** the market section (§5) is governed by these
+> model points — **revenue-allocation governance (DEC-24)**, **food-stamp legal/fiscal status
+> (DEC-25)**, **payment multi-approval thresholds (DEC-26)**, **public anonymous-transparency
+> view scope (DEC-27)**, and **sponsorship-contract model (DEC-29)**. The **single-registration**
+> principle updates §1.6 and **DEC-21**.
+
+---
+
+## 8. SomaNetworkCore & specialized modular systems (generic administration core)
+
+> **Naming architecture.** The platform is one kernel plus many vertical products. The **generic
+> administration core** is the product-agnostic platform kernel, named **`SomaNetworkCore`**. Each
+> vertical is a **named modular product** — a bundle of the same codebase's modules (docs/30:
+> feature activation, **no microservice sprawl**). This section is the scope basis for the
+> execution board (`docs/35`).
+
+### 8.1 Naming architecture & product naming table (28 verticals)
+
+**Kernel:** `SomaNetworkCore` — the shared platform kernel (identity, membership/billing,
+master data, documents/evidence, traceability kernel, market administration, operations, and the
+extension points below). **Zero vertical logic lives in the kernel** — only generic extension
+points: **generic POS kernel, contracts, billing, catalog**.
+
+**Vertical products = module bundles**, composed by **industry → verticals → plan → modules**
+(§8.7). Every product is the **same codebase** with feature activation (docs/30) — not separate
+services.
+
+| Product name | Vertical code (`catalog`) | Module IDs (bundle) |
+|---|---|---|
+| **SomaFoodTracking** ✅ (current repo) | `agriculture` | FARM, CROP-PACKS (`ban_*`/`cof_*`/`cac_*`), HARVEST, GENEALOGY, HR-127..130, LAB, CANNABIS-GATE |
+| **SomaLivestock** 📋 | `livestock` | LIVESTOCK-HERD, FEED, ANIMAL-HEALTH, TRACE, HR |
+| **SomaAqua** 📋 | `aquaculture_fishing` | AQUA-POND, FEED, STOCKING, HARVEST, TRACE, HR |
+| **SomaExtract** 📋 | `mining_quarrying` | EXTRACTION, STOCKPILE, ROYALTY-LOGS, HSE, HR |
+| **SomaPetro** 📋 | `oil_gas` | UPSTREAM-LOGS, CUSTODY-METERING, HSE, HR |
+| **SomaProcess** 📋 | `agri_processing` | PROCESS-LINE, LOT-GENEALOGY, QUALITY, BOM, WAREHOUSE |
+| **SomaFoodManufacturing** 📋 | `food_beverage_manufacturing` | MRP, BOM, BATCH/SERIAL, QUALITY, LOT-GENEALOGY, FDA/EUDR |
+| **SomaManufacturing** ✅ (named) | `manufacturing_general` | MRP, BOM, WORK-ORDERS, QUALITY, MAINTENANCE, HR |
+| **SomaUtilities** 📋 | `energy_utilities` | METERING, ASSET-REGISTRY, BILLING-SUPPORT, HSE |
+| **SomaBuild** 📋 | `construction` | PROJECT-COSTS, CERTIFICATIONS, RETENTIONS, HSE, HR |
+| **SomaRetailPOS** ✅ (named) | `food_retail` | LANE-POS, SCALES, FEFO/EXPIRY, MULTI-LANE, SHIFT/Z-REPORT |
+| **SomaRetail** 📋 | `retail_general` | LANE-POS, RETURNS, PROMOTIONS, INVENTORY |
+| **SomaAuto** 📋 | `automotive` | WORKSHOP-JOBS, PARTS, SERVICE-HISTORY, HR |
+| **SomaWholesale** 📋 | `wholesale_distribution` | WAREHOUSE, PICK/PACK, ROUTE-DELIVERY, COLD-CHAIN, INVOICING |
+| **SomaDirect** 📋 | `direct_to_consumer` | BASKETS (2/4/6), À-LA-CARTE, 24–48h DELIVERY, SUBSCRIPTIONS |
+| **SomaLogistics** ✅ (named) | `transport_logistics` | FLEET, ROUTING, COLD-CHAIN (Voyant), POD (WORM), DRIVER-PAYOUT |
+| **SomaTransit** 📋 | `passenger_transport` | TICKETING, ROUTES, FLEET, HR |
+| **SomaRestaurantManager** ✅ (named) | `restaurant` | KDS, CASHIER-POS, MENU/BOM (food cost), TABLES, RESERVATIONS, SPLIT-BILLS |
+| **SomaHotelManager** ✅ (named) | `hotel` | ROOMS, RESERVATIONS, FOLIO, HOUSEKEEPING, OUTLET-POS |
+| **SomaTourism** 📋 | `tourism_services` | BOOKINGS, ITINERARIES, COMMISSIONS, HR |
+| **SomaPro** 📋 | `professional_services` | ENGAGEMENTS, TIME-SHEETS, BILLING-SUPPORT, HR |
+| **SomaEdu** 📋 | `education` | ENROLLMENT, ATTENDANCE, CERTIFICATES, HR |
+| **SomaHealth** 📋 | `health` | PATIENT-RECORDS (🔒 privacy), APPOINTMENTS, HR |
+| **SomaDigital** 📋 | `technology` | PROJECTS, SUBSCRIPTIONS, TICKETS, HR |
+| **SomaFinance** 📋 | `financial_insurance` | OPERATIONAL-ONLY (DEC-14: no funds/regulated computation), KYC-DATA (SFT-09) |
+| **SomaEstate** 📋 | `real_estate` | LISTINGS, LEASES, MAINTENANCE, HR |
+| **SomaVenue** 📋 | `entertainment` | TICKETING, CONCESSION-POS, EVENTS, HR |
+| **SomaServices** 📋 | `services` | GENERIC fallback bundle (shared packs §3) |
+
+**Cross-vertical network products (not a single catalog code):**
+
+| Product name | Scope | Module IDs |
+|---|---|---|
+| **SomaMarketplace** ✅ (named) | Buyer-facing market (Soma Market §5) | MT-1..MT-9, SPONSORSHIP (NET-4), BASKETS (NET-5) |
+| **SomaSeedBank** ✅ (named) | Seed registry (NET-8) | SEED-REGISTRY (CORE-4), ORIGIN/YEAR, SHARING |
+| **SomaWork** ✅ (named) | Work marketplace (NET-2, HR-127..130) | WORK-OFFERS, PROXIMITY/OFICIO/CONFIANZA, PAYOUTS |
+| **SomaNetworkCore** ✅ (named) | The kernel (§8.2) | CORE-1..CORE-15 |
+
+> Names marked ✅ are **fixed by the owner**; 📋 names are **proposed** and await owner
+> confirmation (DEC-23 tracks naming + codebase topology as one decision).
+
+**Four architecture rules (normative):**
+1. **Products are module bundles** composed by **industry → verticals → plan → modules** (§8.7).
+2. **Zero vertical logic in SomaNetworkCore** — only extension points (generic POS kernel,
+   contracts, billing, catalog).
+3. **One economic engine, one event log, one marketplace, one assistant** — shared across all
+   products (§6.6, docs/30 Kafka, §5, §8.5).
+4. **Same codebase, feature activation** (docs/30) — "modularized" means module toggles, **not
+   microservice sprawl**.
+
+### 8.2 SomaNetworkCore kernel — core module inventory (CORE-1..CORE-15)
+
+The generic administration core every tenant receives regardless of vertical. Each module below
+carries the **deep spec fields** (§8.9): purpose · entities/fields · API/actions · permissions
+(SpiceDB relations §8.3) · events (Kafka) · evidence (MinIO) · Odoo touchpoints ·
+prediction/AI touchpoints · acceptance criteria · tracked IDs.
+
+| ID | Core module | Purpose (deep summary) | Verticals | Status |
+|---|---|---|---|---|
+| CORE-1 | Identity & access | Multi-role **one registration** ("te registras una sola vez", NET-2), users, roles, SYS ADMIN, tenant/RUC binding | all | 🔨 |
+| CORE-2 | Membership & billing admin | PlanConfig (§6.3), floors governance, dynamic-engine versioning/publishing (BILL-3), MEM-1..MEM-5 | all | ⏳ |
+| CORE-3 | Master-data admin | Shared People/Customer/Product registry (DEC-22), InputMaterial systems (`jadam`/`permaculture`/`organic`/`mineral`), seed registry (NET-8), frozen code lists (CIIU, metric keys, LAB analytes, stage keys) | all | ⏳ |
+| CORE-4 | Documents & evidence | MinIO WORM + templates; certifications, COAs, contracts, POD | all | 🔨 |
+| CORE-5 | Traceability kernel | Hash chain, CTE events, Fabric anchoring, verify-chain, recall blast radius (§3 R-genes) | all | 🔨 |
+| CORE-6 | Market administration | Matching config, platform-as-vendor (DEC-28), transparency view (DEC-27) | all | ⏳ |
+| CORE-7 | Notifications | Email/WhatsApp/push; job and event alerts | all | ⏳ |
+| CORE-8 | Job monitoring | Async workers, queues, retries, DLQ | all | ⏳ |
+| CORE-9 | Audit | Immutable audit log; acting-for; every write attributable | all | 🔨 |
+| CORE-10 | Settings & feature flags | Per-tenant module toggles (§8.7), plan gating (MEM-3) | all | ⏳ |
+| CORE-11 | API & portal | REST + portal (apps/portal), public marketplace/portal surfaces | all | 🔨 |
+| CORE-12 | AI assistant admin (Yachaq AI) | Tool registry (§8.5), grounding (MinIO vectors), rate limits, model config | all | ⏳ |
+| CORE-13 | Reporting | Dashboards, exports, per-vertical reports | all | ⏳ |
+| CORE-14 | Export & e-accounting | Electronic accounting export, Odoo sync (§6.5) | all | ⏳ |
+| CORE-15 | **SpiceDB authorization layer** | Relationship-based access control across all modules (§8.3) | all | 🔨 (from Voyant seam) |
+
+### 8.3 SpiceDB authorization layer (CORE-15) — relationship schema & permissions
+
+The authorization layer is a **first-class core module**, mirroring the Voyant stack
+(`schema.zed`, `SpiceDBClient.check_permission`, `spicedb_rbac.py`,
+`deploy_spicedb_schema.py`; docs/30 seam). SomaFoodTracking **consumes** this seam.
+
+**Relationship schema (definitions & resource kinds).** Namespaced by **tenant/RUC** as the
+hard isolation boundary:
+
+- **Principals:** `user` (a person, one registration), `service` (API/AI agent), `group`.
+- **Tenant/RUC namespace:** every resource lives under `tenant:<RUC>`; **no cross-tenant access
+  without explicit grant** (DEC-7). The RUC boundary is a **namespace rule** — checks are always
+  evaluated within one tenant namespace.
+- **Scopes:** `vertical` (catalog code), `module` (CORE-*/vertical module).
+- **Resource kinds:** `farm`, `parcel`, `lot`, `harvest`, `order`, `invoice`, `listing`,
+  `device`, `sensor`, `work_offer`, `contract`, `evidence`, `report`.
+- **Relations on a resource:** `owner` (org admin), `manager`, `worker`, `buyer`, `driver`,
+  `viewer`, `platform_admin` (SYS ADMIN).
+
+**RBAC mapping (multi-role).** A user may hold several roles across scopes — e.g. the same
+person is `worker` on one farm, `buyer` in their restaurant tenant, `driver` in logistics
+(DEC-21). Effective permission = **vertical scope × role × module**.
+
+**Implementable permissions matrix (role × resource × action):**
+
+| Role | farm | parcel | lot | harvest | order | invoice | listing | device | work_offer |
+|---|---|---|---|---|---|---|---|---|---|
+| owner | CRUD | CRUD | CRUD | CRUD | CRUD | approve | CRUD | CRUD | CRUD |
+| manager | RW | RW | RW | RW | RW | read | RW | RW | RW |
+| worker | read | read | RW (log) | RW (log) | read | — | read | read | apply |
+| buyer | read (public) | — | read (trace) | — | RW (buy) | read (own) | read | — | — |
+| driver | read (route) | — | read (delivery) | — | RW (deliver) | — | — | read (assigned) | accept |
+| viewer | read | read | read | read | read | — | read | read | read |
+| platform_admin | CRUD | CRUD | CRUD | CRUD | CRUD | CRUD | CRUD | CRUD | CRUD |
+
+**Check vs expand.**
+- **`check_permission`** — point check at the **API boundary** and the **AI tool boundary**
+  (§8.5): *may principal P do action A on resource R?* This is the hot path.
+- **`expand`** — enumerate the permission tree for **admin consoles and audits** (who can access
+  this lot?), used for review and revocation, not for per-request gating.
+
+**Consistency (ZedTokens).** After any relationship write, subsequent reads use the returned
+**ZedToken** for **read-your-writes consistency** (`fully_consistent=True` on critical checks),
+so a permission grant is visible immediately to the next check.
+
+**Where checks happen.** Every API handler and every AI tool call performs a SpiceDB check
+**as the asking user** — the AI assistant **never exceeds the human's rights** (§8.5).
+
+### 8.4 Prediction modules on Voyant (PRED-1..PRED-7)
+
+Predictions consume the **Voyant sensor-data system of record** (docs/30 seam). Data sources are
+the confirmed Voyant surfaces: **`voyant.sensor.aggregates`**, **`voyant.windowed_aggregation.v1`**
+(`voyant_windowed_aggregation`), and rollup APIs (`GET /v1/ingestion/readings/{sync,latest,stats,rollup}`).
+Model class is stated **honestly** per module — where a model is not yet validated it is **⏳**.
+
+| ID | Prediction | Inputs | Outputs | Data source | Model class | Consumers |
+|---|---|---|---|---|---|---|
+| PRED-1 | Yield | Stage schedules (§4.1 packs), NDVI/biomass, weather, historical yield | Expected yield per parcel/lot + confidence | `voyant.sensor.aggregates`, farm events | Statistical (regression) ⏳→ ML | Farm screens, market engine (§6.6), assistant |
+| PRED-2 | Harvest window | Crop stage, degree-days, moisture trend | Predicted harvest dates + weekly volumes | `voyant.windowed_aggregation.v1`, stage schedules | Statistical (thermal-time) ✅ rule-based | Market listings (§5.2), baskets (NET-5) |
+| PRED-3 | Irrigation need | Soil-moisture trend + **ETo** (evapotranspiration), forecast | Water need per parcel + schedule | `voyant.sensor.aggregates`, rollup API | Physical model (water balance) ⏳ | Farm screens, assistant, sustainability |
+| PRED-4 | Pest & disease risk | Weather, scouting records, degree-days | Risk index per plot/crop | `voyant.windowed_aggregation.v1`, scouting | Degree-day rules ✅ → ML risk ⏳ | Farm screens, assistant (photo diagnosis §8.5) |
+| PRED-5 | Quality | Cacao moisture/fermentation, temp/humidity, lab history | Quality grade + defect risk per lot | `voyant.sensor.aggregates`, LAB (CORE-3) | Statistical ⏳ | Market (§5.6), COA (CORE-4) |
+| PRED-6 | Demand / price | Market orders, seasonality, listings, external price signals ⏳ | Demand forecast + price bands | Soma Market (§5), engine (§6.6) | ML (forecasting) ⏳ | **Dynamic economic engine (§6.6)**, market |
+| PRED-7 | Delivery time | Distance, load, cold-chain telemetry, traffic ⏳ | ETA per shipment | `voyant.sensor.aggregates`, logistics | Statistical ⏳ | SomaLogistics, buyers, trust (§5.6) |
+
+### 8.5 AI agent API (CORE-12) — tool contract & tool registry
+
+The AI assistant (**Yachaq AI**, NET-9) is a **first-class core module** exposing **tool-calling
+over `SomaNetworkCore`**. Entry points: streaming chat in-app and **WhatsApp** (soma.lat).
+
+**Tool contract (normative):**
+- **Authorization:** every tool runs a **SpiceDB check as the asking user** (§8.3) — the assistant
+  **never exceeds the human's rights**. Service principals are separate `service` entries.
+- **Audit:** full audit with **acting-for** attribution (`acting_for: <user>`, tool, args hash,
+  result, ZedToken) into CORE-9 (+ Fabric anchor).
+- **Streaming:** chat streams tokens; tool calls are transparent (name + args shown).
+- **Idempotency:** every mutating tool accepts an **idempotency key**; replays return the original
+  result. Reads are naturally idempotent.
+- **Rate limits:** per-user and per-tenant limits (CORE-12), with stricter caps on mutating tools.
+- **Grounding/RAG:** knowledge tools retrieve from **MinIO vectors** (guides, manuals, crop packs)
+  to ground answers; citations returned.
+- **Photo diagnosis:** `diagnose_plant(image)` → disease/pest diagnosis + **nearest-input
+  sourcing** (market, §6.4) + nutrient recommendation (PRED-4).
+- **Registration convention:** a module agent **registers tools** via the tool registry decorator
+  (`@register_tool`), declaring `name · module · permission relation · side_effects · idempotency
+  · audit class`. Registered tools appear in the table below — this is how module workstreams add
+  capability without touching the assistant core.
+
+**AI tool registry (`tool name · module · permissions · side effects · idempotency key · audit`):**
+
+| Tool name | Module | Permission (SpiceDB) | Side effects | Idempotency key | Audit |
+|---|---|---|---|---|---|
+| `register_harvest` | SomaFoodTracking (HARVEST) | `harvest.rw` on lot | Creates harvest + CTE | `harvest_id` | acting-for |
+| `create_order` | SomaMarketplace (MT-4) | `order.create` | Market order + lot allocation | `order_id` | acting-for |
+| `search_market` | SomaMarketplace (MT-3) | `listing.read` | none (read) | n/a | acting-for |
+| `emit_invoice` | Odoo bridge (§6.5) | `invoice.approve` | Odoo factura 01 + clave de acceso | `invoice_id` | acting-for + fabric |
+| `query_traceability` | CORE-5 | `lot.read` | none (read) | n/a | acting-for |
+| `verify_chain` | CORE-5 | `lot.read` | none (read) | n/a | acting-for |
+| `predict_yield` | PRED-1 | `report.read` | none (read) | n/a | acting-for |
+| `get_prediction` | PRED-2..PRED-7 | `report.read` | none (read) | n/a | acting-for |
+| `offer_work` / `apply_work` | SomaWork (NET-3) | `work_offer.rw` | Work offer/application | `offer_id` | acting-for |
+| `diagnose_plant` | CORE-12 (photo) | `report.read` + `listing.read` | none (read) | n/a | acting-for |
+| `knowledge_search` | CORE-12 (RAG) | `report.read` | none (read) | n/a | acting-for |
+| `create_sponsorship` | SomaMarketplace (NET-4) | `contract.create` | Sponsorship contract | `contract_id` | acting-for + fabric |
+| `redeem_food_stamp` | Food-stamp (NET-7) | `stamp.redeem` | Stamp redemption | `redemption_id` | acting-for |
+
+### 8.6 Specialized module registry (vertical bundles)
+
+Composition target of §8.1/§8.7. `depends-on` lists module IDs (CORE-* or other bundle modules).
+
+| Module ID | Name | Vertical(s) | Depends-on | Status |
+|---|---|---|---|---|
+| FARM | Farm & land/parcel management | agriculture (+ all agri) | CORE-1, CORE-3 | ✅ |
+| CROP-PACKS | Crop/process packs (`ban_*`/`cof_*`/`cac_*`, `hmp_*`/`can_*`) | agriculture | FARM, CORE-3 | 🔨 |
+| HARVEST | Harvest & lot creation | agriculture | FARM, CORE-5 | ✅ |
+| GENEALOGY | Lot genealogy (parent/child) | agriculture, processing | CORE-5 | ✅ |
+| CANNABIS-GATE | Cannabis license gates (Lic.1–7, §10) | agriculture (cannabis) | CORE-1, CORE-5 | 📋 → ⏳ |
+| HR-LABOUR | HR & piece-rate (FR-SFT-127..130) | all | CORE-1, CORE-3 | 🔨 |
+| LAB | LIMS 12-analyte + COA | agriculture, processing | CORE-4, CORE-3 | ⏳ |
+| KDS | Kitchen display | restaurant | POS-CORE | ⏳ |
+| CASHIER-POS | Cashier POS (shifts, close, tips) | restaurant, retail | POS-CORE | ⏳ |
+| MENU-BOM | Menu/recipe engineering (food cost) | restaurant | CASHIER-POS, GENEALOGY | ⏳ |
+| POS-CORE | Generic POS kernel (extension point) | POS-bearing verticals | CORE-1, CORE-5 | 🔨 / ⛔ (R-SFT-POS-06) |
+| LANE-POS | Lane POS + multi-lane/Z-reports | food_retail, retail_general | POS-CORE | ⏳ |
+| SCALES | Weighed items + FEFO/expiry | food_retail | LANE-POS | ⏳ |
+| HOTEL-CORE | Rooms, reservations, folio, housekeeping | hotel | CORE-1, POS-CORE | ⏳ |
+| WAREHOUSE | Warehouse, pick/pack, routes | wholesale, distribution | CORE-3 | ⏳ |
+| COLD-CHAIN | Cold-chain monitoring (Voyant) | logistics, wholesale | CORE-5 | 🔨 / ⛔ (TEL-3) |
+| MRP | MRP / BoM / work-orders | manufacturing | CORE-3, CORE-5 | ⏳ |
+| QUALITY | Quality & lot genealogy | processing, manufacturing | CORE-4 | ⏳ |
+| SPONSORSHIP | Farm sponsorship (NET-4, DEC-29) | marketplace | CORE-6, CORE-5 | ⏳ |
+| BASKETS | Baskets/subscriptions (NET-5) | direct_to_consumer | CORE-6 | ⏳ |
+| FOOD-STAMP | Food-stamp currency (NET-7, DEC-25) | marketplace, POS | POS-CORE, CORE-6 | 📋 → ⏳ |
+| WORK-MKT | Work marketplace (NET-2/NET-3) | all | CORE-1, HR-LABOUR | 📋 → ⏳ |
+| SEED-REGISTRY | Seed bank registry (NET-8) | agriculture | CORE-3 | 📋 → ⏳ |
+
+### 8.7 Composition rules (industry → verticals → plan → modules)
+
+1. **Industry → verticals:** a tenant's industry (§1) selects one **primary** vertical + 0..N
+   **secondaries** (DEC-4, §1.6).
+2. **Verticals → plan:** the membership plan (§6.3) gates feature tiers (MEM-3).
+3. **Plan → modules:** module set = **union** of the verticals' bundles (§8.6) ∩ plan, resolved
+   with dependency resolution (`depends-on` pulled in transitively).
+4. **Module versioning:** each activated module is version-pinned; a tenant is stamped with the
+   module set + versions it was provisioned with (reproducible).
+5. **"Modularized" = same codebase feature activation** (docs/30) — toggles, **not microservice
+   sprawl**.
+
+### 8.8 Generic → specialized extension pattern
+
+`SomaNetworkCore` exposes **extension points** that vertical modules implement — the kernel stays
+generic; verticals add behavior without forking:
+
+| Extension point (kernel) | Vertical hook | Example |
+|---|---|---|
+| Generic POS kernel | POS profile (lane / cashier / kds / outlet) | SomaRestaurantManager KDS over POS-CORE |
+| Contracts | Contract type (sale / sponsorship / lease / work) | Sponsorship (NET-4) |
+| Billing | Billing mode (PlanConfig §6.3) + engine rates | Membership + commission (§6.8) |
+| Catalog | Product/category schema + vertical attributes | Crop packs (§4.1) |
+| Traceability | CTE event types (frozen stage keys) | `ban_*`/`can_*` stage chains |
+
+### 8.9 Deep module specification fields (spec template)
+
+Every workstream/module spec (this document + `docs/35`) uses these fields — the basis for
+implementation clarity:
+
+1. **Purpose** — what the module does.
+2. **Entities / fields** — data model + key fields.
+3. **API / actions** — endpoints or commands.
+4. **Permissions** — SpiceDB relations (§8.3).
+5. **Events** — Kafka emitted/consumed (docs/30).
+6. **Evidence** — MinIO objects (WORM).
+7. **Odoo touchpoints** — fiscal/money seam (§6.5).
+8. **Prediction/AI touchpoints** — PRED-* / AI tools (§8.4/§8.5).
+9. **Acceptance criteria** — testable definition of done.
+10. **Tracked IDs** — MT-/MEM-/BILL-/LOG-/NET-/PRED-/CORE-/ADM- references.
+
+> **ADM- aliases:** the core-module workstream IDs historically tracked as `ADM-1..ADM-n` are
+> **aliases of CORE-1..CORE-15**; both remain valid references (docs/35 maps them).
+
+### 8.10 DEC-23 — codebase topology (owner decision)
+
+**Decision (⏳ owner):** extract `SomaNetworkCore` as its **own package** from Phase 2 (shared
+kernel importable by all vertical products) **vs** keeping monorepo internal packages.
+**Recommendation: extract** — *retrofitting a kernel later is how platforms die.* Whichever is
+chosen, the four architecture rules (§8.1) hold; the decision is about import boundaries and
+release versioning, not about the one-codebase rule (docs/30).
+
+---
+
+## 9. POS specialization matrix (owner's example: industry-based POS modules)
 
 The **POS domain engine is today's core** and is industry-neutral: FIFO lot allocation ✅,
 sales recording with atomic stock ✅, payments (cash/card/transfer/wallet + comprobante
@@ -2027,9 +2440,9 @@ Legend recap: ✅ done · 🔨 building · ⏳ planned · 📋 spec-only · ⛔ 
 
 ---
 
-## 8. Multi-crop & license rules (`agriculture`)
+## 10. Multi-crop & license rules (`agriculture`)
 
-**8.1 Multi-crop (all agriculture tenants).** A company may select **multiple crop systems**
+**10.1 Multi-crop (all agriculture tenants).** A company may select **multiple crop systems**
 (e.g. banana + coffee + cacao + a generic crop) at tenant creation **and add or remove crop
 systems later** — editable after creation. Each selected crop:
 
@@ -2044,7 +2457,7 @@ standard RBAC (`can_manage`/`can_log`) and **no license concept at all**. Licens
 strictly a cannabis-vertical feature. SRI anchors for the main packs: A0122.01 (bananos/
 plátanos) ✅ · A0127.01 (café) ✅ · cacao ⏳ (§1.1).
 
-**8.2 Cannabis: license-type selection drives capability gates.** When a crop system is
+**10.2 Cannabis: license-type selection drives capability gates.** When a crop system is
 cannabis (industrial hemp or non-psychoactive/medicinal segments), the company must select one
 or more **license types** that **gate capabilities** in the command layer. The license catalog
 is **exact and verified** — Ecuador, **AM 003-2025, seven license types**:
@@ -2092,23 +2505,23 @@ Gate mechanics (rules, not UI hiding):
 
 ---
 
-## 9. Cross-industry decisions register (open questions for owner & finance)
+## 11. Cross-industry decisions register (open questions for owner & finance)
 
 All rows **⏳** — each must be answered and recorded here (or in a follow-up ADR) before the
-dependent phase (§10) starts.
+dependent phase (§12) starts.
 
 | ID | Decision | Question to resolve | Owner | Blocks | Status |
 |---|---|---|---|---|---|
 | DEC-1 | Where industry decisions live | Frozen shared code list in SMT (§1) — how exactly does it align/map with Odoo's `l10n_ec_*` vertical behavior? Who owns the mapping table? | Platform Owner + Odoo team | Phase 2 wizard | ⏳ |
 | DEC-2 | Odoo ↔ SFT vertical flag | How does Odoo learn a tenant's vertical (flag on company? module list?) so fiscal behavior and vertical localization follow the wizard choice? Also resolves BoM/work-order boundary (§4.7/§4.8) | Odoo team + architects | Phase 2/3 fiscal flows | ⏳ |
-| DEC-3 | ICE & Ecuadorian tax specifics | Per §1.4 row: IVA treatment, **ICE scope (hotels/restaurants/tourism/entertainment/beverages — possible regimes, never assumed)**, withholding regimes, electronic accounting, tips/service charges, receipt variants, estab/ptoEmi, construction retentions, utility/educational/health/financial special treatments. **A qualified tax specialist signs each cell; nothing here is tax advice** | Finance Owner + external tax specialist | All fiscal columns (§1.4, §7) | ⏳ |
-| DEC-4 | Primary vs. secondary vertical rules | The multi-vertical model is **specified** (§1.6: tenant → primary + 0..N secondaries, simultaneous module union, one chain). Open rules: any cap on secondaries? precedence when module sets overlap? does the SRI primary/secondary activity map 1:1 to primary/secondary verticals (DEC-9)? pricing/tariff impact of multiple verticals ⏳ | Platform Owner | Phase 2 wizard schema; §7 multi-venue rows | ⏳ |
-| DEC-5 | POS ↔ Odoo fiscal hand-off | Confirm boundary: POS drives Odoo (`pos.order`/`account.move`, ADR-SFT-007); Odoo emits the SRI document (clave de acceso). Open specifics: offline sales queueing vs fiscal timing; folio/deposit flows (hotel); ticket/concession documents; RIDE reprint fields; **R-SFT-POS-06 payment-code fix (⛔ Odoo-side)** | Platform Owner + Odoo team | Phase 3 and all §7 fiscal cells | ⏳ (part ⛔) |
+| DEC-3 | ICE & Ecuadorian tax specifics | Per §1.4 row: IVA treatment, **ICE scope (hotels/restaurants/tourism/entertainment/beverages — possible regimes, never assumed)**, withholding regimes, electronic accounting, tips/service charges, receipt variants, estab/ptoEmi, construction retentions, utility/educational/health/financial special treatments. **A qualified tax specialist signs each cell; nothing here is tax advice** | Finance Owner + external tax specialist | All fiscal columns (§1.4, §9) | ⏳ |
+| DEC-4 | Primary vs. secondary vertical rules | The multi-vertical model is **specified** (§1.6: tenant → primary + 0..N secondaries, simultaneous module union, one chain). Open rules: any cap on secondaries? precedence when module sets overlap? does the SRI primary/secondary activity map 1:1 to primary/secondary verticals (DEC-9)? pricing/tariff impact of multiple verticals ⏳ | Platform Owner | Phase 2 wizard schema; §9 multi-venue rows | ⏳ |
+| DEC-5 | POS ↔ Odoo fiscal hand-off | Confirm boundary: POS drives Odoo (`pos.order`/`account.move`, ADR-SFT-007); Odoo emits the SRI document (clave de acceso). Open specifics: offline sales queueing vs fiscal timing; folio/deposit flows (hotel); ticket/concession documents; RIDE reprint fields; **R-SFT-POS-06 payment-code fix (⛔ Odoo-side)** | Platform Owner + Odoo team | Phase 3 and all §9 fiscal cells | ⏳ (part ⛔) |
 | DEC-6 | Tenant provisioning order | Exact order: company/RUC verification (live SRI lookup) → Odoo company sync → vertical selection → module set derivation → admin user + credential delivery → generic-capability smoke test. Reversibility & failure handling per step | Architects + SYS ADMIN design | Phase 2 | ⏳ |
 | DEC-7 | SYS ADMIN multi-company semantics | Economic-group view over independent tenants? Shared users? Consolidated reporting? Hard rule: no cross-tenant data access without explicit grant | Platform Owner | Phase 2 | ⏳ |
 | DEC-8 | Industry catalog governance | Freeze mechanics: who may add a code, versioning, deprecation policy, experimental vertical opt-ins (e.g. cannabis vertical before Phase 1 cannabis items) | Platform Owner | Phase 2 (catalog version stamp) | ⏳ |
 | DEC-9 | SRI sector/activity-code verification & freeze | Verify every CIIU 4.0 activity code used (verified anchors: A0122.01, A0127.01, A0116.03 ✅; cacao and all others ⏳) against the SRI's current catalog; decide how tenant RUC activity(ies) bind to the SMT vertical code (primary/secondary) | Finance Owner + tax specialist | Phase 2 wizard (activity capture), all fiscal config | ⏳ |
-| DEC-10 | Vertical implementation priority order & out-of-catalog sectors | Confirm the phase order (§10) or re-rank; decide whether Sección O (public administration) entities are ever in scope (T/U excluded) | Platform Owner | Phases 3–10 sequencing | ⏳ |
+| DEC-10 | Vertical implementation priority order & out-of-catalog sectors | Confirm the phase order (§12) or re-rank; decide whether Sección O (public administration) entities are ever in scope (T/U excluded) | Platform Owner | Phases 3–10 sequencing | ⏳ |
 | DEC-11 | Pack/plugin sharing across verticals | Ratify the sharing map (§3 rule 3): restaurant ↔ hotel outlet ↔ entertainment F&B; food_retail ↔ retail_general ↔ direct_to_consumer; agri_processing ↔ food_beverage_manufacturing ↔ manufacturing_general; transport ↔ wholesale distribution; professional ↔ technology ↔ services. Which shared packs are frozen first? | Architects + Platform Owner | Phase 3+ module design | ⏳ |
 | DEC-12 | Regulatory-registration capture per vertical | Which tenant registrations/permits the platform *records as evidence* (ARCSA, AGROCALIDAD, ANT-type, MSP-type, MEN/SENESCYT-type, sector regulators, municipal patents) vs leaves to the tenant? Evidence retention rules | Compliance Owner + legal | Each vertical's compliance module | ⏳ |
 | DEC-13 | Farm-level transformation vs manufacturing boundary | Where does on-farm post-harvest end and `agri_processing`/`food_beverage_manufacturing` begin (activity classification, module ownership, cost treatment)? | Finance Owner + architects | Phase 5 (processing verticals) | ⏳ |
@@ -2121,10 +2534,17 @@ dependent phase (§10) starts.
 | DEC-20 | Soma Market: cross-tenant data visibility | Exactly what a buyer sees about a farm (provenance, distance, certifications, lab results, ratings) and what a farm sees about a buyer (identity, order history); anonymization/aggregation for market analytics; **recall override rule** (full trace disclosure, audited) | Platform Owner + legal (privacy) | Phase 3.5 (MT-2/MT-6) | ⏳ |
 | DEC-21 | Cross-vertical users & role scoping | Permission model = **(vertical scope × role × module)** per §1.6: role presets per vertical, who may grant cross-vertical rights, session/audit requirements when a user acts in two verticals | Platform Owner + architects | Phase 2 (wizard/user provisioning) | ⏳ |
 | DEC-22 | Shared vs separate master data within a tenant | Confirm the §1.6 proposal (one shared People/Customer/Product registry per tenant across its verticals); naming & conflict rules; when per-vertical catalogs are needed (e.g. retail vs wholesale price lists) | Platform Owner + architects | Phase 2 (master-data model) | ⏳ |
+| DEC-23 | Codebase topology: extract `SomaNetworkCore` | Extract the generic administration core as its **own package** (importable kernel) from Phase 2 vs keeping monorepo internal packages. **Recommendation: extract** — retrofitting a kernel later is how platforms die (§8.10). Whichever is chosen, the four architecture rules (§8.1) and one-codebase rule (docs/30) hold | Platform Owner + Architecture Lead | Phase 2 (kernel boundary), all product bundles | ⏳ |
+| DEC-24 | Revenue-allocation governance | Who governs the chain revenue-allocation percentages (§6.6)? Governance body, approval thresholds, and the rule that only **floors** are hard-set (illustrative 15/85 split is not policy) | Platform Owner + Finance | §6.6 engine, NET-3, BILL-1 | ⏳ |
+| DEC-25 | Food-stamp legal/fiscal status | Legal + fiscal treatment of "sellos de comida" (1 stamp = 1 product, valid forever): is it a voucher, a discount, or a monetary instrument? VAT/tax handling — **for finance verification, never assumed** (§1.5) | Finance Owner + external tax specialist | NET-7, FOOD-STAMP module, POS redemption | ⏳ |
+| DEC-26 | Payment multi-approval thresholds | Which payment amounts require **multi-person approval** (NET-3 transparency rule)? Thresholds, approver roles, and audit trail | Platform Owner | NET-3, CORE-9 audit, money flows | ⏳ |
+| DEC-27 | Public anonymous-transparency view scope | Exactly what the **anonymized public ledger** (NET-3) discloses: granularity (per payment? per chain leg?), anonymization method, and recall-override disclosure | Platform Owner + legal (privacy) | NET-3, CORE-6 transparency view | ⏳ |
+| DEC-28 | Platform-as-vendor conflict-of-interest | Soma supplies seeds/JADAM/inputs (§6.4) **and** runs the market — **fair shelf placement** in market rankings (§5.3). Governance: how is Soma's own vendor listing prevented from crowding out member sellers? | Platform Owner + legal | §6.4, §5.3 ranking, CORE-6 | ⏳ |
+| DEC-29 | Sponsorship-contract model | Confirm the sponsorship terms (NET-4): annual contract, **fixed price**, guaranteed supply, ~30% purchasing replacement, 3-month trial, menu-story provenance. Also the **fixed-price exception** to dynamic pricing (§6.10) + deviation/period governance params | Platform Owner + Finance | NET-4, SPONSORSHIP, LOG-3 | ⏳ |
 
 ---
 
-## 10. Delivery roadmap (phased — all verticals, agriculture first)
+## 12. Delivery roadmap (phased — all verticals, agriculture first)
 
 Tracking-style rows; each work package (WP) carries an ID for status reporting. **Phase 1 =
 agriculture (implementation start)**; every other vertical is **specified now (§4) and
@@ -2134,9 +2554,9 @@ scheduled below**. Status markers reflect reality today.
 | ID | Work package | Deliverable | Status |
 |---|---|---|---|
 | 31-P0-1 | Industry × capability matrix (SRI-aligned, 28 verticals, multi-vertical model, Soma Market) | `docs/31_INDUSTRY_CAPABILITY_MATRIX.md` (this file, v1.2) | ✅ on approval |
-| 31-P0-2 | Owner sign-off on frozen catalog (§1) + decisions register (§9) | Signed §11 block; DEC-1…15 routed | ⏳ |
+| 31-P0-2 | Owner sign-off on frozen catalog (§1) + decisions register (§11) | Signed §13 block; DEC-1…15 routed | ⏳ |
 | 31-P0-3 | Tax-specialist review kickoff (DEC-3, DEC-9) | Review request issued; ⏳ cells & codes enumerated | ⏳ |
-| 31-P0-4 | Cannabis license-gate spec review (§8, AM 003-2025) | Legal re-confirmation incl. transport-regime gap note | ⏳ |
+| 31-P0-4 | Cannabis license-gate spec review (§10, AM 003-2025) | Legal re-confirmation incl. transport-regime gap note | ⏳ |
 
 ### Phase 1 — Agriculture (`agriculture`) — implementation start
 | ID | Work package | Deliverable | Status |
@@ -2146,7 +2566,7 @@ scheduled below**. Status markers reflect reality today.
 | 31-P1-3 | POS domain engine → Odoo write path (invoice → clave de acceso) | POSCH-1; depends on DEC-5 | 🔨 / ⛔ (R-SFT-POS-06) |
 | 31-P1-4 | Weather, pest & disease, irrigation analytics | AGRO-1/2/3/7 | ⏳ |
 | 31-P1-5 | Lab / LIMS 12-analyte contract + COA evidence binding | Analyte records, sampling plan, WORM COAs | ⏳ |
-| 31-P1-6 | Cannabis vertical: `hmp_*`/`can_*` packs + license gates (§8) | Pack definitions from research; gate engine (Lic. 1–7) | 📋 → ⏳ |
+| 31-P1-6 | Cannabis vertical: `hmp_*`/`can_*` packs + license gates (§10) | Pack definitions from research; gate engine (Lic. 1–7) | 📋 → ⏳ |
 | 31-P1-7 | EUDR evidence pack (geo-KDEs, DDS dataset) | `[VERIFY]` legal format first (CM-SFT-06) | 📋 |
 | 31-P1-8 | Cold chain & sensor completeness (Voyant metric gaps) | TEL-3 mapping + 4 missing metric codes | 🔨 / ⛔ (Voyant operators) |
 | 31-P1-9 | `destruction` CTE type (gap CAN-F3) — waste flows | New event type + migration of waste records | ⏳ |
@@ -2163,7 +2583,7 @@ scheduled below**. Status markers reflect reality today.
 ### Phase 3 — Restaurant POS vertical (KDS + cashier)
 | ID | Work package | Deliverable | Status |
 |---|---|---|---|
-| 31-P3-1 | **R-SFT-POS-06 payment-code fix + RIDE receipt fields (Odoo side)** | Unblocks all §7 fiscal cells — first gate of Phase 3 | ⛔ (external) |
+| 31-P3-1 | **R-SFT-POS-06 payment-code fix + RIDE receipt fields (Odoo side)** | Unblocks all §9 fiscal cells — first gate of Phase 3 | ⛔ (external) |
 | 31-P3-2 | Cashier POS profile (shifts, close, tips) over the existing engine | Cashier UX on `apps/pos` core | ⏳ |
 | 31-P3-3 | Kitchen POS (KDS) — display, stations, bump/expedite | The owner's headline module | ⏳ |
 | 31-P3-4 | Menu/recipe engineering (BOM → food cost) + dish→lot traceability | Farm-to-plate | ⏳ |
@@ -2191,7 +2611,7 @@ scheduled below**. Status markers reflect reality today.
 | ID | Work package | Deliverable | Status |
 |---|---|---|---|
 | 31-P4-1 | Hotel: properties/rooms, reservations & folio, housekeeping | Hotel core (§4.19) | ⏳ |
-| 31-P4-2 | Hotel outlets reuse restaurant/retail POS + folio posting | §7 *hotel outlet* column | ⏳ |
+| 31-P4-2 | Hotel outlets reuse restaurant/retail POS + folio posting | §9 *hotel outlet* column | ⏳ |
 | 31-P4-3 | Food retail: lane POS + multi-lane, shifts/Z-reports | §4.11 | ⏳ |
 | 31-P4-4 | Scales / weighed items + expiry/FEFO | §4.11 P1 rows | ⏳ |
 | 31-P4-5 | ICE/tourism tax configuration (after DEC-3) | Config only — values supplied by finance | ⏳ |
@@ -2247,15 +2667,44 @@ scheduled below**. Status markers reflect reality today.
 | 31-P10-4 | Financial & insurance (operational software only, DEC-14) | §4.25 | ⏳ |
 | 31-P10-5 | Entertainment: venues, ticketing, memberships, concession POS | §4.27 | ⏳ |
 
+
+### Network model, kernel & predictions — tracking rows (SomaNetworkCore)
+
+| ID | Work package | Deliverable | Status |
+|---|---|---|---|
+| NET-1 | Two-crop model packs | Cannabis financial engine + food crops; permaculture stage packs | 📋 → ⏳ |
+| NET-2 | Single registration + work marketplace | "Te registras una sola vez" (CORE-1) + SomaWork (proximity/oficio/confianza) | 📋 → ⏳ |
+| NET-3 | Transparency ledger | Anonymized public ledger, multi-approval, real-work-only (DEC-24/26/27) | 📋 → ⏳ |
+| NET-4 | Farm sponsorship | Fixed-price, guaranteed supply, trial, provenance (DEC-29) | 📋 → ⏳ |
+| NET-5 | Home-buyer baskets | 2/4/6 persons, à-la-carte, 24–48h delivery | 📋 → ⏳ |
+| NET-6 | Affiliated POS ("etiqueta naranja") | Affiliation, SOMA menus, mobile markets | 📋 → ⏳ |
+| NET-7 | Food stamps ("sellos de comida") | 1 stamp = 1 product, valid forever (DEC-25) | 📋 → ⏳ |
+| NET-8 | Seed bank | Local seeds per region, origin + year, shared | 📋 → ⏳ |
+| NET-9 | Yachaq AI assistant | 24/7, photo diagnosis, WhatsApp (via §8.5) | 📋 → ⏳ |
+| NET-10 | Constitutional promises | Governance floors & engine objectives (§6.6) | ✅ spec |
+| CORE-1..15 | SomaNetworkCore kernel | Generic administration core (§8.2) | ⏳ (CORE-1/4/5/9/11/15 🔨) |
+| CORE-15 | SpiceDB authorization layer | Relationship schema, RBAC matrix, ZedTokens (§8.3) | 🔨 (Voyant seam) |
+| PRED-1 | Yield prediction | Voyant aggregates + stage schedules (§8.4) | ⏳ |
+| PRED-2 | Harvest window | Degree-days + moisture trend | ⏳ |
+| PRED-3 | Irrigation need | Soil-moisture + ETo water balance | ⏳ |
+| PRED-4 | Pest & disease risk | Weather + scouting + degree-days | ⏳ |
+| PRED-5 | Quality (cacao moisture/fermentation) | Voyant aggregates + LAB history | ⏳ |
+| PRED-6 | Demand / price (feeds engine §6.6) | Market orders + seasonality | ⏳ |
+| PRED-7 | Delivery time (SomaLogistics) | Distance/load/cold-chain | ⏳ |
+| AI-API | AI agent tool registry | Tool contract + registry (§8.5), idempotency, audit | ⏳ |
+| MEM-1..5 | Membership & PlanConfig | §6.3 per-member hybrid engine | ⏳ |
+| BILL-1..5 | Dynamic economic engine | §6.6 AI-calibrated rates + floors | ⏳ |
+| LOG-1..5 | Logistics & engine legs | §6.10 delivery-fee, payout floors, sponsorship | ⏳ |
+
 ---
 
-## 11. Assumptions, exclusions & approval
+## 13. Assumptions, exclusions & approval
 
 **Assumptions**
 - Odoo remains the sole fiscal/company truth (D1/D10); SMT emits no tax logic itself.
 - The generic layer (§2) is complete before any vertical launch — verticals never bypass it.
 - Industry codes are frozen at Phase 0 sign-off; changes after that follow §1.3 rules 1–6.
-- All verticals are specified at the same depth now; implementation order is §10 (DEC-10).
+- All verticals are specified at the same depth now; implementation order is §12 (DEC-10).
 
 **Exclusions (deliberately out of scope of this matrix)**
 - Any specific tax rate, base, exemption, threshold, regime, royalty or registration
@@ -2268,6 +2717,19 @@ scheduled below**. Status markers reflect reality today.
   platforms: 📋 spec-only placeholders, not commitments.
 - Non-Ecuador jurisdiction packs beyond the HR/compliance-pack mechanism already designed.
 
+**Scope freeze (v1.8)**
+
+The catalog (§1) is **FROZEN** as the implementation baseline: the 28 vertical codes and
+their frozen extension sets (§1.3) do not change during construction; any change follows
+§1.3 rules 1–6 and DEC-8 governance. The specialized modules (§4), the SOMA network model
+(§7), and the SomaNetworkCore specifications (§8) are frozen as the build baseline.
+Freezing the **catalog** is not verification of the **inner SRI/CIIU activity codes** —
+those remain **subject to DEC-9** before execution.
+
+**Execution board:** module workstream registration, assigned agents and the Definition of
+Done live in `docs/35_MODULE_WORK_REGISTRATION.md`. SFT-31 is the **scope of record**;
+docs/35 is the **execution ledger**.
+
 **Approval (ISO controlled-document sign-off)**
 
 | Role | Name | Signature / confirmation | Date |
@@ -2277,5 +2739,5 @@ scheduled below**. Status markers reflect reality today.
 | Architecture Lead | | ⏳ pending | |
 | Quality / Compliance | | ⏳ pending | |
 
-*End of controlled document SFT-31 v1.3.*
+*End of controlled document SFT-31 v1.8.*
 
