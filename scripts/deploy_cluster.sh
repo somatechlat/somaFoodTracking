@@ -47,9 +47,18 @@ for i in $(seq 1 60); do
   sleep 2
 done
 
-echo "==> seeding catalogs + master data (idempotent)"
+echo "==> seeding catalogs (idempotent)"
 docker compose exec -T sft-api python manage.py seed_agronomy
-docker compose exec -T sft-api python manage.py seed_master_data
+
+# seed_master_data creates DEMO rows (sectors, parcels, people, resources) in the
+# `soma-farms` tenant. The live database is REAL-DATA-ONLY (see purge_demo_data),
+# so the demo fixture runs ONLY on explicit request — fresh demo installs.
+if [ "${SFT_ALLOW_DEMO_SEED:-0}" = "1" ]; then
+  echo "==> seeding demo registry fixture (SFT_ALLOW_DEMO_SEED=1)"
+  docker compose exec -T sft-api python manage.py seed_master_data
+else
+  echo "==> demo registry fixture skipped (real-data-only database; set SFT_ALLOW_DEMO_SEED=1 for a demo install)"
+fi
 
 echo "==> smoke"
 curl -fsS http://localhost:8000/api/v1/health && echo
