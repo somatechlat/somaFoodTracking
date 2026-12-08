@@ -11,7 +11,7 @@
 | **http://localhost:8000/t/DEMO-LOT-002** | Second product story |
 | **http://localhost:8000/api/docs** | SomaCommon API — OpenAPI docs (interactive) |
 | **http://localhost:8000/admin/** | Django admin |
-| **http://localhost:8080** | Flutter client (one codebase → Android · iOS · Web, light/dark) |
+| **http://localhost:8080** | TypeScript PWA client — `soma-ts/` monorepo (React 18 + Vite, screens Home/Capture/Scan/Journey, light/dark) |
 
 ### Demo credentials
 
@@ -33,7 +33,8 @@ uv run python manage.py migrate
 
 # start everything
 uv run uvicorn somafoodtracking.asgi:application --port 8000 &
-python3 scripts/serve_flutter_web.py 8080 &
+cd soma-ts && npm ci && npm run build && cd ..      # TypeScript PWA (npm workspaces monorepo)
+python3 scripts/serve_web.py 8080 &                # serves soma-ts/apps/web/dist (SPA fallback)
 # seed demo data (idempotent — reprints credentials)
 uv run python manage.py seed_demo
 ```
@@ -157,25 +158,25 @@ black box; our domain never imports its code.
   sourced from its `docs/srs/` and `docs/ISO/` collections and marked `[VERIFY]` where the audit has
   not yet confirmed them.
 
-## 6. Software Stack & Clients — one codebase, every platform (ADR-SFT-005)
+## 6. Software Stack & Clients — TypeScript client platform (ADR-SFT-008; ADR-SFT-005 superseded by DEC-L24)
 
 | Layer | Choice |
 |---|---|
 | Backend | Django 5 LTS + DRF (`somafoodtracking/`, `apps/*`) — SomaCommon API, the single contract |
 | Ledger baseline | Postgres hash-chained events (`apps/core` + `apps/traceability/domain/hashing.py`) |
 | Ledger option | Hyperledger Fabric 2.5 (`foodtraze-network/`, `traze` chaincode) via `apps/interop/adapters/ledger.py` |
-| Clients | **Flutter 3.x (`somaflutter/`) — one Dart codebase → Android · iOS · Web · Desktop** |
-| Personalization | **Data, not code**: `portal.BrandingConfig` → `GET /api/v1/config/branding` → Flutter theme engine + web CSS variables |
-| Offline capture | `somaflutter/lib/src/core/offline/sync_queue.dart` — queued events with stable `Idempotency-Key` |
+| Clients | **TypeScript — `soma-ts/` npm-workspaces monorepo** (`packages/api-client`, `packages/sync`, `packages/branding`, `apps/web` = React 18 + Vite PWA). PWA-first on :8080; iOS/Android/desktop exports later from the same base |
+| Personalization | **Data, not code**: `portal.BrandingConfig` → `GET /api/v1/config/branding` → TS branding package (`packages/branding`) + web CSS variables |
+| Offline capture | `soma-ts/packages/sync` — IndexedDB outbox of queued events with stable `Idempotency-Key` |
 | Forms | Generated from the server CTE/KDE catalog (`GET /api/v1/config/event-types`) — one form engine, all 17 CTE types |
 
-Build/verify:
+Build/verify (Node 22):
 
 ```bash
 # backend (first run: generate secrets + start Postgres — see "Running locally" above)
 uv sync && uv run python manage.py migrate && uv run pytest -q
-# clients (same code for every platform)
-cd somaflutter && flutter test && flutter build web   # + apk / ipa / macos / windows
+# TypeScript client — npm workspaces (typecheck · lint · vitest · build; CI runs the same gates)
+cd soma-ts && npm ci && npm run typecheck && npm run lint && npm run test && npm run build
 ```
 
 ## 7. SOMA AI — intelligence everywhere (ADR-SFT-006)
@@ -200,14 +201,14 @@ simulated answers. Capabilities (`/api/v1/ai/*`):
 ## 8. Ground Rules (inherited)
 
 - New dependencies require a change record (ISO-EC-04 equivalent, SFT-00 §7) —
-  recorded in `pyproject.toml` / `pubspec.yaml` and the relevant ADR.
+  recorded in `pyproject.toml` / `soma-ts/package-lock.json` and the relevant ADR.
 - Multi-tenant: **1 database = 1 tenant** (ISO-EC-09 TEN-01 pattern).
 - All production credentials are per-tenant secrets (`identity.APICredential`, salted-hashed);
   never literals in code or docs (SEC-01 pattern). Runtime secrets live **only** in
   `somafoodtracking/secrets.json` — never in environment variables (SFT-09 §5.2). The demo
   credentials above are dev-only seeds.
 - Implementation status: **phase P1 delivered** — ISO doc set, SomaCommon API,
-  TrustQR portal, Flutter client, Odoo bridge slice, SOMA AI layer, CI.
+  TrustQR portal, TypeScript PWA client (`soma-ts/`), Odoo bridge slice, SOMA AI layer, CI.
 
 ## 9. License
 

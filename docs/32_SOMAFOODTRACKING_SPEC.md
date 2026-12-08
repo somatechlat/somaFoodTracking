@@ -77,7 +77,7 @@ farm-gate POS that *drives* Odoo for the legal fiscal document (ADR-SFT-007,
 flowchart TB
     subgraph USERS["Users & surfaces"]
         WEB["Farm console (Django templates)"]
-        MOB["Flutter field client (somaflutter)"]
+        MOB["TypeScript field client (soma-ts PWA)"]
         POSUI["SomaPos farm-gate POS UI (POS feature)"]
         PUB["Public QR journey /t/<lot>"]
         AIU["Yachaq AI assistant (chat / ask)"]
@@ -129,7 +129,7 @@ flowchart TB
  USERS & SURFACES                SOMAFOODTRACKING MODULE          SOMANETWORKCORE KERNEL         EXTERNAL TRUTHS
 ┌───────────────────┐           ┌──────────────────────────┐    ┌────────────────────────┐   ┌──────────────────────┐
 │ Farm console      │──────────▶│ Farm domain              │───▶│ Identity/RBAC (SpiceDB)│   │ Odoo 18 l10n_ec_*    │
-│ Flutter field app │           │  farms·land·people·sensors│    │ Membership/billing +   │   │  finance · inventory │
+│ TS PWA field app  │           │  farms·land·people·sensors│    │ Membership/billing +   │   │  finance · inventory │
 │ SomaPos POS UI    │──────────▶│  inputs·crops·packs      │    │  economic engine       │   │  SRI 01/06/07 ·      │
 │ Public QR journey │──────────▶│ Traceability seam        │───▶│ Master data · evidence │   │  clave de acceso     │
 │ Yachaq AI chat    │──────────▶│  CTE·lots·genealogy      │    │  audit · notifications │   │                      │

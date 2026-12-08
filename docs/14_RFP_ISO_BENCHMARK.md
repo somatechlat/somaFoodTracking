@@ -149,10 +149,10 @@ evidence (test, export artifact, or screenshot) and traceable to the reference.
 | ID | Requirement | Priority |
 |---|---|---|
 | REQ-21 | Multi-tenant (1 DB = 1 tenant), multi-farm, multi-user roles, cross-tenant isolation — enforced and tested | MUST (done) |
-| REQ-22 | One-codebase clients (Flutter: Android/iOS/Web/Desktop), branding-as-data, **dark + light** everywhere | MUST (done) |
+| REQ-22 | One-codebase clients (TypeScript: `soma-ts/` PWA now; iOS/Android/desktop exports later from the same base), branding-as-data, **dark + light** everywhere | MUST (done) |
 | REQ-23 | OpenAPI-first API (spec-first, à la Open Food Trust), RFC 9457 errors, idempotency, correlation IDs | MUST (done) |
 | REQ-24 | SOMA AI across the platform via the real Agent Zero agent; honest failure (no fabrication); audited | MUST (done) |
-| REQ-25 | Field-grade capture: offline queue with idempotent replay in Flutter | MUST |
+| REQ-25 | Field-grade capture: offline queue with idempotent replay in the TypeScript client (`soma-ts/packages/sync`, IndexedDB outbox) | MUST |
 | REQ-26 | Perf target: 24h-rule implies trace query < 60s p95 for 1M events; ingest ≥ 100 events/s sustained | MUST |
 | REQ-27 | Security: SEC-SFT-01..10, per-tenant secrets, audit trail; ISO 27001-aligned controls | MUST |
 | REQ-28 | Availability: 99.5% monthly; RPO ≤ 5 min, RTO ≤ 4 h | SHOULD |

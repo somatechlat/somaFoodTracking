@@ -207,7 +207,7 @@ land map (SFT-22). Governing rules that apply throughout C8:
 
 | ID | Requirement | Priority | Notes |
 |---|---|---|---|
-| FR-SFT-67 | The system SHALL let a farm **sell, transport, and emit SRI documents** (factura, guía de remisión) from the Flutter app through the Odoo bridge, scoped **per user · per farm · per RUC**. | Must | SFT-04; coordinated with the Odoo agent |
+| FR-SFT-67 | The system SHALL let a farm **sell, transport, and emit SRI documents** (factura, guía de remisión) from the TypeScript client (`soma-ts/`) through the Odoo bridge, scoped **per user · per farm · per RUC**. | Must | SFT-04; coordinated with the Odoo agent |
 | FR-SFT-68 | The system SHALL register production lots in Odoo (via the bridge) so farm output is a first-class ERP lot. | Must | |
 | FR-SFT-69 | The system SHALL provide a **farm-setup wizard** driven by the per-farm options (nursery on/off, crop types, lifecycle tuning, RUC/tenant, map). | Should | Deferred "at the end" per owner |
 

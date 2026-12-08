@@ -270,7 +270,7 @@ on top of this layer.
 | Notifications / email | ✅ all | ⏳ | Transactional notifications (user invited, threshold breached, stage due, order ready, invoice authorized). Channel config + templates per tenant ⏳ |
 | Settings (tenant-scoped, audited, module-toggling) | ✅ all | 🔨 | Settings panel + jurisdiction + SFT-native vs Odoo-sourced toggles 🔨 (SEC-3/SEC-4). Extends to vertical module toggles in Phase 2 |
 | API / portal | ✅ all | ✅ / 🔨 | Django REST API + console portal ✅; public/tenant portal & external-API keys 🔨 (SFT-07). All endpoints tenant-scoped by RUC ✅ |
-| Flutter mobile | ✅ all | 🔨 | `somaflutter` client for field/worker use ✅ structure / 🔨 parity with console. Vertical POS clients are separate surfaces (§9), sharing the same API and domain engines |
+| TypeScript mobile (PWA) | ✅ all | 🔨 | `soma-ts/` web PWA client for field/worker use ✅ structure / 🔨 parity with console (Flutter removed — DEC-L24; iOS/Android exports later from the same TS base). Vertical POS clients are separate surfaces (§9), sharing the same API and domain engines |
 
 **Generic-layer rules:**
 - No vertical module (§4) may duplicate a generic capability — it **extends** it (e.g. a menu
@@ -740,7 +740,7 @@ safety/environmental records. Regulated-tariff billing specifics are ⏳ (DEC-3)
 | Asset & network registry | ⏳ | P1 | Plants, substations, lines, pumps, tanks on the typed map (GIS reuse); asset hierarchy |
 | Service points & customers | ⏳ | P1 | Metered service points linked to master-data customers; contract refs |
 | Metering & consumption events | ⏳ | P1 | Meter reads (manual/smart), consumption events into the chain; Voyant as telemetry sink 🔨/⏳ |
-| Work orders (field crews) | ⏳ | P2 | Connect/disconnect, repairs, inspections; mobile Flutter for crews |
+| Work orders (field crews) | ⏳ | P2 | Connect/disconnect, repairs, inspections; mobile TypeScript PWA for crews |
 | Outage & incident management | ⏳ | P2 | Outage events, restoration tracking, notification engine for customers |
 | Billing inputs to Odoo | ⏳ | P1 | Periodic consumption → Odoo billing (utility document concept 📋 ⏳ DEC-3) |
 | Renewables production tracking | 📋 | P3 | Generation events per asset (kWh), performance ratios |
@@ -972,7 +972,7 @@ operations, routes/delivery, cold chain, dispatch/receipt, claims/returns. Widen
 | Lot-level order allocation | 🔨 | P1 | Order → pick → dispatch allocation (FIFO engine) ⏳ flow |
 | Expiry / FEFO (food flows) | ⏳ | P2 | FEFO picking for perishable customers; ageing reports |
 | Multi-depot | ⏳ | P2 | Several warehouses per tenant (venue dimension) |
-| Driver mobile & POD capture | ⏳ | P2 | Flutter driver app: stops, signature/photo POD → WORM |
+| Driver mobile & POD capture | ⏳ | P2 | TypeScript driver app (PWA → native export): stops, signature/photo POD → WORM |
 
 **Defining workflows**
 
@@ -1150,7 +1150,7 @@ charges, multi-venue.
 |---|---|---|---|
 | **Kitchen POS (KDS — kitchen display / expediting)** | ⏳ | P1 | Distinct kitchen surface: order queue by station, bump/ready states, prep timers, all-day counts. Phase 3 core. Emits kitchen-state events into the tenant chain |
 | **Cashier / user POS** | 🔨 | P1 | POS domain engine ✅ core: FIFO lot allocation, atomic sales, payments (cash/card/transfer/wallet + comprobante capture). SRI hand-off 🔨/⛔ (R-SFT-POS-06, §9). Cashier UX & shift/close ⏳ |
-| Tableside / mobile ordering | ⏳ | P2 | Flutter floor-ordering client → same order model as KDS + cashier |
+| Tableside / mobile ordering | ⏳ | P2 | TypeScript floor-ordering client → same order model as KDS + cashier |
 | Table & reservation management | ⏳ | P2 | Tables, sections, covers, reservations, wait list (booking engine reuse) |
 | Menu / recipe engineering (BOM → food cost) | ⏳ | P1 | Menu items composed from ingredient BOMs over master data; theoretical food cost, yield & waste — **BOM makes ingredient-level traceability possible** |
 | Ingredient-level traceability (farm-to-plate) | ⏳ | P2 | Dish → recipe → ingredient lots (from `agriculture`/`agri_processing`/`wholesale_distribution` tenants via lot references). The platform's core differentiator |
@@ -1192,7 +1192,7 @@ lines ⏳ (DEC-3); venue ↔ establishment mapping ⏳ (DEC-2).
 
 **Dependencies on generic platform:** Odoo finance seam · POS engine · booking engine · event
 chain (dish/lot links are food-safety relevant) · master data (staff, stations) · RBAC
-(cashier ≠ cook ≠ manager) · settings (venue, tax, tip policy) · Flutter (tableside) ·
+(cashier ≠ cook ≠ manager) · settings (venue, tax, tip policy) · TypeScript PWA (tableside) ·
 notifications.
 
 ### 4.19 `hotel` — Hotel & lodging (Phase 4)

@@ -61,7 +61,7 @@ developer laptop and in production — **only deployment configuration differs**
 | Layer | Name | Technology (locked) | Responsibility (locked) |
 |---|---|---|---|
 | **L0** | Edge / devices | **TypeScript agents** (MQTT.js, serialport, WebSerial/USB) | POS peripherals (ESC/POS printers, scales, scanners); sensor gateways pushing telemetry to Voyant (`voyant/sensors/<id>/telemetry`). Edge agents are dumb pipes + peripheral drivers — no business logic at the edge. |
-| **L1** | Clients | **TypeScript** (PWA now; iOS/Android/desktop exports later, one `soma-ts` monorepo) | All user-facing clients. **Flutter REMOVED** (owner decision 2026-12-08; migration in progress). |
+| **L1** | Clients | **TypeScript** (PWA now; iOS/Android/desktop exports later, one `soma-ts` monorepo) | All user-facing clients. **Flutter REMOVED** (owner decision 2026-12-08; migration landed — `somaflutter/` deleted, `:8080` serves the PWA). |
 | **L2** | API | **Django 5.2 LTS · DRF + drf-spectacular** (existing APIs — kept) + **Django Ninja** (new SomaNetworkCore public API + Yachaq AI tool boundary) | HTTP boundary. OpenAPI → TypeScript client codegen (`openapi-typescript`) so the client is **generated from the server contract**. Ninja Pydantic schemas double as AI tool JSON schemas. |
 | **L3** | Domain kernel | **SomaNetworkCore** (Python/Django, extracted as its own package per DEC-23; cf. DEC-L8) | Identity/SpiceDB integration, membership/billing, master data, traceability kernel, market TRANSACTIONS, audit, AI tool boundary. Vertical products = Django apps on top (zero vertical logic in the core). |
 | **L4** | Events | **Apache Kafka (KRaft) + transactional outbox** | Every domain event and cross-system transaction. Partition keys = tenant/RUC. DLQ per consumer. Exactly-once semantics (transactional producers + idempotent consumers). |
@@ -184,7 +184,7 @@ flowchart TB
  └────────────────────────────────┬─────────────────────────────────────────────────┘
  ┌────────────────────────────────┴─────────────────────────────────────────────────┐
  │ L1 Clients        TypeScript — PWA now; iOS/Android/desktop later (soma-ts)      │
- │                    Flutter REMOVED (owner decision, migration in progress)       │
+ │                  Flutter REMOVED (owner decision — migration landed)             │
  └────────────────────────────────┬─────────────────────────────────────────────────┘
  ┌────────────────────────────────┴─────────────────────────────────────────────────┐
  │ L0 Edge/devices   TypeScript agents — MQTT.js · serialport · WebSerial/USB       │
@@ -206,7 +206,7 @@ flowchart TB
 | **Rust** | **Measured seams only** (§3.2) | Performance and integrity-critical code where a benchmark or a proof obligation justifies a second language. Everything not listed in §3.2 is Python or TypeScript. |
 
 **Flutter is REMOVED** (owner decision 2026-12-08, DEC-L24/DEC-L10 supersession): no new
-Flutter/Dart code; `somaflutter/` is migration residue and is not part of the stack.
+Flutter/Dart code; `somaflutter/` was deleted when the TypeScript migration landed (DEC-L24) and is not part of the stack.
 
 ### 3.2 Rust seam policy (locked — exhaustive)
 

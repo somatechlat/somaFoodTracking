@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # 34 — Owner Decisions & Scope Freeze: Complete Project Decision Log
 
-**Document ID:** SFT-34 · **Version:** 1.1 · **Date:** 2026-12-08
+**Document ID:** SFT-34 · **Version:** 1.3 · **Date:** 2026-12-08
 **Author:** SomaFoodTracking project team · **Owner:** Platform Owner (project owner)
 **Status:** FROZEN / APPROVED — scope freeze v1.x (owner approval 2026-12-08, §8) ·
 **Review cycle:** on any owner ruling that supersedes a DEC-L row (append-only, never rewrite)
@@ -22,6 +22,8 @@ ISO 31000:2018 (open-risk tracking)
 |---|---|---|---|
 | 1.0 | 2026-12-08 | SomaFoodTracking project team | Initial issue — the authoritative, complete record of every owner ruling of the project conversation: decision register DEC-L1…DEC-L24 (reality rule, no dead-end forms, TDD + quality gates, Odoo/Soma truth split, multi-company by RUC, tenant wizard order, multi-vertical tenants, SomaNetworkCore kernel + vertical products, enterprise-scale rules, locked stack, failsafe/replication, SOMA MARKET, membership monetization (hybrid — DEC-16), restaurants/logistics economics, soma.lat network model, Yachaq AI, Voyant predictions, 28-vertical SRI catalog, multi-agent execution, documentation-first process, scope freeze 2026-12-08, first real targets, open-items register, client platform migration to TypeScript); documented-rulings mapping (§4); cross-reference map (§5); honest-gaps register (§6); open-items register (§7); ISO approval block (§8) |
 | 1.1 | 2026-12-08 | SomaFoodTracking project team | **Three new owner decisions (DEC-L25…DEC-L27) appended to the register.** DEC-L25 API framework policy (DRF + drf-spectacular kept for existing console/portal/interop APIs; Django Ninja for the new SomaNetworkCore public API + Yachaq AI tool boundary; OpenAPI → TypeScript codegen via openapi-typescript into soma-ts; one auth stack). DEC-L26 Rust seam policy (Rust as a scalpel: hash-chain/Merkle verification engine behind PyO3/maturin with conformance tests, measured Kafka hot paths, edge firmware; Fabric chaincode is Go/TS; everything else Python/TypeScript). DEC-L27 algorithms live in Voyant (all algorithms — pricing, proximity/matching, demand/price prediction, economic-equilibrium calibration, sensor aggregation — managed in Voyant as versioned artifacts; SomaNetworkCore consumes and enforces, records applied rate version on every transaction; governance values never touched by Voyant; last-published-version fallback; "Voyant computes · Soma decides & records · Odoo charges · Fabric proves"). §4 mapping extended; §6 honest-gaps register annotated: gaps 1–13 marked **closure in flight** via the concurrent `docs/31` re-land (v1.3–v1.8 content) and `docs/35_MODULE_WORK_REGISTRATION.md` |
+| 1.3 | 2026-12-08 | SomaFoodTracking project team | **§6 gap register re-verified against disk (evidence-based closure).** After the SFT-31 v1.8 re-land, SFT-35 creation, the OI-12 sweep and the SFT-31 micro-sweep (5 stale Flutter mentions → TypeScript): gaps 1–6, 10, 13 CLOSED with on-disk evidence; gaps 7, 8, 9, 11 remain OPEN (closure expected with WS-PROD wizard wave and WS-CORE quality/CI); gap 12 = genuinely open DEC-L23 questions tracked in §7. Honest history note: an earlier agent report claiming SFT-31 at "v1.7 / 3,774 lines" was a false overclaim — disk was at v1.3; verified before and after every write since |
+| 1.2 | 2026-12-08 | SomaFoodTracking project team | **OI-12 closed — Flutter/Dart → TypeScript docs sweep (DEC-L24).** Every stale "Flutter/Dart" client reference in the issued doc set corrected to the TypeScript reality (`soma-ts/` npm-workspaces monorepo: packages/api-client, packages/sync, packages/branding, apps/web = React 18 + Vite PWA; `somaflutter/` deleted; `scripts/serve_web.py` serves `soma-ts/apps/web/dist`; native exports later from the TS base per DEC-L24). Files swept: README.md, NOTICE (TypeScript/npm dependencies → `soma-ts/package-lock.json`), `docs/adr/ADR-005-client-stack-flutter.md` (prominent SUPERSEDED block — history preserved, not rewritten) + new successor `docs/adr/ADR-SFT-008-client-stack-typescript.md`, docs 00/02/04/12/14/15/20/28/30/32 (docs/15 = dated review: Flutter findings marked historical), `docs/plans/2026-12-05-MASTER-REMEDIATION-PLAN.md`, `docs/plans/2026-12-07-agri-software-benchmark.md`, `docs/plans/2026-12-07-openagri-integration-plan.md`, `docs/plans/2026-12-08-cannabis-software-benchmark.md`. **Deferred: `docs/31`** (concurrent writer mid-re-land v1.3→v1.8; 5 stale mentions pending a follow-up micro-sweep). The pending SFT-30 §1/§3.1.5 "Flutter tier" edits referenced by DEC-L10/DEC-L24 are now applied; §6 gap 13 resolved |
 
 ---
 
@@ -74,7 +76,7 @@ or "this log (SFT-34)" when no other doc carries it yet — see the honest-gaps 
 | DEC-L7 | 2026-12-08 | **Multi-vertical tenants.** One company can run several verticals at once (e.g. farm + restaurant): one registration, multi-role users (farm/worker/buyer/driver). | ✅ owner-ruled | SFT-31 §1.6 (multi-vertical tenant model) + DEC-4/DEC-21 |
 | DEC-L8 | 2026-12-08 | **Kernel vs products.** SomaNetworkCore = the generic kernel (identity, membership/billing + dynamic economic engine, master data, events, evidence, audit, AI agent API). Vertical products run ON it: SomaFoodTracking (agriculture), SomaRestaurantManager, SomaLogistics, SomaHotelManager, SomaRetailPOS, SomaMarketplace, etc. **Zero vertical logic in the core — extension points only.** Core extraction as its own package from Phase 2 (approved default). | ✅/⏳ owner-ruled (core-package extraction ⏳) | SFT-32 §2 (SomaNetworkCore kernel services, "generic, vertical-blind", shared never forked) · SFT-31 §3 (cross-vertical reuse: generic engines vs vertical plugins) · the full product-name list and "core as own package from Phase 2" are recorded here (SFT-34); SFT-31 §10 Phase 2 to carry the work item in a later docs sweep |
 | DEC-L9 | 2026-12-08 | **Enterprise scale by configuration.** Built for millions of users on limited resources and one machine: scale is **deployment configuration only, never a rewrite**. Statelessness, async processing via Kafka, config-over-code, partition-ready event log. | ✅ owner-ruled | SFT-30 §1 ("the stack is identical on a developer laptop and in production; only deployment configuration differs") + §3.1 ("promoting to production changes deployment configuration only — zero code change") + §3.1.5 (stateless replicas) + §4 (event-sourced write path) |
-| DEC-L10 | 2026-12-08 | **Stack locked.** Apache Kafka (event/transaction backbone, transactional outbox, tenant/RUC partitions) · MinIO (WORM evidence + vectors) · HashiCorp Vault (secrets; `secrets.json` dev-only) · PostgreSQL · SpiceDB (authorization — also used by Voyant) · FoodTraze / Hyperledger Fabric (NOTARY for tamper-proofing — adopted, never a self-built blockchain) · Odoo 18 Ecuador + MCP gateway · Django 5 + client platform (Flutter — **superseded by DEC-L24: TypeScript**) · Voyant = THE sensor-data platform of record (ALL sensor data consumed/saved/calculated there; SFT keeps only registry + metric catalog + thresholds) · Redis DEMOTED (cache only, droppable). | ✅ owner-ruled (client tier amended by DEC-L24) | SFT-30 §1 (locked stack table: Kafka, MinIO, Vault, PostgreSQL, Fabric notary, Odoo 18 + MCP, Django 5, Voyant, Redis demoted) + §5 (Voyant division of capacity) + §7 (non-goals: no self-built blockchain, Redis droppable) · SpiceDB: SFT-30 §5.3 · Flutter line in SFT-30 pending update (⏳ docs sweep, see DEC-L24) |
+| DEC-L10 | 2026-12-08 | **Stack locked.** Apache Kafka (event/transaction backbone, transactional outbox, tenant/RUC partitions) · MinIO (WORM evidence + vectors) · HashiCorp Vault (secrets; `secrets.json` dev-only) · PostgreSQL · SpiceDB (authorization — also used by Voyant) · FoodTraze / Hyperledger Fabric (NOTARY for tamper-proofing — adopted, never a self-built blockchain) · Odoo 18 Ecuador + MCP gateway · Django 5 + client platform (Flutter — **superseded by DEC-L24: TypeScript**) · Voyant = THE sensor-data platform of record (ALL sensor data consumed/saved/calculated there; SFT keeps only registry + metric catalog + thresholds) · Redis DEMOTED (cache only, droppable). | ✅ owner-ruled (client tier amended by DEC-L24) | SFT-30 §1 (locked stack table: Kafka, MinIO, Vault, PostgreSQL, Fabric notary, Odoo 18 + MCP, Django 5, Voyant, Redis demoted) + §5 (Voyant division of capacity) + §7 (non-goals: no self-built blockchain, Redis droppable) · SpiceDB: SFT-30 §5.3 · Flutter line in SFT-30 superseded — §1/§3.1.5 updated to the TypeScript client in the OI-12 docs sweep (✅ 2026-12-08) |
 | DEC-L11 | 2026-12-08 | **Failsafe & replication per component** (dev vs production): Kafka RF 3 / min.insync.replicas 2, PostgreSQL sync standby, MinIO erasure coding EC:4, Vault Raft, DLQ handling, idempotency, circuit breakers, restore tests, failure drills. | ✅ owner-ruled (targets ⏳ until first production deployment) | SFT-30 §3 (per-component strategies §3.1, cross-cutting patterns §3.2, honest degradation §3.3, backup discipline §3.4, RPO/RTO §3.5, failure drills §3.6) |
 | DEC-L12 | 2026-12-08 | **SOMA MARKET.** Restaurants, retail and distributors buy inventory from active farms: network catalog; sourcing by proximity (real GPS) / quality (grades + labs) / price; purchase → dispatch → receipt into buyer inventory/POS; **traceability crosses tenants** (farm-to-plate; a recall spans both tenants); money never moves inside Soma — Odoo issues the invoices. | ✅ owner-ruled | SFT-31 §5 (Soma Market: §5.2 catalog, §5.3 sourcing/matching, §5.4 purchase flow, §5.5 cross-tenant traceability) + DEC-17 (money never moves inside SMT) · SFT-33 §10 (SomaMarketplace interaction, Phase 3.5) |
 | DEC-L13 | 2026-12-08 | **Membership monetization — THE MEMBER PAYS (never Soma).** Hybrid model per member: fixed fee (e.g. USD 500/year) OR % commission on that member's sales — switchable and versioned. **Commission FLOORS are the only hard-coded values**; everything else is AI-calibrated toward FINANCIAL EQUILIBRIUM (dynamic economic engine: farm gate · packing · quality · transport · logistics · platform cut · buyer price). Soma is ALSO a first-class supplier to the network (seeds, JADAM inputs, onboarding kits) — governance ruling on platform-as-vendor fairness remains open (§7). | ✅/⏳ owner-ruled (equilibrium parameters + platform-as-vendor governance ⏳) | SFT-31 §9 **DEC-16** (owner ruling 2026-12-08: hybrid — per-member fixed fee OR %-of-sales; the fee model is set by the owner) · economic-engine seam: SFT-32 §2.1 ("Membership & billing + dynamic economic engine") · SFT-33 §9/§10 (fees/settlement via the kernel, ⏳ DEC-16) · the "member pays, never Soma", floors-only hard-coding, equilibrium parameterization and platform-as-vendor model are recorded here (SFT-34) |
@@ -110,7 +112,7 @@ Every row below was verified on disk in the issued doc set at the time of this i
 | Multi-vertical tenants (1 primary + 0..N secondaries) | DEC-L7 | SFT-31 §1.6 + DEC-4/DEC-21 |
 | SomaNetworkCore kernel (vertical-blind, never forked) | DEC-L8 | SFT-32 §2 · SFT-31 §3 |
 | Scale = deployment config only; stateless; Kafka async | DEC-L9 | SFT-30 §1/§3.1/§3.1.5/§4 |
-| Locked stack (Kafka · MinIO · Vault · PostgreSQL · SpiceDB · Fabric notary · Odoo 18 + MCP · Django 5 · Voyant SoR · Redis demoted) | DEC-L10 | SFT-30 §1/§5/§7 (Flutter tier ⏳ DEC-L24) |
+| Locked stack (Kafka · MinIO · Vault · PostgreSQL · SpiceDB · Fabric notary · Odoo 18 + MCP · Django 5 · Voyant SoR · Redis demoted) | DEC-L10 | SFT-30 §1/§5/§7 (client tier = TypeScript, updated in the OI-12 sweep ✅ DEC-L24) |
 | Failsafe & replication (RF 3/ISR 2, sync standby, EC:4, Vault Raft, DLQ, idempotency, circuit breakers, restore tests, drills) | DEC-L11 | SFT-30 §3 |
 | SOMA MARKET (catalog, sourcing, purchase→dispatch→receipt, cross-tenant traceability, Odoo invoices) | DEC-L12 | SFT-31 §5 + DEC-17 · SFT-33 §10 |
 | Membership fees & commission register (DEC-16, hybrid) | DEC-L13 | SFT-31 §9 DEC-16 · economic-engine seam SFT-32 §2.1 · SFT-33 §9/§10 |
@@ -141,7 +143,7 @@ reference on the named side:
 | SFT-31 ↔ SFT-32 | ✅ clean — SFT-32 "Related" + §1 cite SFT-31 §4.1/§5; SFT-31 scope freeze treats SFT-32 as the agriculture build spec |
 | SFT-31 ↔ SFT-33 | ✅ clean — SFT-33 "Related" cites SFT-31 §7 (POS matrix) + §5 (Soma Market) |
 | SFT-32 ↔ SFT-33 | ✅ clean — mutual "Related" cross-references (SFT-32 line on `docs/33_SOMAPOS_SPEC.md`; SFT-33 line on `docs/32_SOMAFOODTRACKING_SPEC.md`) |
-| SFT-34 ↔ SFT-30 | ✅ — DEC-L9/L10/L11 cite SFT-30 §1/§3/§5/§7; DEC-L24 notes the pending Flutter→TS edit in SFT-30 §1 (⏳) |
+| SFT-34 ↔ SFT-30 | ✅ — DEC-L9/L10/L11 cite SFT-30 §1/§3/§5/§7; DEC-L24's pending Flutter→TS edit in SFT-30 §1 is done (✅ OI-12 sweep) |
 | SFT-34 ↔ SFT-31 | ✅ one-directional by design at issue time — this log cites SFT-31 extensively (§1.6, §5, §7, §8, §9 DEC register). SFT-31's scope-freeze marking + pointer to SFT-34 is being applied by the concurrent SFT-31 docs sweep (⏳ — this log does NOT edit SFT-31) |
 | SFT-34 ↔ SFT-32 / SFT-33 | ✅ — DEC-L2/L8/L13/L16/L17/L20 cite both product specs; product specs issued before this log, so their back-reference to SFT-34 is a later-docs-sweep item (⏳) |
 | SFT-35 (work registration board) | ⏳ reserved, not yet issued — DEC-L19 points to it; it must reference SFT-30/31/32/33/34 and the A2A channel when issued |
@@ -164,41 +166,44 @@ gap whose content does not actually land reverts to open at the next revision of
 new stack rulings DEC-L25…DEC-L27 are documented here and referenced by name to
 `docs/36_MASTER_STACK_DEFINITION.md` (landing concurrently).
 
-1. **[closure in flight]** **DEC-L14 entirely** — restaurant spot-purchase dynamics, farm sponsorship contract
-   exception (fixed annual price, story on menu, 3-month trial), and logistics worker pay per
-   box/task/route with floors: not in SFT-31 §4.16/§4.18 or anywhere else.
-2. **[closure in flight]** **DEC-L15 network model (most of it)** — two-crop model (cannabis finances fresh food,
-   permaculture), radical money transparency with the public hash-chain ledger, the
-   illustrative 15%/85% split (engine-calculated), multi-approval payment governance, food
-   stamps ("sellos de comida"), per-farm seed bank (origin + year), work marketplace, and the
-   constitutional promises (of-all-for-all, knowledge free, land for growing).
-3. **[closure in flight]** **DEC-L13 detail** — "THE MEMBER PAYS (never Soma)", the hybrid mechanics (fixed fee e.g.
-   USD 500/year OR %-of-sales, switchable, versioned), "floors are the only hard-coded values",
-   the AI-calibrated equilibrium parameterization (farm gate · packing · quality · transport ·
-   logistics · platform cut · buyer price), and Soma as first-class vendor (seeds, JADAM
-   inputs, onboarding kits). SFT-31 DEC-16 carries the ruling headline only.
-4. **[closure in flight]** **DEC-L8 detail** — the vertical product-name list (SomaRestaurantManager, SomaHotelManager,
-   SomaRetailPOS, SomaMarketplace …) and "core extraction as its own package from Phase 2".
-5. **[closure in flight]** **DEC-L17 detail** — the full numbered PRED-1… catalog (yield, harvest windows, irrigation,
-   pest/disease risk, quality, market demand/price → economic engine, delivery time). SFT-32
-   §6.4 carries only forecast / pest-disease / irrigation PRED rows.
-6. **[closure in flight]** **DEC-L16 detail** — the tool-registry convention for module agents.
-7. **[closure in flight]** **DEC-L5 detail** — credential delivery by email (SMTP) with console fallback until SMTP
-   lands; `erp_ref` anchoring wording.
-8. **[closure in flight]** **DEC-L6 detail** — modules AND features enable/disable granularity; "everything editable
-   after creation" as an explicit guarantee.
-9. **[closure in flight]** **DEC-L22** — CANNACHAIN S.A.S. as first cannabis tenant with RUC 1793125212001 (issued docs
-   say only "CANNACHAIN-style tenant").
-10. **[closure in flight]** **DEC-L19** — the work registration board itself (`docs/35`, reserved) and the
-    serialized-tests / file-scope-fence / definition-of-done conventions.
-11. **[closure in flight]** **DEC-L3 detail** — the exact five quality gates (ruff, black, pyright, check,
-    makemigrations) and the "commits under project identity, no AI attribution" rule are
-    evidenced in the A2A ledger and SFT-00/SFT-28/SFT-11 but not stated together as one
-    normative list.
-12. **[closure in flight]** **DEC-L23 items not in any issued doc** — SMTP credentials, food-stamp legal/fiscal
-    treatment, platform-as-vendor governance.
-13. **[closure in flight]** **DEC-L24** — the TypeScript client platform (React + Vite monorepo `soma-ts/`, PWA-first)
-    is new with this ruling; SFT-30 §1 still lists Flutter (update ⏳).
+Closure status re-verified against disk on 2026-12-08 after the SFT-31 v1.8 re-land, the SFT-35
+board creation and the OI-12 docs sweep. Each row closed only where grep evidence exists.
+
+ 1. ✅ **CLOSED (2026-12-08)** **DEC-L14** — restaurant spot-purchase dynamics, farm sponsorship
+    contract exception (fixed annual price, story on menu, 3-month trial), and logistics worker
+    pay per box/task/route with floors: now in SFT-31 §6.10 + LOG rows (verified on disk).
+ 2. ✅ **CLOSED (2026-12-08)** **DEC-L15 network model** — two-crop model, money-transparency
+    ledger, 15%/85% split (engine-calculated), multi-approval governance, food stamps, seed
+    bank, work marketplace, constitutional promises: now in SFT-31 §7, NET-1…10 (verified).
+ 3. ✅ **CLOSED (2026-12-08)** **DEC-L13 detail** — "THE MEMBER PAYS (never Soma)", hybrid
+    mechanics (fixed fee OR %-of-sales, switchable, versioned), floors-only hard-coding,
+    equilibrium parameterization, Soma-as-supplier: now in SFT-31 §6.1–6.9 (verified).
+ 4. ✅ **CLOSED (2026-12-08)** **DEC-L8 detail** — the vertical product-name list and
+    core-extraction ruling: now in SFT-31 §8 naming table (28 verticals) + DEC-23 (verified).
+ 5. ✅ **CLOSED (2026-12-08)** **DEC-L17 detail** — the full PRED-1…7 catalog: now in SFT-31 §8.4
+    (yield, harvest window, irrigation, pest/disease, quality, demand/price, delivery time).
+ 6. ✅ **CLOSED (2026-12-08)** **DEC-L16 detail** — the AI tool-registry convention: now in
+    SFT-31 §8.5 (tool · module · SpiceDB permission · side effects · idempotency · audit).
+ 7. **[OPEN — verified]** **DEC-L5 detail** — SMTP/console-fallback credential-delivery wording
+    exists only in this log; closure expected with the wizard/provisioning wave (WS-PROD).
+ 8. **[OPEN — partially closed]** **DEC-L6 detail** — the feature-toggle matrix landed (SFT-32 §4),
+    but the explicit "everything editable after creation" guarantee belongs to the wizard spec;
+    closure expected with WS-PROD.
+ 9. **[OPEN — verified]** **DEC-L22** — CANNACHAIN S.A.S. + RUC 1793125212001 is recorded in this
+    log but appears in no other issued doc (verified: 0 hits in SFT-31/32/33); to be stated in
+    the wizard/provisioning wave's real-tenant fixtures.
+10. ✅ **CLOSED (2026-12-08)** **DEC-L19** — the work registration board exists: SFT-35 (47
+    workstreams, fenced paths, sequencing, shared-infra rules, 7-point Definition of Done).
+11. **[OPEN — partially closed]** **DEC-L3 detail** — the five quality gates are enforced in
+    practice and referenced in SFT-35, but the exact normative list (ruff, black, pyright,
+    check, makemigrations + "commits under project identity, no AI attribution") is not yet
+    stated in one place. Closure expected with the WS-CORE quality/CI workstream.
+12. **[OPEN — tracked items, not doc gaps]** **DEC-L23 items** — SMTP credentials, food-stamp
+    legal/fiscal treatment, platform-as-vendor governance: genuinely open questions, tracked
+    in §7 (OI rows).
+13. ✅ **CLOSED (2026-12-08)** **DEC-L24** — TypeScript client platform: `soma-ts/` landed,
+    `somaflutter/` deleted, SFT-30/31/32 + README/NOTICE + ADR-005/ADR-SFT-008 swept to the TS
+    reality (OI-12 sweep + the SFT-31 micro-sweep).
 
 ---
 
@@ -217,7 +222,7 @@ new stack rulings DEC-L25…DEC-L27 are documented here and referenced by name t
 | OI-9 | CAN-F3 — missing `destruction` CTE type (waste/destruction flows) | Architects + compliance | SFT-31 §4.1 + DEC-15 | ⏳ post-freeze (approved default active) |
 | OI-10 | G-SEC-05 — no MFA; OIDC not wired (external IdP needed) | Platform Owner | SFT-09 · SFT-28 SEC-5 | ⛔ external IdP |
 | OI-11 | 13 labour-law items need re-verification against the Registro Oficial | Compliance owner | SFT-27 (needs-verification markers) | ⏳ post-freeze (approved default active) |
-| OI-12 | SFT-30 stack line "Flutter" → TypeScript client (DEC-L24) | Docs sweep (this team) | DEC-L24 | ⏳ later docs sweep |
+| OI-12 | Client-platform docs sweep: stale "Flutter/Dart" references → TypeScript reality (DEC-L24) | Docs sweep (this team) | DEC-L24 | ✅ CLOSED (2026-12-08) — swept: README.md, NOTICE, `docs/adr/ADR-005-client-stack-flutter.md` (superseded block) + new `docs/adr/ADR-SFT-008-client-stack-typescript.md`, docs 00/02/04/12/14/15/20/28/30/32, `docs/plans/2026-12-05-MASTER-REMEDIATION-PLAN.md`, `docs/plans/2026-12-07-agri-software-benchmark.md`, `docs/plans/2026-12-07-openagri-integration-plan.md`, `docs/plans/2026-12-08-cannabis-software-benchmark.md`. **Deferred: `docs/31`** (concurrent writer mid-re-land v1.3→v1.8 — 5 stale mentions; follow-up micro-sweep) · A2A channel files left untouched (append-only) |
 | OI-13 | SFT-00 document register stale (SFT-25…SFT-34 unlisted); SFT-35 reserved | Docs sweep (this team) | SFT-00 §3 | ⏳ later docs sweep |
 | OI-14 | Back-references to SFT-34 from SFT-31/32/33 | Docs sweep (this team) | §5 of this log | ⏳ later docs sweep |
 

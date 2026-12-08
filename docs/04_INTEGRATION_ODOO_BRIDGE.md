@@ -118,7 +118,7 @@ audit + Hyperledger requirement). This is the open contract question with the Od
 
 | # | Flow | Direction | Mechanism | Scoping |
 |---|---|---|---|---|
-| F10 | Sell + emit SRI factura (01) / guía de remisión (06) | Soma (Flutter) → Odoo | MCP `create_invoice` + `post_invoice` (→ clave de acceso + SRI status) | per user · per farm · per RUC (company) |
+| F10 | Sell + emit SRI factura (01) / guía de remisión (06) | Soma (TypeScript client `soma-ts/`) → Odoo | MCP `create_invoice` + `post_invoice` (→ clave de acceso + SRI status) | per user · per farm · per RUC (company) |
 | F11 | Register production lot | Soma → Odoo | `stock.lot` + agro attrs (via write tool or JSON-RPC — see gap above) | per farm |
 | F12 | Transport (guía de remisión) | Soma → Odoo | `l10n_ec_stock` `stock.picking` (driver/vehicle/reason) | per RUC |
 | F13 | On-chain review (later) | Odoo ↔ Hyperledger | Verify event hashes anchored by FR-SFT-66 via the ledger port `verify()` | per tenant |

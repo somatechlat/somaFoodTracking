@@ -4,6 +4,11 @@
 > The active deliverable is
 > `2026-12-07-openagri-algorithm-reference.md` (native Django modules, algorithm reference).
 > This document is kept for historical context only (service inventory, API surfaces).
+>
+> **Client-stack note (2026-12-08):** Flutter/Dart was the client at the time of writing —
+> superseded by DEC-L24 on 2026-12-08 (TypeScript `soma-ts/` PWA). The references below have
+> been updated to the TypeScript client; the historical record is preserved here and in
+> `docs/34_OWNER_DECISIONS_AND_SCOPE_FREEZE.md` (DEC-L24).
 
 **Date:** 2026-12-07
 **Status:** Plan (no code written yet) — SUPERSEDED, see banner
@@ -237,17 +242,17 @@ private Docker network and is reached through the GateKeeper proxy
 
 - TypeScript/React 19 + Vite PWA (FullCalendar, Mapbox token optional), nginx in Docker.
   Talks to `VITE_API_URL` = GateKeeper `/api/` and rides the proxy. Not needed for the
-  Django/Flutter integration (SomaFood has its own UIs) — skip unless you want the demo UI.
+  Django/TypeScript-client integration (SomaFood has its own UIs) — skip unless you want the demo UI.
 
 ---
 
-## 3. Integration plan: SomaFoodTracking (Django 5 + Flutter) + OpenAgri
+## 3. Integration plan: SomaFoodTracking (Django 5 + TypeScript PWA client) + OpenAgri
 
 SomaFood runtime facts (from `docker-compose.yml` + `somafoodtracking/settings.py`):
 - Compose project `sft`, containers `sft-*`, network **`sft-net`** (bridge), plus an
   external `voyant_cluster` network for the sensor connector.
 - `sft-postgres` (Postgres 16, 2 GB), `sft-redis` (512 MB), `sft-api` (Django, 1.5 GB),
-  `sft-worker` (Celery, 1 GB), `sft-beat` (512 MB), `sft-web` (Flutter web, 768 MB),
+  `sft-worker` (Celery, 1 GB), `sft-beat` (512 MB), `sft-web` (TypeScript PWA, 768 MB),
   `sft-edge` (nginx, 256 MB). **Sum of mem_limits ≈ 6.0 GB** on an 8 GB cap → only
   ~2 GB of headroom for everything new.
 - Secrets live ONLY in `somafoodtracking/secrets.json` (mounted read-only) — SEC-SFT-06.
@@ -287,7 +292,7 @@ Total new memory ≈ **1.3 GB** → cluster total ≈ 7.3 GB, inside the 8 GB ca
 
 All new containers: `networks: [sft-net]`, no published ports (Django reaches them at
 `http://sft-oa-weather:8004` etc.), `restart: unless-stopped`, healthchecks copied from
-`OpenAgri-Deployment/docker-compose.yml`. Only `sft-api` calls them; the Flutter apps keep
+`OpenAgri-Deployment/docker-compose.yml`. Only `sft-api` calls them; the TypeScript PWA client keeps
 talking to `sft-edge` only.
 
 **Option B — full OpenAgri stack (later).** Add `farmcalendar` (8002) + its Postgres,
@@ -300,7 +305,7 @@ GateKeeper earns its keep only when non-SomaFood clients (OpenAgri dashboard, th
 parties) must consume the same services with entitlements.
 
 **Port collision check:** OpenAgri uses 8001–8007 internally; SomaFood publishes only
-127.0.0.1:8000 (edge) and 127.0.0.1:8080 (Flutter web), and 127.0.0.1:5433 (Postgres).
+127.0.0.1:8000 (edge) and 127.0.0.1:8080 (TypeScript PWA web), and 127.0.0.1:5433 (Postgres).
 No collisions. Do **not** publish the OpenAgri ports on the host.
 
 **Env/secrets (per SEC-SFT-06):** `OPENWEATHERMAP_API_KEY` and the service JWT secrets go
@@ -416,7 +421,7 @@ because PDM/Irrigation generate **their own** UUIDs for parcels/locations.
    clients per service, `from_settings()`), `models.py` (`ExternalRef`, cached forecast
    rows), settings keys, admin. Tests with recorded fixtures.
 3. **Weather first (read-only, no upstream state).** Proxy
-   `forecast5`, `weather`, `spray-forecast` (+ `forecast/hourly` for the Flutter charts)
+   `forecast5`, `weather`, `spray-forecast` (+ `forecast/hourly` for the PWA charts)
    behind `apps/agri_openagri/api/` with tenant→Facility centroid resolution. Cache in
    Redis (5–15 min) to protect the OpenWeatherMap quota.
 4. **Parcel sync.** Convert `Facility.boundary` GeoJSON → WKT; create parcels in
@@ -440,8 +445,8 @@ because PDM/Irrigation generate **their own** UUIDs for parcels/locations.
    `POST /api/v1/openagri-report/field-notebook/` and the operation-specific report
    endpoints; store the PDF uuid → fetch → attach to compliance records
    (`apps/compliance`). This is where GlobalGAP/organic/PDO/CAP evidence packs come from.
-9. **Flutter surface.** Expose weather/pest/irrigation cards via the existing Django API;
-   no direct Flutter→OpenAgri calls (keeps auth + license boundary single).
+9. **PWA surface.** Expose weather/pest/irrigation cards via the existing Django API;
+   no direct PWA→OpenAgri calls (keeps auth + license boundary single).
 10. **Hardening.** Network policy (only `sft-api` may reach `sft-oa-*`), read-only DB
     users where possible, per-service rate limiting at the adapter, healthchecks wired to
     `sft-beat` watchdog, and a memory review before enabling phase 2.

@@ -42,7 +42,7 @@ Legend: ✅ yes · ⚠️ partial/add-on/higher-tier · ❌ no · ? unclear.
 | 18 | Multi-farm / multi-site / multi-tenant | ✅ | multi-tenant, unlimited farms |
 | 19 | POS / commerce / e-commerce | ✅ | Farm POS engine (FIFO/payments/SRI) (**strong**) |
 | 20 | **ERP integration** | ✅ | **Odoo via MCP bridge — finance/inventory/SRI** (**killer feature**) |
-| 21 | Mobile & offline / edge | ⚠️ | Flutter; offline till planned; edge via Voyant |
+| 21 | Mobile & offline / edge | ⚠️ | TypeScript PWA client (DEC-L24 — Flutter was the client at benchmark time); offline till planned; edge via Voyant |
 | 22 | Roles / security / multi-tenant | ✅ | FarmMembership roles + audit + hash-chain |
 | 23 | Open source & license | ✅ | **Apache-2.0** |
 | 24 | Interoperability standards | ⚠️ | GS1 Digital Link + REST; **OCSM/NGSI-LD → adopt OpenAgri** |

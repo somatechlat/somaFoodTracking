@@ -69,7 +69,7 @@ never physically delete (soft-delete + reason + audit → Hyperledger).
 |---|---|---|---|
 | **A · Farm core** | Land map (draw/edit/delete, icons, tiles) · role-based CRUD + warnings · crops CRUD **soft-delete + reason** · centralized **QR** per record | FR-SFT-62, 64, 65 | **Map DONE** (`e90aa87`); rest queued |
 | **B · Agronomy** | Editable **lifecycles per crop type** (standardized + tunable durations → probable timeline) · **advance-stage button** (role-gated) · **crop types managed on the Crops page** · **germination/nursery OPTION** (seedling lots + success rate) · **catalog comboboxes** (typeahead + inline create) | FR-SFT-53..61 | Queued |
-| **C · Commerce (Odoo)** | **Sell · transport · emit SRI docs** via the **Odoo bridge** in Flutter · per **user · farm · RUC** · production lots → Odoo · farm-setup **wizard** | FR-SFT-67..69 | Queued; coordinated with the Odoo agent |
+| **C · Commerce (Odoo)** | **Sell · transport · emit SRI docs** via the **Odoo bridge** from the TypeScript PWA client · per **user · farm · RUC** · production lots → Odoo · farm-setup **wizard** | FR-SFT-67..69 | Queued; coordinated with the Odoo agent |
 | **D · Trust & blockchain** | All ledgers → hash-chain → **Hyperledger (FoodTraze `traze`)** · later **Odoo on-chain review** · **R-SFT-013** Fabric SDK + chaincode | FR-SFT-66 | Queued (R-SFT-013 gap named) |
 | **E · Quality & ops** | **ISO documentation** of everything (this doc set) · periodic **benchmarking** (SFT-14) · Voyant sensor analysis | all | Docs live; bench ongoing |
 

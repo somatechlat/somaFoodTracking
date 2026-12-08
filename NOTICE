@@ -16,7 +16,9 @@ Third-party components (their own licenses apply; see each component):
   Apache License 2.0.
 - Django, Django REST Framework, and Python dependencies — see
   pyproject.toml / uv.lock; each package retains its own license.
-- Flutter / Dart packages — see somaflutter/pubspec.yaml; each package
+- TypeScript / npm dependencies (react, react-router-dom, idb,
+  @zxing/browser, vite-plugin-pwa, and the vite/vitest toolchain) — see
+  soma-ts/package-lock.json for the full dependency list; each package
   retains its own license.
 
 SOMA AI integration connects to the Agent Zero agent (agente.soma.lat),

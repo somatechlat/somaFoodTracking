@@ -117,7 +117,7 @@ this template is the remediation, not the evidence of a signed contract.
 | Input | Tool / source | Cadence | Owner |
 |---|---|---|---|
 | Dependency CVEs (Python) | `uv run pip-audit` against `uv.lock` — CI gate on every push/PR (`.github/workflows/ci.yml`) | continuous (CI) + weekly local run | Platform Owner |
-| Dependency CVEs (Flutter) | `flutter pub outdated` / advisory feed | on release + monthly | Platform Owner |
+| Dependency CVEs (TypeScript clients) | `npm audit` / advisory feed (deps locked in `soma-ts/package-lock.json`) | on release + monthly | Platform Owner |
 | Leaked credentials | gitleaks full-history scan, CI (`.github/workflows/ci.yml`, G-SEC-03) | every push/PR | Security Owner |
 | Code-level weaknesses | ruff security rules (`--select S`) ratchet in CI (G-SEC-03) | every push/PR | Security Owner |
 | Framework/vendor advisories | Django security releases, GitHub Advisory DB, vendor pages (§3) | weekly | Security Owner |

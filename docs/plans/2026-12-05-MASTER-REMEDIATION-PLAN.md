@@ -46,7 +46,7 @@ GTIN/GLN/SSCC identifiers (own migrations), EPCIS 2.0 JSON-LD export mapped per 
 (from the real GS1 CBV 2.0 vocabulary — no invented event types), GS1 Digital Link
 resolver (`/id/<digital-link>` → journey), console/API display. Tests.
 
-### D. Agent FLUTTER (F-15, F-23) — territory: `somaflutter/`
+### D. Agent FLUTTER (F-15, F-23) — territory: `somaflutter/` (historical — territory deleted per DEC-L24; the client is now TypeScript, `soma-ts/`)
 
 Sync-queue dead-letter for permanent 4xx (keep 5xx/429 retryable, FIFO), `X-Tenant`
 header from tenant config, queue cap + sensitive-KDE handling at rest, tests.

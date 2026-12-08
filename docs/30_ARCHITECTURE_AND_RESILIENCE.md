@@ -51,7 +51,7 @@ developer laptop and in production; **only deployment configuration differs** (�
 | System of record / queries | **PostgreSQL** | Relational master data + read models projected from Kafka by consumers. Partition-ready by tenant/time. |
 | Notary | **FoodTraze / Hyperledger Fabric** | Periodic **Merkle-root anchors** of the event log (tamper-proofing). Adopted, not reinvented (§7). |
 | ERP / finance + company truth | **Odoo 18** (Ecuador `l10n_ec_*`) + **MCP gateway** | RUC/company identity, SRI fiscal documents. Company and fiscal truth lives in Odoo. |
-| App tier | **Django 5 ASGI** (API + console + portal) + **Flutter** | Stateless; scale by replicas. |
+| App tier | **Django 5 ASGI** (API + console + portal) + **TypeScript PWA client (`soma-ts/`)** | Stateless; scale by replicas. |
 | Sensor data (telemetry) | **Voyant** (PostgreSQL + DuckDB + Iceberg/Trino + Kafka 3.7 + MQTT bridge) | **Voyant = THE sensor-data AND algorithm/computation platform of record (all calculations incl. pricing, proximity, matching, predictions, economic equilibrium)** — ALL sensor data is consumed and saved in Voyant. SFT keeps only simple data — sensor registry, shared `metric_key` catalog, thresholds/alerts — and consumes Voyant's versioned results (§5). Master stack + algorithm contract: `docs/36_MASTER_STACK_DEFINITION.md`. |
 | Redis | **DEMOTED** | Optional cache / rate-limit only. **Never in the trust or transaction path. Droppable** at any time without correctness impact (§7). |
 
@@ -143,7 +143,7 @@ the same code paths**. Promoting to production changes **deployment configuratio
 | Failsafe | Fail-closed loader | **Seal-on-failure** (fail closed, never fall open); dynamic DB credentials with rotation and short TTLs; workload auth via AppRole/JWT; on outage, existing leases survive until expiry and new-credential requests fail loudly |
 | Data protection | File mode 0600 on dev machine | Audit device persisted off-box; Raft snapshots; **`secrets.json` must never exist in production** (§7). Includes custody of Voyant device tokens `vdt_…` (TEL-1, §5.4) |
 
-#### 3.1.5 App tier (Django 5 ASGI + Flutter)
+#### 3.1.5 App tier (Django 5 ASGI + TypeScript PWA client)
 
 | Aspect | Dev machine | Production (config only) |
 |---|---|---|

@@ -1,6 +1,6 @@
 # 28 — Features to Implement · Implementation Register (source of truth)
 
-**Date:** 2026-12-07 · **Project:** SomaFoodTracking (Django 5 + Flutter + Odoo bridge) ·
+**Date:** 2026-12-07 · **Project:** SomaFoodTracking (Django 5 + TypeScript PWA client + Odoo bridge) ·
 **Goal:** the best open-source farm-to-fork platform connected to an ERP.
 
 **How to read this:** Section 1 = decisions locked in. Section 2 = architecture/division of
@@ -42,7 +42,7 @@ and where it lives). Section 4 = build order. Section 5 = blockers & needs-verif
                         │            SomaFood (Apache-2.0)         │
                         │  Django 5 · multi-tenant · PostgreSQL     │
   Farm / POS UX  ──────▶│  crop flow · areas map · trace · HR flow  │
-  Flutter app    ──────▶│  POS flow (FIFO) · GS1/CTE/KDE · QR       │
+  TS PWA client  ──────▶│  POS flow (FIFO) · GS1/CTE/KDE · QR       │
                         └───────────┬─────────────────┬────────────┘
                                     │ MCP bridge       │ REST (native agronomy)
                                     ▼                  ▼

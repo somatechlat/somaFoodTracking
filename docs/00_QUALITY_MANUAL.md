@@ -37,9 +37,10 @@ SFT-00 Quality & Documentation Manual        (rector: scope, roles, conventions,
 │     ├── ADR-SFT-002 Reuse FoodTraze
 │     ├── ADR-SFT-003 Bridge-only integration
 │     ├── ADR-SFT-004 Django stack
-│     ├── ADR-SFT-005 Client stack (Flutter)
+│     ├── ADR-SFT-005 Client stack (Flutter — superseded by ADR-SFT-008 / DEC-L24)
 │     ├── ADR-SFT-006 SOMA AI agent (Agent Zero)
-│     └── ADR-SFT-007 Farm POS drives Odoo POS
+│     ├── ADR-SFT-007 Farm POS drives Odoo POS
+│     └── ADR-SFT-008 Client stack (TypeScript PWA — supersedes ADR-SFT-005)
 ├── SFT-05 Reuse & Source Strategy           (build-vs-reuse, licensing)
 ├── SFT-08 Compliance Matrix                 (food-safety & regulatory)
 ├── SFT-09 Security & Privacy                (ISO/IEC 27001 Annex A subset, LOPDP)
