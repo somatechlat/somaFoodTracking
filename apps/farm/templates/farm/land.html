@@ -34,6 +34,7 @@
     <span class="soft" id="mode-hint" style="font-size:12.5px;">Pick a save target (a row’s <b>Set position</b> / <b>Draw boundary</b>, or <b>Draw farm boundary</b>), then draw ✏️ · edit · delete with the map toolbar. GPS + drawn shapes only — real coordinates.</span>
   </div>
   <div id="map" style="height:560px;width:100%;background:var(--bg-2);"></div>
+  <div id="area-legend" style="padding:8px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;"></div>
   <div style="padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
     <span class="soft" style="font-size:12.5px;">Save to:</span>
     <span class="chip accent" id="target-label" style="font-size:11.5px;">none selected</span>
@@ -169,11 +170,14 @@
           <div>{{ parcel_edit_form.code.label_tag }}{{ parcel_edit_form.code }}</div>
         </div>
         <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ parcel_edit_form.area_type.label_tag }}{{ parcel_edit_form.area_type }}</div>
           <div>{{ parcel_edit_form.sector.label_tag }}{{ parcel_edit_form.sector }}</div>
-          <div>{{ parcel_edit_form.area_hectares.label_tag }}{{ parcel_edit_form.area_hectares }}</div>
         </div>
         <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ parcel_edit_form.area_hectares.label_tag }}{{ parcel_edit_form.area_hectares }}</div>
           <div>{{ parcel_edit_form.soil_type.label_tag }}{{ parcel_edit_form.soil_type }}</div>
+        </div>
+        <div class="grid cols-2" style="margin:0 0 8px;">
           <div>{{ parcel_edit_form.water_source.label_tag }}{{ parcel_edit_form.water_source }}</div>
         </div>
         <button class="btn sm" type="submit">Save parcel</button>
@@ -205,11 +209,14 @@
           <div>{{ parcel_form.code.label_tag }}{{ parcel_form.code }}</div>
         </div>
         <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ parcel_form.area_type.label_tag }}{{ parcel_form.area_type }}</div>
           <div>{{ parcel_form.sector.label_tag }}{{ parcel_form.sector }}</div>
-          <div>{{ parcel_form.area_hectares.label_tag }}{{ parcel_form.area_hectares }}</div>
         </div>
         <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ parcel_form.area_hectares.label_tag }}{{ parcel_form.area_hectares }}</div>
           <div>{{ parcel_form.soil_type.label_tag }}{{ parcel_form.soil_type }}</div>
+        </div>
+        <div class="grid cols-2" style="margin:0 0 8px;">
           <div>{{ parcel_form.water_source.label_tag }}{{ parcel_form.water_source }}</div>
         </div>
         <button class="btn sm" type="submit">Add parcel</button>
@@ -236,11 +243,13 @@
 <script src="/static/farm/vendor/leaflet/leaflet.js"></script>
 <script src="/static/farm/vendor/leaflet.draw/leaflet.draw.js"></script>
 {{ geo|json_script:"geo-data" }}
+{{ area_legend|json_script:"area-legend-data" }}
 {{ farm_geo|json_script:"farm-geo-data" }}
 {{ sensor_geo|json_script:"sensor-geo-data" }}
 <script>
 (function () {
   var parcels = JSON.parse(document.getElementById("geo-data").textContent);
+  var areaLegend = JSON.parse(document.getElementById("area-legend-data").textContent);
   var farmGeo = JSON.parse(document.getElementById("farm-geo-data").textContent);
   var sensorGeo = JSON.parse(document.getElementById("sensor-geo-data").textContent);
   var byId = {};
@@ -280,24 +289,51 @@
     farmLayer.eachLayer(function (l) { savedLayer.addLayer(l); });
     fitItems.push(farmLayer);
   }
+  var typeShapes = {};
   parcels.forEach(function (p) {
     var group = [];
+    var typed = typeShapes[p.area_type] = typeShapes[p.area_type] || [];
     if (p.lat !== null && p.lng !== null) {
-      var marker = L.marker([p.lat, p.lng])
-        .bindPopup("<b>" + p.name + "</b><br>" + p.code + " · " + p.sector +
+      var marker = L.circleMarker([p.lat, p.lng],
+        { radius: 7, color: p.color, weight: 2, fillColor: p.color, fillOpacity: 0.35 })
+        .bindPopup("<b>" + p.name + "</b><br>" + p.type_label + "<br>" + p.code + " · " + p.sector +
                    "<br>" + (p.area ? p.area + " ha" : "no area yet"));
       savedLayer.addLayer(marker);
       fitItems.push(marker);
       group.push(marker);
+      typed.push(marker);
     }
     if (p.boundary && p.boundary.type) {
       var layer = L.geoJSON({ type: "Feature", properties: {}, geometry: p.boundary },
-        { color: "#8A6BFF", weight: 2, fillOpacity: 0.16 });
-      layer.bindPopup("<b>" + p.name + "</b><br>" + p.code + " boundary · " + (p.area ? p.area + " ha" : "area on save"));
-      layer.eachLayer(function (l) { savedLayer.addLayer(l); group.push(l); });
+        { color: p.color, weight: 2, fillColor: p.color, fillOpacity: 0.16 });
+      layer.bindPopup("<b>" + p.name + "</b><br>" + p.type_label + " · " +
+                      p.code + " boundary · " + (p.area ? p.area + " ha" : "area on save"));
+      layer.eachLayer(function (l) { savedLayer.addLayer(l); group.push(l); typed.push(l); });
       fitItems.push(layer);
     }
     savedShapes[p.id] = group;
+  });
+
+  // --- legend + type filter (FR-SFT-113: one map, colour by area type) ----
+  var legendBox = document.getElementById("area-legend");
+  areaLegend.forEach(function (t) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip";
+    btn.setAttribute("aria-pressed", "true");
+    btn.title = "Show/hide " + t.label + " areas";
+    btn.innerHTML = '<span style="display:inline-block;width:10px;height:10px;border-radius:3px;' +
+      'background:' + t.color + ';margin-right:5px;"></span>' + t.icon + " " + t.label;
+    btn.addEventListener("click", function () {
+      var show = btn.getAttribute("aria-pressed") !== "true";
+      btn.setAttribute("aria-pressed", show ? "true" : "false");
+      btn.style.opacity = show ? "1" : "0.45";
+      (typeShapes[t.code] || []).forEach(function (l) {
+        if (show) { if (!map.hasLayer(l)) savedLayer.addLayer(l); }
+        else { savedLayer.removeLayer(l); }
+      });
+    });
+    legendBox.appendChild(btn);
   });
   if (fitItems.length) {
     map.fitBounds(L.featureGroup(fitItems).getBounds().pad(0.2));

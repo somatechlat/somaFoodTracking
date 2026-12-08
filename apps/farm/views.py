@@ -22,6 +22,7 @@ from apps.core.ratelimit import (  # brute-force protection (SFT-09 §5)
     login_blocked,
     record_failed_login,
 )
+from apps.directory.area_types import AREA_TYPES, area_type_info
 from apps.directory.models import Facility, Organization, Personnel
 from apps.farm.forms import ActivityForm, CropForm, LoginForm
 from apps.farm.models import Crop, FarmMembership
@@ -531,6 +532,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
                     organization=org,
                     name=form.cleaned_data["name"],
                     code=form.cleaned_data["code"],
+                    area_type=form.cleaned_data["area_type"] or "crop",
                     sector=form.cleaned_data["sector"],
                     area_hectares=form.cleaned_data["area_hectares"],
                     soil_type=form.cleaned_data["soil_type"],
@@ -546,6 +548,8 @@ def land_registry(request: HttpRequest) -> HttpResponse:
             if form.is_valid():
                 obj.name = form.cleaned_data["name"]
                 obj.code = form.cleaned_data["code"]
+                # Keep the stored type when the field is absent (non-destructive).
+                obj.area_type = form.cleaned_data["area_type"] or obj.area_type
                 obj.sector = form.cleaned_data["sector"]
                 obj.area_hectares = form.cleaned_data["area_hectares"]
                 obj.soil_type = form.cleaned_data["soil_type"]
@@ -565,12 +569,18 @@ def land_registry(request: HttpRequest) -> HttpResponse:
         .select_related("sector")
         .order_by("name")
     )
+
+    def _type_fields(p: Facility) -> dict:
+        info = area_type_info(p.area_type)
+        return {"area_type": info.code, "type_label": info.label, "color": info.color}
+
     geo = [
         {
             "id": p.id,
             "name": p.name,
             "code": p.code,
             "sector": p.sector.name if p.sector and p.sector.is_active else "",
+            **_type_fields(p),
             "lat": float(p.latitude) if p.latitude is not None else None,
             "lng": float(p.longitude) if p.longitude is not None else None,
             "area": str(p.area_hectares) if p.area_hectares is not None else "",
@@ -579,6 +589,12 @@ def land_registry(request: HttpRequest) -> HttpResponse:
             "boundary": p.boundary or None,
         }
         for p in parcels
+    ]
+    present_codes = {p.area_type for p in parcels}
+    area_legend = [
+        {"code": t.code, "label": t.label, "color": t.color, "icon": t.icon}
+        for t in AREA_TYPES
+        if t.code in present_codes
     ]
 
     from apps.sensors.models import Sensor
@@ -622,6 +638,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
             "farms": [{"organization": m.organization} for m in memberships],
             "parcels": parcels,
             "geo": geo,
+            "area_legend": area_legend,
             "sensor_geo": sensor_geo,
             "farm_geo": {
                 "id": org.id,
@@ -655,6 +672,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
                     initial={
                         "name": edit_parcel.name,
                         "code": edit_parcel.code,
+                        "area_type": edit_parcel.area_type,
                         "sector": edit_parcel.sector,
                         "area_hectares": edit_parcel.area_hectares,
                         "soil_type": edit_parcel.soil_type,

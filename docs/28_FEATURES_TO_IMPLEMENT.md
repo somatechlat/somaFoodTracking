@@ -70,7 +70,7 @@ and where it lives). Section 4 = build order. Section 5 = blockers & needs-verif
 | POS-2 | Sales engine (`sales.py`) + models (PosSale/Line/LotAllocation) | ✅ | migration 0001–0003 |
 | POS-3 | Payments engine (`payments.py`, PosPayment) | ✅ | 15 POS tests green |
 
-### WS1 — Core farm-record CRUD + map (P0/P1) — 🐛🔨 ACTIVE
+### WS1 — Core farm-record CRUD + map (P0/P1) — ✅ P0+P1 DONE (2026-12-07)
 | ID | Feature | FR | Status | Where |
 |---|---|---|---|---|
 | FIX-1 | **Fix map shape-save (CSRF)** | — | ✅ | `csrftoken()` DOM-first (`<meta name=csrf-token>` / hidden input), cookie stays HttpOnly. Regression: `test_farm_crud.py` with `enforce_csrf_checks` |
@@ -81,10 +81,10 @@ and where it lives). Section 4 = build order. Section 5 = blockers & needs-verif
 | CRUD-4 | **Update + soft-delete Resource** | FR-SFT-111 | ✅ | `resource_update`/`resource_delete` + `resources.html` panels |
 | CRUD-5 | **Update + soft-delete Sensor** | FR-SFT-111 | ✅ | `sensor_update`/`sensor_delete` + `SensorEditForm` (name/facility/status; device id & metric immutable); readings kept |
 | CRUD-6 | **Soft-delete = `is_active=False` + reason + audit** | FR-SFT-65/66 | ✅ | `_soft_delete()` helper: reason recorded in `AuditLog` payload; lists scoped `is_active=True`; `test_farm_crud.py` |
-| MAP-1 | **AreaType catalog (10 types)** | FR-SFT-112 | 🔨 | model/choices + per-type map colour + icon |
-| MAP-2 | **Facility.area_type field** | FR-SFT-112 | 🔨 | `apps/directory/models.py` Facility + migration |
-| MAP-3 | **Typed, colour-coded areas on ONE map** | FR-SFT-113 | 🔨 | Leaflet layers per type, legend, distinct colours |
-| MAP-4 | **Area geometry save (working)** | FR-SFT-113 | 🔨 | depends on FIX-1; draw/edit/translate polygons, area computed from geometry |
+| MAP-1 | **AreaType catalog (10 types)** | FR-SFT-112 | ✅ | `apps/directory/area_types.py` — 10 types, distinct map colour + icon; single source of truth for choices/map/legend/forms |
+| MAP-2 | **Facility.area_type field** | FR-SFT-112 | ✅ | `apps/directory/models.py` + migration 0004; default `crop`; forms expose the picker |
+| MAP-3 | **Typed, colour-coded areas on ONE map** | FR-SFT-113 | ✅ | land map colours every shape by type; legend + show/hide filter per type; typed dot markers + popups |
+| MAP-4 | **Area geometry save (working)** | FR-SFT-113 | ✅ | draw (Leaflet.draw) + vertex edit + whole-shape translate (drag body) + geodesic hectares from the real geometry; `test_area_types.py` |
 
 ### WS2 — Farm management + RUC + multi-farm (P2) — 🔨
 | ID | Feature | FR | Status | Notes |
@@ -148,8 +148,10 @@ and where it lives). Section 4 = build order. Section 5 = blockers & needs-verif
 1. **P0 — fix current code (✅ DONE 2026-12-07):** FIX-1 (CSRF map save) · FIX-2 (membership crash) ·
    CRUD-1…6 (full Update/soft-delete for all farm records). *19 `test_farm_crud.py` tests; full suite green;
    repo-wide `ruff` + `black -l 100` + `pyright` all clean (pyright 841 → 0 errors).*
-2. **P1 — typed colour-coded area map:** MAP-1…4 (AreaType catalog, `area_type` field, one-map
-   colour-coding, working geometry save).
+2. **P1 — typed colour-coded area map (✅ DONE 2026-12-07):** MAP-1…4 (AreaType catalog — 10 types with
+   map colours + icons, `Facility.area_type`, one-map colour-coding with legend + type filter, working
+   draw/edit/translate geometry save with geodesic hectares). *15 `test_area_types.py` tests; suite
+   337 passed / 1 skipped; ruff + black + pyright clean.*
 3. **P2 — farm screen + RUC:** FARM-1…4 (farm mgmt, live SRI RUC lookup, multi-farm, CADENA PEÑA default).
 4. **P3 — security + settings:** SEC-1…4 (RBAC hardening, tenant isolation, Farm Settings panel + audit).
 5. **P4 — POS channel + Odoo seam:** POSCH-1…3, ODOO-2/3.

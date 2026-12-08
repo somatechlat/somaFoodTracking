@@ -10,6 +10,7 @@ from django.db import models
 
 from apps.core.models import Tenant
 from apps.core.ulids import prefixed_id
+from apps.directory.area_types import AREA_TYPE_CHOICES
 
 
 def _gen_fac_id() -> str:
@@ -103,6 +104,12 @@ class Facility(models.Model):
     name = models.CharField(max_length=200)
     code = models.CharField(
         max_length=64, blank=True, help_text="Field identifier / location code (KDE)"
+    )
+    area_type = models.CharField(
+        max_length=32,
+        choices=AREA_TYPE_CHOICES,
+        default="crop",
+        help_text="Typed area of the farm (FR-SFT-112) — colours the map (FR-SFT-113)",
     )
     latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)

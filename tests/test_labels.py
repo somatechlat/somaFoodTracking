@@ -151,7 +151,7 @@ class TestConsolePagesAreLabeled:
     # (page name, url pattern, number of visible form controls on the page)
     PAGES = [
         ("dashboard", "/farm/", 0),
-        ("land", "/farm/land", 12),
+        ("land", "/farm/land", 13),
         ("people", "/farm/people", 5),
         ("resources", "/farm/resources", 6),
         ("sensors", "/farm/sensors", 4),

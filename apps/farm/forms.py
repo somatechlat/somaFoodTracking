@@ -6,6 +6,7 @@ from typing import cast
 
 from django import forms
 
+from apps.directory.area_types import AREA_TYPE_CHOICES
 from apps.directory.models import Facility, PersonRole, Resource
 from apps.farm.models import Crop
 
@@ -107,6 +108,13 @@ class ParcelForm(forms.Form):
 
     name = forms.CharField(max_length=200, label="Parcel name")
     code = forms.CharField(max_length=64, required=False, label="Code")
+    area_type = forms.ChoiceField(
+        choices=AREA_TYPE_CHOICES,
+        label="Area type",
+        initial="crop",
+        required=False,
+        help_text="Colours the map — defaults to Crop area",
+    )
     sector = forms.ModelChoiceField(queryset=None, label="Sector")
     area_hectares = forms.DecimalField(
         max_digits=12,
