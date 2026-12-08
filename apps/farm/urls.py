@@ -19,6 +19,7 @@ urlpatterns = [
     path("farm/crops", views.crops_index, name="farm-crops"),
     path("farm/parcels", views.parcels, name="farm-parcels"),
     path("farm/inputs", views.inputs_catalog, name="farm-inputs"),
+    path("farm/farms", views.farms_registry, name="farm-farms"),
     path("farm/farm/<str:org_id>", views.farm_detail, name="farm-detail"),
     path("farm/farm/<str:org_id>/crops/new", views.crop_create, name="farm-crop-create"),
     path("farm/crop/<str:crop_id>", views.crop_detail, name="farm-crop"),

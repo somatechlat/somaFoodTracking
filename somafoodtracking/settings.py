@@ -107,6 +107,7 @@ INSTALLED_APPS = [
     "apps.sensors",
     "apps.gs1",
     "apps.pos",
+    "apps.agri",
 ]
 
 MIDDLEWARE = [

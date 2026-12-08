@@ -1,0 +1,133 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "farm/base_app.html" %}
+{% block title %}Farms{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">Farm management · FR-SFT-114/115/116</div>
+    <h1>Farms</h1>
+    <p class="soft">Every farm you belong to. Create and manage farms, assign the RUC from the
+      live SRI lookup, and choose the farm the console opens on.</p>
+  </div>
+</div>
+
+{% if error %}<div class="card" style="border-color:#c62828;margin-bottom:12px;">⚠️ {{ error }}</div>{% endif %}
+
+<div class="grid split-2-1">
+  <div class="card">
+    <h2>My farms <span class="right soft">{{ farms|length }} on record</span></h2>
+    <table class="data">
+      <thead><tr><th>Farm</th><th>Kind</th><th>Role</th><th>RUC · SRI</th><th></th></tr></thead>
+      <tbody>
+        {% for f in farms %}
+        <tr>
+          <td>
+            <b>{{ f.organization.name }}</b>
+            {% if f.is_default %}<span class="chip accent">default</span>{% endif %}
+            {% if f.organization.legal_name %}<br><span class="soft">{{ f.organization.legal_name }}</span>{% endif %}
+          </td>
+          <td><span class="chip">{{ f.organization.get_kind_display }}</span></td>
+          <td><span class="chip {% if f.can_manage %}ok{% endif %}">{{ f.role }}</span></td>
+          <td class="mono">
+            {{ f.organization.ruc|default:"—" }}
+            {% if f.organization.sri_status %}
+              <span class="chip {% if f.organization.sri_status == 'ACTIVO' %}ok{% endif %}">
+                SRI {{ f.organization.sri_status }}</span>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap;">
+            {% if f.can_manage %}
+            <a class="btn sm ghost" href="?edit={{ f.organization.id }}">✏️ Edit</a>
+            {% if not f.is_default %}
+            <form method="post" style="display:inline;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="farm_set_default">
+              <input type="hidden" name="id" value="{{ f.organization.id }}">
+              <button class="btn sm ghost" type="submit">⭐ Default</button>
+            </form>
+            {% endif %}
+            <a class="btn sm ghost" href="?delete={{ f.organization.id }}">🗑 Delete</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="soft">No farms yet — create your first farm.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div>
+    {% if delete_farm %}
+    <div class="card">
+      <h2>Delete farm · {{ delete_farm.name }}</h2>
+      <p class="soft">Deactivates the farm — kept in history and the audit trail, never erased.</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="farm_delete">
+        <input type="hidden" name="id" value="{{ delete_farm.id }}">
+        <label for="id_reason_farm">Reason</label>
+        <input id="id_reason_farm" name="reason" maxlength="200" required
+               placeholder="e.g. merged into another farm">
+        <button class="btn sm" type="submit">Deactivate farm</button>
+        <a class="btn sm ghost" href="?">Cancel</a>
+      </form>
+    </div>
+    {% elif edit_farm %}
+    <div class="card">
+      <h2>Edit farm · {{ edit_farm.name }}</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="farm_update">
+        <input type="hidden" name="id" value="{{ edit_farm.id }}">
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ edit_form.name.label_tag }}{{ edit_form.name }}</div>
+          <div>{{ edit_form.kind.label_tag }}{{ edit_form.kind }}</div>
+        </div>
+        <div style="margin:0 0 8px;">{{ edit_form.description.label_tag }}{{ edit_form.description }}</div>
+        <button class="btn sm" type="submit">Save farm</button>
+        <a class="btn sm ghost" href="?">Cancel</a>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>RUC · live SRI lookup</h2>
+      <p class="soft">Verifies the RUC against the SRI through the Odoo service
+        (<span class="mono">l10n_ec.sri.ruc.service</span>) and stores the registered facts.
+        When the SRI cannot be reached, nothing is stored.</p>
+      {% if edit_farm.ruc %}
+      <p class="mono">RUC {{ edit_farm.ruc }} ·
+        {% if edit_farm.sri_status %}<span class="chip {% if edit_farm.sri_status == 'ACTIVO' %}ok{% endif %}">SRI {{ edit_farm.sri_status }}</span>{% endif %}
+        {% if edit_farm.sri_checked_at %}<span class="soft">checked {{ edit_farm.sri_checked_at }}</span>{% endif %}
+      </p>
+      {% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="farm_ruc">
+        <input type="hidden" name="id" value="{{ edit_farm.id }}">
+        <label for="id_ruc">RUC / cédula</label>
+        <input id="id_ruc" name="ruc" maxlength="13" required inputmode="numeric"
+               autocomplete="off" placeholder="e.g. 1713488185001"
+               value="{{ edit_farm.ruc }}">
+        <button class="btn sm" type="submit">🔎 Verify &amp; save RUC</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="card">
+      <h2>New farm</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="farm_create">
+        <div style="margin:0 0 8px;">{{ form.name.label_tag }}{{ form.name }}</div>
+        <div style="margin:0 0 8px;">{{ form.kind.label_tag }}{{ form.kind }}</div>
+        <div style="margin:0 0 8px;">{{ form.description.label_tag }}{{ form.description }}</div>
+        <button class="btn sm" type="submit">Add farm</button>
+      </form>
+      <p class="soft" style="margin-top:8px;">You become the owner of the farms you create.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}

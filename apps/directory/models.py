@@ -45,7 +45,25 @@ class Organization(models.Model):
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="organizations")
     name = models.CharField(max_length=200)
     kind = models.CharField(max_length=20, choices=KIND_CHOICES)
+    description = models.TextField(blank=True)
     erp_ref = models.CharField(max_length=64, blank=True, help_text="Odoo res.partner id (anchor)")
+    ruc = models.CharField(
+        max_length=13,
+        blank=True,
+        help_text="Ecuadorian RUC/cédula — live-verified via SRI (FR-SFT-115)",
+    )
+    legal_name = models.CharField(
+        max_length=200, blank=True, help_text="Legal name (razón social) as registered in the SRI"
+    )
+    taxpayer_type = models.CharField(
+        max_length=64, blank=True, help_text="SRI taxpayer type (e.g. PERSONA NATURAL)"
+    )
+    sri_status = models.CharField(
+        max_length=32, blank=True, help_text="SRI registration status (e.g. ACTIVO)"
+    )
+    sri_checked_at = models.DateTimeField(
+        null=True, blank=True, help_text="When the SRI lookup last verified these fields"
+    )
     country = models.CharField(max_length=2, blank=True)
     # --- farm map (docs/22): the whole-property outline the manager draws on
     # the map. Only stored/drawn geometry is ever shown — nothing invented. ---
@@ -73,7 +91,12 @@ class Organization(models.Model):
                 fields=["tenant", "erp_ref"],
                 name="uniq_org_erp_ref",
                 condition=~models.Q(erp_ref=""),
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["tenant", "ruc"],
+                name="uniq_org_ruc",
+                condition=~models.Q(ruc=""),
+            ),
         ]
 
     def __str__(self) -> str:
@@ -350,6 +373,9 @@ class InputStock(models.Model):
     )
     quantity = models.DecimalField(max_digits=14, decimal_places=3)
     uom = models.CharField(max_length=16, help_text="Unit of measure, e.g. kg, L")
+    # Soft-delete flag (FR-SFT-65/66): stock rows are deactivated with a
+    # reason + audit, never hard-deleted.
+    is_active = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -90,6 +90,12 @@ def farm_logout(request: HttpRequest) -> HttpResponse:
 
 
 def _memberships(user: SomaUser):
+    if user.is_superuser:
+        # Platform admins see and manage every active farm (owner rights).
+        return [
+            FarmMembership(user=user, organization=org, role=FarmMembership.ROLE_OWNER)
+            for org in Organization.objects.filter(is_active=True).order_by("name")
+        ]
     return FarmMembership.objects.filter(user=user, organization__is_active=True).select_related(
         "organization"
     )
@@ -132,6 +138,19 @@ def _soft_delete(user, org: Organization, obj, action: str, reason: str) -> None
     )
 
 
+def _audit_action(user, org: Organization, action: str, obj, payload: dict) -> None:
+    """Record a record-level edit in the audit trail (FR-SFT-42/65/66)."""
+    from apps.core.models import AuditLog
+
+    AuditLog.objects.create(
+        tenant=org.tenant,
+        actor=f"user:{getattr(user, 'username', '')}",
+        action=action,
+        target=str(obj.id),
+        payload=payload,
+    )
+
+
 def _back(request: HttpRequest, org: Organization) -> HttpResponseRedirect:
     return redirect(f"{request.path}?org={org.id}")
 
@@ -151,7 +170,9 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     seen_crops: set[str] = set()
     for membership in memberships:
         org_crops = list(
-            Crop.objects.filter(organization=membership.organization).select_related("facility")
+            Crop.objects.filter(
+                organization=membership.organization, is_active=True
+            ).select_related("facility")
         )
         farms.append(
             {
@@ -230,17 +251,65 @@ def dashboard(request: HttpRequest) -> HttpResponse:
 
 
 def crops_index(request: HttpRequest) -> HttpResponse:
-    """Crop cards with lifecycle progress — the per-crop personalization view."""
+    """Crop cards with lifecycle progress — the per-crop personalization view.
+
+    Managers edit the crop record and soft-delete it (reason + audit) straight
+    from the list, consistent with the other registries (FR-SFT-65/66). The lot
+    reference stays immutable — it is the traceability identity."""
     user = _current_user(request)
     if user is None:
         return redirect("farm-login")
+    from django.http import HttpResponseForbidden
+
     from apps.farm import ui
+    from apps.farm.forms import CropEditForm
+
+    org, memberships = _scope_org(request, user)
+
+    error = ""
+    if request.method == "POST":
+        if org is None:
+            raise Http404
+        if not _can_manage(user, org):
+            return HttpResponseForbidden("manager role required")
+        action = request.POST.get("action", "")
+        if action == "crop_update":
+            obj = _scoped(Crop, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            form = CropEditForm(request.POST, organization=org)
+            if form.is_valid():
+                obj.facility = form.cleaned_data["facility"]
+                obj.crop_type = form.cleaned_data["crop_type"]
+                obj.variety = form.cleaned_data["variety"]
+                obj.planting_date = form.cleaned_data["planting_date"]
+                obj.expected_harvest_date = form.cleaned_data["expected_harvest_date"]
+                obj.quantity_planted = form.cleaned_data["quantity_planted"] or 0
+                obj.unit = form.cleaned_data["unit"] or "kg"
+                obj.area_hectares = form.cleaned_data["area_hectares"]
+                obj.responsible = form.cleaned_data["responsible"]
+                obj.save()
+                _audit_action(
+                    user,
+                    org,
+                    "crop_update",
+                    obj,
+                    {"crop_type": obj.crop_type, "lot_ref": obj.lot_ref},
+                )
+                return _back(request, org)
+            error = "Please fix the crop form."
+        elif action == "crop_delete":
+            obj = _scoped(Crop, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            _soft_delete(user, org, obj, "crop_delete", request.POST.get("reason", ""))
+            return _back(request, org)
 
     entries = []
-    for membership in _memberships(user):
-        for crop in Crop.objects.filter(organization=membership.organization).select_related(
-            "facility", "organization"
-        ):
+    for membership in memberships:
+        for crop in Crop.objects.filter(
+            organization=membership.organization, is_active=True
+        ).select_related("facility", "organization"):
             events = ui.events_for_crop(crop)
             profile = ui.profile_for(crop.crop_type)
             entries.append(
@@ -251,6 +320,9 @@ def crops_index(request: HttpRequest) -> HttpResponse:
                     "stages": ui.stage_state(profile, events),
                 }
             )
+
+    edit_obj = _scoped(Crop, org, request.GET.get("edit", "")) if org else None
+    delete_obj = _scoped(Crop, org, request.GET.get("delete", "")) if org else None
     return _render(
         request,
         "farm/crops.html",
@@ -258,7 +330,30 @@ def crops_index(request: HttpRequest) -> HttpResponse:
             "user": user,
             "entries": entries,
             "nav": "crops",
-            "farms": [{"organization": m.organization} for m in _memberships(user)],
+            "farms": [{"organization": m.organization} for m in memberships],
+            "org": org,
+            "can_manage": org is not None and _can_manage(user, org),
+            "error": error,
+            "edit_obj": edit_obj,
+            "delete_obj": delete_obj,
+            "edit_form": (
+                CropEditForm(
+                    organization=org,
+                    initial={
+                        "facility": edit_obj.facility,
+                        "crop_type": edit_obj.crop_type,
+                        "variety": edit_obj.variety,
+                        "planting_date": edit_obj.planting_date,
+                        "expected_harvest_date": edit_obj.expected_harvest_date,
+                        "quantity_planted": edit_obj.quantity_planted,
+                        "unit": edit_obj.unit,
+                        "area_hectares": edit_obj.area_hectares,
+                        "responsible": edit_obj.responsible,
+                    },
+                )
+                if edit_obj
+                else None
+            ),
         },
     )
 
@@ -274,15 +369,69 @@ def parcels(request: HttpRequest) -> HttpResponse:
 
 
 def inputs_catalog(request: HttpRequest) -> HttpResponse:
-    """Input catalog browser (JADAM + permaculture) + real usage chart."""
+    """Input catalog browser (JADAM + permaculture) + real usage chart.
+
+    The catalog itself is GLOBAL built-in master data — the same agronomy
+    reference for every tenant, maintained by admins (not per-farm records).
+    The editable per-farm records here are INPUT STOCK rows (a catalog material
+    held at a site): create/edit/soft-delete with reason + audit, role-gated.
+    """
     user = _current_user(request)
     if user is None:
         return redirect("farm-login")
-    from apps.catalog.models import InputMaterial
-    from apps.farm import ui
+    from django.http import HttpResponseForbidden
 
-    memberships = _memberships(user)
-    crops = Crop.objects.filter(organization__in=[m.organization for m in memberships])
+    from apps.catalog.models import InputMaterial
+    from apps.directory.models import InputStock
+    from apps.farm import ui
+    from apps.farm.forms import InputStockForm
+
+    org, memberships = _scope_org(request, user)
+    if org is None:
+        raise Http404
+
+    error = ""
+    if request.method == "POST":
+        if not _can_manage(user, org):
+            return HttpResponseForbidden("manager role required")
+        action = request.POST.get("action", "")
+        if action == "input_stock_create":
+            form = InputStockForm(request.POST, organization=org)
+            if form.is_valid():
+                InputStock.objects.create(
+                    tenant=org.tenant,
+                    organization=org,
+                    material=form.cleaned_data["material"],
+                    facility=form.cleaned_data["facility"],
+                    quantity=form.cleaned_data["quantity"],
+                    uom=form.cleaned_data["uom"],
+                )
+                return _back(request, org)
+            error = "Please fix the input stock form."
+        elif action == "input_stock_update":
+            obj = _scoped(InputStock, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            form = InputStockForm(request.POST, organization=org)
+            if form.is_valid():
+                obj.material = form.cleaned_data["material"]
+                obj.facility = form.cleaned_data["facility"]
+                obj.quantity = form.cleaned_data["quantity"]
+                obj.uom = form.cleaned_data["uom"]
+                obj.save()
+                _audit_action(user, org, "input_stock_update", obj, {"material": obj.material.code})
+                return _back(request, org)
+            error = "Please fix the input stock form."
+        elif action == "input_stock_delete":
+            obj = _scoped(InputStock, org, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            _soft_delete(user, org, obj, "input_stock_delete", request.POST.get("reason", ""))
+            return _back(request, org)
+
+    crops = Crop.objects.filter(
+        organization__in=[m.organization for m in memberships], is_active=True
+    )
     events = [e for crop in crops for e in ui.events_for_crop(crop)]
     usage = ui.input_usage(events)
 
@@ -293,15 +442,39 @@ def inputs_catalog(request: HttpRequest) -> HttpResponse:
             material.get_system_display(),  # pyright: ignore[reportAttributeAccessIssue]
             [],
         ).append({"m": material, "logged": usage.get(material.code, 0)})
+
+    edit_obj = _scoped(InputStock, org, request.GET.get("edit", ""))
+    delete_obj = _scoped(InputStock, org, request.GET.get("delete", ""))
     return _render(
         request,
         "farm/inputs.html",
         {
             "user": user,
             "nav": "inputs",
+            "org": org,
             "systems": systems,
             "usage_series": ui.input_usage_series(events),
             "farms": [{"organization": m.organization} for m in memberships],
+            "stock": InputStock.objects.filter(organization=org, is_active=True).select_related(
+                "material", "facility"
+            ),
+            "form": InputStockForm(organization=org),
+            "error": error,
+            "edit_obj": edit_obj,
+            "delete_obj": delete_obj,
+            "edit_form": (
+                InputStockForm(
+                    organization=org,
+                    initial={
+                        "material": edit_obj.material,
+                        "facility": edit_obj.facility,
+                        "quantity": edit_obj.quantity,
+                        "uom": edit_obj.uom,
+                    },
+                )
+                if edit_obj
+                else None
+            ),
         },
     )
 
@@ -314,7 +487,7 @@ def farm_detail(request: HttpRequest, org_id: str) -> HttpResponse:
     if membership is None:
         raise Http404
     org = membership.organization
-    crops = Crop.objects.filter(organization=org).select_related("facility")
+    crops = Crop.objects.filter(organization=org, is_active=True).select_related("facility")
     return _render(
         request,
         "farm/farm_detail.html",
@@ -376,7 +549,11 @@ def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
     user = _current_user(request)
     if user is None:
         return redirect("farm-login")
-    crop = Crop.objects.filter(id=crop_id).select_related("organization", "facility", "lot").first()
+    crop = (
+        Crop.objects.filter(id=crop_id, is_active=True)
+        .select_related("organization", "facility", "lot")
+        .first()
+    )
     if crop is None:
         raise Http404
     membership = membership_for(user, crop.organization)
@@ -457,16 +634,189 @@ def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
 
 
 def _scope_org(request: HttpRequest, user, require_manage: bool = False):
-    """Organization in ?org= (or the first eligible membership)."""
+    """Organization in ?org= (or the tenant default farm, else first eligible)."""
     memberships = _memberships(user)
     org_id = request.GET.get("org") or request.POST.get("org")
-    for membership in memberships:
+    candidates = list(memberships)
+    if not org_id:
+        # No explicit farm: prefer the tenant's default console farm (FR-SFT-116).
+        default_id = getattr(getattr(user, "tenant", None), "default_organization_id", None)
+        candidates.sort(key=lambda m: m.organization.id != default_id)
+    for membership in candidates:
         if org_id and membership.organization.id != org_id:
             continue
         if require_manage and not membership.can_manage:
             continue
         return membership.organization, memberships
     return None, memberships
+
+
+def farms_registry(request: HttpRequest) -> HttpResponse:
+    """The Farms screen (FR-SFT-114/115/116): create/edit/soft-delete farms,
+    assign a RUC from the live SRI lookup, set the tenant default farm.
+
+    Every mutation is role-gated (``_can_manage``), tenant-scoped and audited;
+    the SRI lookup never stores fabricated data — fields stay empty on failure."""
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
+    from django.http import HttpResponseForbidden, JsonResponse
+
+    from apps.directory.sri import SriLookupError, SriUnavailable, lookup_taxpayer
+    from apps.farm.forms import FarmForm
+
+    memberships = _memberships(user)
+    error = ""
+    form = FarmForm()
+
+    def _audit(action: str, org: Organization, payload: dict) -> None:
+        from apps.core.models import AuditLog
+
+        AuditLog.objects.create(
+            tenant=org.tenant,
+            actor=f"user:{getattr(user, 'username', '')}",
+            action=action,
+            target=str(org.id),
+            payload=payload,
+        )
+
+    if request.method == "POST":
+        action = request.POST.get("action", "")
+
+        if action == "ruc_lookup":
+            try:
+                info = lookup_taxpayer(request.POST.get("ruc", ""))
+            except SriLookupError as exc:
+                return JsonResponse({"error": str(exc)}, status=422)
+            except SriUnavailable as exc:
+                return JsonResponse(
+                    {"error": "SRI lookup unavailable", "detail": str(exc)}, status=502
+                )
+            return JsonResponse({"status": "ok", "taxpayer": info.__dict__})
+
+        org_id = request.POST.get("id", "")
+        org = Organization.objects.filter(id=org_id, is_active=True).first() if org_id else None
+
+        if action == "farm_create":
+            form = FarmForm(request.POST)
+            if form.is_valid():
+                org = Organization.objects.create(
+                    tenant=user.tenant,
+                    name=form.cleaned_data["name"],
+                    kind=form.cleaned_data["kind"],
+                    description=form.cleaned_data["description"],
+                )
+                FarmMembership.objects.create(user=user, organization=org, role="owner")
+                _audit("farm_create", org, {"name": org.name})
+                return redirect(f"{request.path}?edit={org.id}")
+            error = "Please fix the farm form."
+
+        elif action == "farm_update":
+            if org is None or not _can_manage(user, org):
+                return HttpResponseForbidden("manager role required")
+            form = FarmForm(request.POST)
+            if form.is_valid():
+                org.name = form.cleaned_data["name"]
+                org.kind = form.cleaned_data["kind"]
+                org.description = form.cleaned_data["description"]
+                org.save()
+                _audit("farm_update", org, {"name": org.name})
+                return redirect(request.path)
+            error = "Please fix the farm form."
+
+        elif action == "farm_delete":
+            if org is None or not _can_manage(user, org):
+                return HttpResponseForbidden("manager role required")
+            reason = (request.POST.get("reason", "") or "").strip()[:200]
+            org.is_active = False
+            org.save(update_fields=["is_active"])
+            _audit("farm_delete", org, {"name": org.name, "reason": reason})
+            return redirect(request.path)
+
+        elif action == "farm_set_default":
+            if org is None or not _can_manage(user, org):
+                return HttpResponseForbidden("manager role required")
+            tenant = user.tenant
+            if tenant is None:
+                raise Http404
+            tenant.default_organization = org
+            tenant.save(update_fields=["default_organization"])
+            _audit("farm_set_default", org, {"name": org.name})
+            return redirect(request.path)
+
+        elif action == "farm_ruc":
+            if org is None or not _can_manage(user, org):
+                return HttpResponseForbidden("manager role required")
+            from urllib.parse import urlencode
+
+            from django.utils import timezone
+
+            try:
+                info = lookup_taxpayer(request.POST.get("ruc", ""))
+            except (SriLookupError, SriUnavailable) as exc:
+                message = (
+                    str(exc)
+                    if isinstance(exc, SriLookupError)
+                    else f"SRI lookup unavailable — nothing stored: {exc}"
+                )
+                return redirect(f"{request.path}?{urlencode({'edit': org.id, 'error': message})}")
+            else:
+                org.ruc = info.vat
+                org.legal_name = info.legal_name
+                org.taxpayer_type = info.tipo_contribuyente
+                org.sri_status = info.estado
+                org.sri_checked_at = timezone.now()
+                org.save()
+                _audit("farm_ruc", org, {"ruc": info.vat, "sri_status": info.estado})
+                return redirect(request.path)
+
+    default_id = getattr(getattr(user, "tenant", None), "default_organization_id", None)
+    error = error or request.GET.get("error", "")
+    edit_farm = _member_org(memberships, request.GET.get("edit", ""))
+    delete_farm = _member_org(memberships, request.GET.get("delete", ""))
+    farms = [
+        {
+            "organization": m.organization,
+            "role": m.role,
+            "can_manage": m.can_manage,
+            "is_default": m.organization.id == default_id,
+        }
+        for m in memberships
+    ]
+    return _render(
+        request,
+        "farm/farms.html",
+        {
+            "nav": "farms",
+            "farms": farms,
+            "default_org_id": default_id,
+            "form": form,
+            "edit_farm": edit_farm,
+            "edit_form": (
+                FarmForm(
+                    initial={
+                        "name": edit_farm.name,
+                        "kind": edit_farm.kind,
+                        "description": edit_farm.description,
+                    }
+                )
+                if edit_farm
+                else None
+            ),
+            "delete_farm": delete_farm,
+            "error": error,
+        },
+    )
+
+
+def _member_org(memberships, org_id: str):
+    """An active Organization inside the user's memberships, or None."""
+    if not org_id:
+        return None
+    for m in memberships:
+        if m.organization.id == org_id and m.organization.is_active:
+            return m.organization
+    return None
 
 
 def land_registry(request: HttpRequest) -> HttpResponse:
@@ -516,6 +866,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
                 obj.code = form.cleaned_data["code"]
                 obj.description = form.cleaned_data["description"]
                 obj.save()
+                _audit_action(user, org, "sector_update", obj, {"name": obj.name})
                 return _back(request, org)
             error = "Please fix the sector form."
         elif action == "sector_delete":
@@ -555,6 +906,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
                 obj.soil_type = form.cleaned_data["soil_type"]
                 obj.water_source = form.cleaned_data["water_source"]
                 obj.save()
+                _audit_action(user, org, "parcel_update", obj, {"name": obj.name})
                 return _back(request, org)
             error = "Please fix the parcel form."
         elif action == "parcel_delete":
@@ -843,6 +1195,7 @@ def people_registry(request: HttpRequest) -> HttpResponse:
                 obj.phone = form.cleaned_data["phone"]
                 obj.email = form.cleaned_data["email"]
                 obj.save()
+                _audit_action(user, org, "person_update", obj, {"name": obj.full_name})
                 return _back(request, org)
             error = "Please fix the person form."
         elif action == "person_delete":
@@ -931,6 +1284,7 @@ def resources_registry(request: HttpRequest) -> HttpResponse:
                 obj.facility = form.cleaned_data["facility"]
                 obj.notes = form.cleaned_data["notes"]
                 obj.save()
+                _audit_action(user, org, "resource_update", obj, {"name": obj.name})
                 return _back(request, org)
             error = "Please fix the resource form."
         elif action == "resource_delete":
@@ -1028,6 +1382,7 @@ def sensors_registry(request: HttpRequest) -> HttpResponse:
                 obj.facility = form.cleaned_data["facility"]
                 obj.status = form.cleaned_data["status"]
                 obj.save()
+                _audit_action(user, org, "sensor_update", obj, {"name": obj.name})
                 return _back(request, org)
             error = "Please fix the sensor form."
         elif action == "sensor_delete":

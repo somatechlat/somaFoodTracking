@@ -7,7 +7,7 @@ from typing import cast
 from django import forms
 
 from apps.directory.area_types import AREA_TYPE_CHOICES
-from apps.directory.models import Facility, PersonRole, Resource
+from apps.directory.models import Facility, Organization, PersonRole, Resource
 from apps.farm.models import Crop
 
 ACTIVITY_CHOICES = [
@@ -16,6 +16,16 @@ ACTIVITY_CHOICES = [
     ("spray", "Spray / pest control"),
     ("harvest", "Harvest"),
 ]
+
+
+class FarmForm(forms.Form):
+    """Create/edit a farm (Organization) — the Farms screen (FR-SFT-114)."""
+
+    name = forms.CharField(max_length=200, label="Farm name")
+    kind = forms.ChoiceField(choices=Organization.KIND_CHOICES, label="Kind", initial="farm")
+    description = forms.CharField(
+        widget=forms.Textarea(attrs={"rows": 2}), required=False, label="Description"
+    )
 
 
 class LoginForm(forms.Form):
@@ -159,6 +169,68 @@ class ResourceForm(forms.Form):
 
     def __init__(self, *args, organization=None, **kwargs):
         super().__init__(*args, **kwargs)
+        cast(forms.ModelChoiceField, self.fields["facility"]).queryset = Facility.objects.filter(
+            organization=organization, is_active=True
+        )
+
+
+class CropEditForm(forms.Form):
+    """Edit a crop season record (soft-deletable master data).
+
+    The lot reference is immutable after registration — it is the traceability
+    identity (Lot key + planting CTE idempotency key), just like a sensor's
+    hardware id. A crop is soft-deleted with a reason, never re-identified.
+    """
+
+    facility = forms.ModelChoiceField(queryset=None, label="Section (planting area)")
+    crop_type = forms.CharField(max_length=64, label="Crop type")
+    variety = forms.CharField(max_length=100, required=False, label="Variety")
+    planting_date = forms.DateField(
+        widget=forms.DateInput(attrs={"type": "date"}), label="Planting date"
+    )
+    expected_harvest_date = forms.DateField(
+        widget=forms.DateInput(attrs={"type": "date"}),
+        required=False,
+        label="Expected harvest date",
+    )
+    quantity_planted = forms.DecimalField(
+        max_digits=12, decimal_places=2, required=False, label="Quantity planted"
+    )
+    unit = forms.CharField(max_length=16, required=False, label="Unit")
+    area_hectares = forms.DecimalField(
+        max_digits=10, decimal_places=2, required=False, label="Area (hectares)"
+    )
+    responsible = forms.ModelChoiceField(queryset=None, required=False, label="Responsible person")
+
+    def __init__(self, *args, organization=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.directory.models import Personnel
+
+        cast(forms.ModelChoiceField, self.fields["facility"]).queryset = Facility.objects.filter(
+            organization=organization, is_active=True
+        )
+        cast(forms.ModelChoiceField, self.fields["responsible"]).queryset = (
+            Personnel.objects.filter(organization=organization, is_active=True)
+        )
+
+
+class InputStockForm(forms.Form):
+    """Create/edit stock of a catalog input held at a farm (master data).
+
+    The material itself belongs to the global, built-in input catalog (not
+    per-org); this form records the per-farm stock of one such material.
+    """
+
+    material = forms.ModelChoiceField(queryset=None, label="Input material")
+    facility = forms.ModelChoiceField(queryset=None, required=False, label="Stored at (section)")
+    quantity = forms.DecimalField(max_digits=14, decimal_places=3, min_value=0, label="Quantity")
+    uom = forms.CharField(max_length=16, label="Unit", help_text="e.g. kg, L")
+
+    def __init__(self, *args, organization=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from apps.catalog.models import InputMaterial
+
+        cast(forms.ModelChoiceField, self.fields["material"]).queryset = InputMaterial.objects.all()
         cast(forms.ModelChoiceField, self.fields["facility"]).queryset = Facility.objects.filter(
             organization=organization, is_active=True
         )

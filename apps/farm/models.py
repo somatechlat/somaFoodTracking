@@ -117,6 +117,9 @@ class Crop(models.Model):
         on_delete=models.SET_NULL,
         related_name="crops_created",
     )
+    # Soft-delete flag (FR-SFT-65/66): deactivation keeps the record and its
+    # audit trail — crops are never hard-deleted.
+    is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

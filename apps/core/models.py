@@ -39,6 +39,16 @@ class Tenant(models.Model):
     odoo_database = models.CharField(
         max_length=100, blank=True, help_text="Odoo DB name (= tenant anchor)"
     )
+    default_organization = models.ForeignKey(
+        "directory.Organization",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        help_text="Default console farm (FR-SFT-116) — used when no ?org= is given",
+    )
+    # Django creates the FK attname at runtime; declared for type checkers.
+    default_organization_id: str | None
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

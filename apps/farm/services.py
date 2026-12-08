@@ -36,6 +36,10 @@ class FarmPermissionError(Exception):
 
 
 def membership_for(user, organization: Organization) -> FarmMembership | None:
+    # Platform admins hold every permission on every farm: they act with owner
+    # rights without needing a membership row (SomaUser.has_perm is_superuser).
+    if getattr(user, "is_superuser", False):
+        return FarmMembership(user=user, organization=organization, role=FarmMembership.ROLE_OWNER)
     return FarmMembership.objects.filter(user=user, organization=organization).first()
 
 

@@ -21,6 +21,7 @@
   <nav class="side">
     <div class="brand"><span class="dot"></span> Soma<span style="color:var(--accent)">Farm</span></div>
     <a class="nav {% if nav == 'farm' %}active{% endif %}" href="{% url 'farm-dashboard' %}">📊 Overview</a>
+    <a class="nav {% if nav == 'farms' %}active{% endif %}" href="{% url 'farm-farms' %}">🌾 Farms</a>
     <a class="nav {% if nav == 'land' %}active{% endif %}" href="{% url 'farm-land' %}">🗺️ Land &amp; Map</a>
 
     <a class="nav {% if nav == 'people' %}active{% endif %}" href="{% url 'farm-people' %}">👥 People</a>

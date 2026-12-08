@@ -10,7 +10,63 @@
     <p class="soft">Each crop card is personalized by its crop profile — lifecycle,
       fitted inputs and activities come from the built-in agronomy catalogs.</p>
   </div>
+  {% if org and can_manage %}
+  <a class="btn" href="/farm/farm/{{ org.id }}/crops/new" style="align-self:center;">➕ New crop</a>
+  {% endif %}
 </div>
+
+{% if edit_obj %}
+<div class="card">
+  <h2>Edit crop · {{ edit_obj.crop_type|title }} <span class="soft" style="font-weight:500;">· lot <span class="mono">{{ edit_obj.lot_ref }}</span></span></h2>
+  {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="crop_update">
+    <input type="hidden" name="org" value="{{ org.id }}">
+    <input type="hidden" name="id" value="{{ edit_obj.id }}">
+    <div class="grid cols-2" style="margin:0 0 8px;">
+      <div>{{ edit_form.facility.label_tag }}{{ edit_form.facility }}</div>
+      <div>{{ edit_form.crop_type.label_tag }}{{ edit_form.crop_type }}</div>
+    </div>
+    <div class="grid cols-2" style="margin:0 0 8px;">
+      <div>{{ edit_form.variety.label_tag }}{{ edit_form.variety }}</div>
+      <div>{{ edit_form.planting_date.label_tag }}{{ edit_form.planting_date }}</div>
+    </div>
+    <div class="grid cols-2" style="margin:0 0 8px;">
+      <div>{{ edit_form.expected_harvest_date.label_tag }}{{ edit_form.expected_harvest_date }}</div>
+      <div>{{ edit_form.quantity_planted.label_tag }}{{ edit_form.quantity_planted }}</div>
+    </div>
+    <div class="grid cols-2" style="margin:0 0 8px;">
+      <div>{{ edit_form.unit.label_tag }}{{ edit_form.unit }}</div>
+      <div>{{ edit_form.area_hectares.label_tag }}{{ edit_form.area_hectares }}</div>
+    </div>
+    <div style="margin-bottom:8px;">{{ edit_form.responsible.label_tag }}{{ edit_form.responsible }}</div>
+    <div class="honest" style="margin-bottom:8px;">Lot reference <span class="mono">{{ edit_obj.lot_ref }}</span>
+      is the traceability identity of this season — it never changes.</div>
+    <button class="btn sm" type="submit">Save crop</button>
+    <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+  </form>
+</div>
+{% elif delete_obj %}
+<div class="card">
+  <h2>Delete crop · {{ delete_obj.crop_type|title }} <span class="soft" style="font-weight:500;">· lot <span class="mono">{{ delete_obj.lot_ref }}</span></span></h2>
+  <p class="soft">This deactivates the crop season — the record and its CTE history stay
+    in the audit trail, it is never erased.</p>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="crop_delete">
+    <input type="hidden" name="org" value="{{ org.id }}">
+    <input type="hidden" name="id" value="{{ delete_obj.id }}">
+    <div style="margin-bottom:8px;">
+      <label for="id_reason">Reason</label>
+      <input id="id_reason" name="reason" maxlength="200" required
+             placeholder="e.g. season closed early">
+    </div>
+    <button class="btn sm" type="submit">Deactivate crop</button>
+    <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+  </form>
+</div>
+{% else %}
 
 <div class="grid cols-2">
   {% for e in entries %}
@@ -47,8 +103,10 @@
       unlock stage guidance.</div>
     {% endif %}
 
-    <div style="margin-top:14px;display:flex;gap:8px;align-items:center;">
+    <div style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <a class="btn sm" href="/farm/crop/{{ e.crop.id }}">Open crop</a>
+      <a class="btn sm ghost" href="?org={{ e.crop.organization.id }}&edit={{ e.crop.id }}">✏️ Edit</a>
+      <a class="btn sm ghost" href="?org={{ e.crop.organization.id }}&delete={{ e.crop.id }}">🗑 Delete</a>
       <span class="soft" style="font-size:12.5px;">{{ e.events|length }} CTE event{{ e.events|length|pluralize }}</span>
     </div>
   </div>
@@ -56,5 +114,7 @@
   <div class="honest">No crops yet — managers can create one from a farm page.</div>
   {% endfor %}
 </div>
+
+{% endif %}
 
 {% endblock %}
