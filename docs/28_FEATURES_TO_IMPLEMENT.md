@@ -86,13 +86,13 @@ and where it lives). Section 4 = build order. Section 5 = blockers & needs-verif
 | MAP-3 | **Typed, colour-coded areas on ONE map** | FR-SFT-113 | ✅ | land map colours every shape by type; legend + show/hide filter per type; typed dot markers + popups |
 | MAP-4 | **Area geometry save (working)** | FR-SFT-113 | ✅ | draw (Leaflet.draw) + vertex edit + whole-shape translate (drag body) + geodesic hectares from the real geometry; `test_area_types.py` |
 
-### WS2 — Farm management + RUC + multi-farm (P2) — 🔨
+### WS2 — Farm management + RUC + multi-farm (P2) — ✅ 2026-12-08
 | ID | Feature | FR | Status | Notes |
 |---|---|---|---|---|
-| FARM-1 | Farm (Organization) screen | FR-SFT-114 | 🔨 | create/edit farm, boundary, settings entry |
-| FARM-2 | **RUC via live SRI lookup** | FR-SFT-115 | 🔨 | Odoo `detect_taxpayer`/`get_client_data`; mod-10/11 live validation; SRI status badge; `Organization.erp_ref` anchor |
-| FARM-3 | Unlimited multi-farm / multi-tenant | FR-SFT-116 | ✅/🔨 | multi-tenant exists; verify unlimited orgs + farm switcher |
-| FARM-4 | CADENA PEÑA default test farm | FR-SFT-115 | 🔨 | data op: create org RUC 1713488185001, set default console farm (non-destructive) |
+| FARM-1 | Farm (Organization) screen | FR-SFT-114 | ✅ | `farms_registry` + `FarmForm` + `farms.html` (create/edit/soft-delete, role-gated, audited) |
+| FARM-2 | **RUC via live SRI lookup** | FR-SFT-115 | ✅ | `apps/directory/sri.py`: mod-10/11 validation + live Odoo `l10n_ec.sri.ruc.service` consult; SRI status badge; honest 422/502 failures |
+| FARM-3 | Unlimited multi-farm / multi-tenant | FR-SFT-116 | ✅ | per-user farm scoping + `Tenant.default_organization` console default (`?org=` override) |
+| FARM-4 | CADENA PEÑA default test farm | FR-SFT-115 | ✅ | `seed_cadena_pena` (RUC 1713488185001, live SRI verified) + `purge_demo_data` removes all synthetic records |
 
 ### WS3 — Security + roles + farm settings (P3) — 🔨
 | ID | Feature | FR | Status | Notes |
@@ -141,6 +141,18 @@ and where it lives). Section 4 = build order. Section 5 = blockers & needs-verif
 | ODOO-6 | Inputs/purchases (incl. JADAM) → Odoo finance + SRI | ✅ | division of capacity |
 | ODOO-7 | Lab results → `record_lab_analysis` | ✅ | Voyant telemetry stays separate (NOT agro.analysis) |
 
+### WS8 — Crop process packs (banana · coffee · cacao · any crop) — ✅ 2026-12-08
+| ID | Feature | FR | Status | Notes |
+|---|---|---|---|---|
+| PACK-1 | Process-pack catalogue, any crop | FR-SFT-140 | ✅ | `apps/agri/crop_packs.py` — 16 banana / 21 coffee / 17 cacao research-sourced stages + `generic_pack()` builder; `docs/29` is source of truth |
+| PACK-2 | Instantiate pack on a crop season | FR-SFT-141 | ✅ | `CropStageSchedule` + one `CropStageRecord` per stage, idempotent per (crop, pack, version) |
+| PACK-3 | Stage records with control parameters | FR-SFT-142 | ✅ | observed values stored as measured (cacao fermentation turning/temperature etc.), never fabricated |
+| PACK-4 | Stage work writes real CTE events | FR-SFT-143 | ✅ | every record links to `traceability.record_event` (hash chain) — no simulated progress |
+| PACK-5 | Roles per stage | FR-SFT-144 | ✅ | pack `roles` + farm-membership gate (`StagePermissionError`) |
+| PACK-6 | Seed packs as master data | FR-SFT-145 | ✅ | `manage.py seed_crop_packs` — verifies catalogue, additive schedule instantiation |
+| PACK-7 | Post-harvest process records | FR-SFT-146 | ✅ | fermentation/drying/ripening parameter capture in stage observations |
+| PACK-8 | Pack versioning | FR-SFT-147 | ✅ | stage keys stable (never renamed); new pack versions supersede |
+
 ---
 
 ## 4. Build order (roadmap)
@@ -152,11 +164,17 @@ and where it lives). Section 4 = build order. Section 5 = blockers & needs-verif
    map colours + icons, `Facility.area_type`, one-map colour-coding with legend + type filter, working
    draw/edit/translate geometry save with geodesic hectares). *15 `test_area_types.py` tests; suite
    337 passed / 1 skipped; ruff + black + pyright clean.*
-3. **P2 — farm screen + RUC:** FARM-1…4 (farm mgmt, live SRI RUC lookup, multi-farm, CADENA PEÑA default).
-4. **P3 — security + settings:** SEC-1…4 (RBAC hardening, tenant isolation, Farm Settings panel + audit).
-5. **P4 — POS channel + Odoo seam:** POSCH-1…3, ODOO-2/3.
-6. **P5 — HR:** HR-1…5 (3 engagement types, Ecuador compliance-pack engine, contracts, Odoo payroll tie-in).
-7. **P6 — native agronomy:** AGRO-1…7 (weather → pest-risk → irrigation → rotation → reporting →
+3. **P2 — farm screen + RUC (✅ DONE 2026-12-08):** FARM-1…4 (farm mgmt screen, live SRI RUC lookup via
+   Odoo XML-RPC, multi-farm scoping + default console farm, CADENA PEÑA real-farm seed + demo purge).
+   *27 `test_farm_management.py` tests; gates clean.*
+4. **P2b — crop process packs (✅ DONE 2026-12-08):** FR-SFT-140…147 (banana/coffee/cacao + any-crop
+   packs, schedules, real-CTE stage records, roles, seed, versioning). *ISO doc `docs/29`;
+   research `docs/plans/2026-12-07-crop-processes-benchmark-research.md` (71 sources);
+   `tests/test_crop_packs.py`; P6 pre-work.*
+5. **P3 — security + settings:** SEC-1…4 (RBAC hardening, tenant isolation, Farm Settings panel + audit).
+6. **P4 — POS channel + Odoo seam:** POSCH-1…3, ODOO-2/3.
+7. **P5 — HR:** HR-1…5 (3 engagement types, Ecuador compliance-pack engine, contracts, Odoo payroll tie-in).
+8. **P6 — native agronomy:** AGRO-1…7 (weather → pest-risk → irrigation → rotation → reporting →
    OCSM/GS1 export; algorithm reference in `docs/plans/2026-12-07-openagri-algorithm-reference.md`).
 
 ---
