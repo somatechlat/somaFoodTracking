@@ -22,5 +22,7 @@ urlpatterns = [
     path("farm/farms", views.farms_registry, name="farm-farms"),
     path("farm/farm/<str:org_id>", views.farm_detail, name="farm-detail"),
     path("farm/farm/<str:org_id>/crops/new", views.crop_create, name="farm-crop-create"),
+    path("farm/farm/<str:org_id>/detour", views.farm_detour, name="farm-detour"),
+    path("farm/farm/<str:org_id>/detour/back", views.farm_detour_back, name="farm-detour-back"),
     path("farm/crop/<str:crop_id>", views.crop_detail, name="farm-crop"),
 ]

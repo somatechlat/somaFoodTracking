@@ -15,6 +15,7 @@ from django.contrib.auth.hashers import check_password
 from django.forms import ModelChoiceField
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import redirect
+from django.urls import reverse
 
 # --- session auth (password path for the console; OIDC lands at P2) ----------
 from apps.core.ratelimit import (  # brute-force protection (SFT-09 §5)
@@ -23,7 +24,7 @@ from apps.core.ratelimit import (  # brute-force protection (SFT-09 §5)
     record_failed_login,
 )
 from apps.directory.area_types import AREA_TYPES, area_type_info
-from apps.directory.models import Facility, Organization, Personnel
+from apps.directory.models import Facility, Organization, Personnel, PersonRole, Sector
 from apps.farm.forms import ActivityForm, CropForm, LoginForm
 from apps.farm.models import Crop, FarmMembership
 from apps.farm.services import (
@@ -149,6 +150,14 @@ def _audit_action(user, org: Organization, action: str, obj, payload: dict) -> N
         target=str(obj.id),
         payload=payload,
     )
+
+
+def _catalog_ref(model, ref: str):
+    """Look up global catalog rows by PK, tolerating blank/garbage refs."""
+    ref = (ref or "").strip()
+    if not ref.isdigit():
+        return None
+    return model.objects.filter(pk=int(ref)).first()
 
 
 def _back(request: HttpRequest, org: Organization) -> HttpResponseRedirect:
@@ -323,6 +332,25 @@ def crops_index(request: HttpRequest) -> HttpResponse:
 
     edit_obj = _scoped(Crop, org, request.GET.get("edit", "")) if org else None
     delete_obj = _scoped(Crop, org, request.GET.get("delete", "")) if org else None
+    edit_form = (
+        CropEditForm(
+            organization=org,
+            initial={
+                "facility": edit_obj.facility,
+                "crop_type": edit_obj.crop_type,
+                "variety": edit_obj.variety,
+                "planting_date": edit_obj.planting_date,
+                "expected_harvest_date": edit_obj.expected_harvest_date,
+                "quantity_planted": edit_obj.quantity_planted,
+                "unit": edit_obj.unit,
+                "area_hectares": edit_obj.area_hectares,
+                "responsible": edit_obj.responsible,
+            },
+        )
+        if edit_obj
+        else None
+    )
+    pick_notice = _detour_apply(request, edit_form) if edit_form is not None else ""
     return _render(
         request,
         "farm/crops.html",
@@ -336,24 +364,8 @@ def crops_index(request: HttpRequest) -> HttpResponse:
             "error": error,
             "edit_obj": edit_obj,
             "delete_obj": delete_obj,
-            "edit_form": (
-                CropEditForm(
-                    organization=org,
-                    initial={
-                        "facility": edit_obj.facility,
-                        "crop_type": edit_obj.crop_type,
-                        "variety": edit_obj.variety,
-                        "planting_date": edit_obj.planting_date,
-                        "expected_harvest_date": edit_obj.expected_harvest_date,
-                        "quantity_planted": edit_obj.quantity_planted,
-                        "unit": edit_obj.unit,
-                        "area_hectares": edit_obj.area_hectares,
-                        "responsible": edit_obj.responsible,
-                    },
-                )
-                if edit_obj
-                else None
-            ),
+            "pick_notice": pick_notice,
+            "edit_form": edit_form,
         },
     )
 
@@ -384,13 +396,14 @@ def inputs_catalog(request: HttpRequest) -> HttpResponse:
     from apps.catalog.models import InputMaterial
     from apps.directory.models import InputStock
     from apps.farm import ui
-    from apps.farm.forms import InputStockForm
+    from apps.farm.forms import InputMaterialForm, InputStockForm
 
     org, memberships = _scope_org(request, user)
     if org is None:
         raise Http404
 
     error = ""
+    form = InputStockForm(organization=org)
     if request.method == "POST":
         if not _can_manage(user, org):
             return HttpResponseForbidden("manager role required")
@@ -428,6 +441,40 @@ def inputs_catalog(request: HttpRequest) -> HttpResponse:
                 raise Http404
             _soft_delete(user, org, obj, "input_stock_delete", request.POST.get("reason", ""))
             return _back(request, org)
+        elif action == "material_create":
+            from apps.farm.forms import InputMaterialForm
+
+            mform = InputMaterialForm(request.POST)
+            if mform.is_valid():
+                obj = mform.save()
+                _audit_action(user, org, "material_create", obj, {"name": obj.name})
+                return _detour_return(request, obj, "material") or _back(request, org)
+            error = "Please fix the material form."
+        elif action == "material_update":
+            from apps.farm.forms import InputMaterialForm
+
+            obj = _catalog_ref(InputMaterial, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            mform = InputMaterialForm(request.POST, instance=obj)
+            if mform.is_valid():
+                obj = mform.save()
+                _audit_action(user, org, "material_update", obj, {"name": obj.name})
+                return _detour_return(request, obj, "material") or _back(request, org)
+            error = "Please fix the material form."
+        elif action == "material_delete":
+            from django.db.models import ProtectedError
+
+            obj = _catalog_ref(InputMaterial, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            try:
+                obj.delete()
+            except ProtectedError:
+                error = "This material is referenced by stock records and cannot be removed."
+            else:
+                _audit_action(user, org, "material_delete", obj, {"name": obj.name})
+                return _back(request, org)
 
     crops = Crop.objects.filter(
         organization__in=[m.organization for m in memberships], is_active=True
@@ -445,6 +492,24 @@ def inputs_catalog(request: HttpRequest) -> HttpResponse:
 
     edit_obj = _scoped(InputStock, org, request.GET.get("edit", ""))
     delete_obj = _scoped(InputStock, org, request.GET.get("delete", ""))
+    material_edit = _catalog_ref(InputMaterial, request.GET.get("edit_material", ""))
+    material_delete = _catalog_ref(InputMaterial, request.GET.get("delete_material", ""))
+    edit_form = (
+        InputStockForm(
+            organization=org,
+            initial={
+                "material": edit_obj.material,
+                "facility": edit_obj.facility,
+                "quantity": edit_obj.quantity,
+                "uom": edit_obj.uom,
+            },
+        )
+        if edit_obj
+        else None
+    )
+    if not (error and form.is_bound):
+        form = InputStockForm(organization=org)
+    pick_notice = _detour_apply(request, edit_form or form)
     return _render(
         request,
         "farm/inputs.html",
@@ -458,23 +523,18 @@ def inputs_catalog(request: HttpRequest) -> HttpResponse:
             "stock": InputStock.objects.filter(organization=org, is_active=True).select_related(
                 "material", "facility"
             ),
-            "form": InputStockForm(organization=org),
+            "form": form,
+            "pick_notice": pick_notice,
+            "detour_back": request.session.get("form_detour") is not None,
+            "material_form": (
+                InputMaterialForm(instance=material_edit) if material_edit else InputMaterialForm()
+            ),
+            "material_edit": material_edit,
+            "material_delete_obj": material_delete,
             "error": error,
             "edit_obj": edit_obj,
             "delete_obj": delete_obj,
-            "edit_form": (
-                InputStockForm(
-                    organization=org,
-                    initial={
-                        "material": edit_obj.material,
-                        "facility": edit_obj.facility,
-                        "quantity": edit_obj.quantity,
-                        "uom": edit_obj.uom,
-                    },
-                )
-                if edit_obj
-                else None
-            ),
+            "edit_form": edit_form,
         },
     )
 
@@ -538,11 +598,158 @@ def crop_create(request: HttpRequest, org_id: str) -> HttpResponse:
             return _render(
                 request,
                 "farm/crop_form.html",
-                {"form": form, "org": org, "error": str(exc), "user": user},
+                {
+                    "form": form,
+                    "org": org,
+                    "error": str(exc),
+                    "user": user,
+                    **_crop_form_context(org),
+                },
                 status=403,
             )
         return redirect("farm-detail", org_id=org.id)
-    return _render(request, "farm/crop_form.html", {"form": form, "org": org, "user": user})
+    pick_notice = _detour_apply(request, form)
+    return _render(
+        request,
+        "farm/crop_form.html",
+        {
+            "form": form,
+            "org": org,
+            "user": user,
+            "pick_notice": pick_notice,
+            **_crop_form_context(org),
+        },
+    )
+
+
+def _crop_form_context(org: Organization) -> dict:
+    """Combo contents for the crop form (real master data, nothing invented)."""
+    return {
+        "can_manage": True,
+        "sectors": Sector.objects.filter(organization=org, is_active=True),
+        "facilities": Facility.objects.filter(
+            organization=org, is_active=True, sector__isnull=False
+        ),
+        "people": Personnel.objects.filter(organization=org, is_active=True),
+    }
+
+
+# --- create/edit in flow (form detour) ---------------------------------------
+# No form field is ever a dead end (user rule). A combo that references master
+# data carries "Add new…" / "Edit selected…" buttons which POST the whole
+# in-progress form to :func:`farm_detour`; the typed input is stashed in the
+# session and the user lands on the REAL registry screen (Land & map registry,
+# People registry … — never a reinvented screen). When the record is created or
+# edited there, the user is returned to their form with every typed value
+# preserved and the new record already selected and cross-referenced.
+
+# kind -> (registry screen, its "edit this record" GET param, form field to
+# select, attribute carrying the value the FORM uses for that field — blank
+# means the primary key).
+_DETOUR_TARGETS = {
+    "area": ("farm-land", "edit_parcel", "facility", ""),
+    "sector": ("farm-land", "edit_sector", "sector", ""),
+    "person": ("farm-people", "edit", "responsible", ""),
+    "role": ("farm-people", "edit_role", "role", ""),
+    "material": ("farm-inputs", "edit_material", "material", ""),
+    "metric": ("farm-sensors", "edit_metric", "sensor_type", "metric_key"),
+}
+
+
+def farm_detour(request: HttpRequest, org_id: str) -> HttpResponse:
+    """Stash the in-progress form and send the user to a master-data registry."""
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
+    membership = _membership_or_none(user, org_id)
+    if membership is None or not membership.can_manage:
+        raise Http404
+    if request.method != "POST":
+        raise Http404
+    detour = request.POST.get("detour", "")
+    mode, _, kind = detour.partition("_")
+    if mode not in {"new", "edit"} or kind not in _DETOUR_TARGETS:
+        raise Http404
+    target_path = request.POST.get("detour_to", "")
+    if not target_path.startswith("/") or "//" in target_path:
+        raise Http404
+    pick = _DETOUR_TARGETS[kind][2]
+    data = {
+        k: str(v)
+        for k, v in request.POST.items()
+        if k not in {"csrfmiddlewaretoken", "detour", "detour_to", "action", "org"}
+    }
+    url_name, edit_param, _, _ = _DETOUR_TARGETS[kind]
+    next_url = reverse(url_name)
+    if mode == "edit":
+        current = (data.get(pick) or "").strip()
+        if not current:
+            mode = "new"  # nothing selected yet — create one instead
+        else:
+            next_url = f"{next_url}?{edit_param}={current}"
+    request.session["form_detour"] = {
+        "target": target_path,
+        "pick": pick,
+        "data": data,
+        "kind": kind,
+        "mode": mode,
+    }
+    joiner = "&" if "?" in next_url else "?"
+    return redirect(f"{next_url}{joiner}org={org_id}")
+
+
+def farm_detour_back(request: HttpRequest, org_id: str) -> HttpResponse:
+    """Cancel a detour: back to the waiting form with the typed input preserved."""
+    user = _current_user(request)
+    if user is None:
+        return redirect("farm-login")
+    if _membership_or_none(user, org_id) is None:
+        raise Http404
+    detour = request.session.pop("form_detour", None)
+    if not detour:
+        return redirect("farm-crops")
+    return _detour_redirect(detour, picked="")
+
+
+def _detour_redirect(detour: dict, picked: str) -> HttpResponseRedirect:
+    from urllib.parse import urlencode
+
+    params = dict(detour["data"])
+    params["pick"] = detour["pick"]
+    if picked:
+        params["picked"] = picked
+    joiner = "&" if "?" in detour["target"] else "?"
+    return redirect(f"{detour['target']}{joiner}{urlencode(params)}")
+
+
+def _detour_return(request: HttpRequest, obj, kind: str) -> HttpResponseRedirect | None:
+    """After a registry create/edit: return to the waiting form, record selected.
+
+    Returns None when no detour of this kind is pending (plain registry use) so
+    the caller falls back to its normal redirect. A pending detour for another
+    kind (the user is mid-form on a different screen) is left untouched."""
+    detour = request.session.get("form_detour")
+    if not detour or detour.get("kind") != kind:
+        return None
+    request.session.pop("form_detour", None)
+    value_attr = _DETOUR_TARGETS[kind][3]
+    picked = str(getattr(obj, value_attr)) if value_attr else str(obj.pk)
+    return _detour_redirect(detour, picked=picked)
+
+
+def _detour_apply(request: HttpRequest, form) -> str:
+    """Re-apply a returned detour to a form: typed values preserved and the
+    picked record pre-selected. Returns the banner text ('' when not returning)."""
+    fields = set(form.fields)
+    preserved = {k: v for k, v in request.GET.items() if k in fields}
+    if preserved:
+        form.initial = {**form.initial, **preserved}
+    pick = request.GET.get("pick", "")
+    picked = request.GET.get("picked", "")
+    if pick in fields and picked:
+        form.initial[pick] = picked
+        return "Done — back on your form: everything you typed is preserved and the new record is selected below."
+    return ""
 
 
 def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
@@ -867,7 +1074,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
                 obj.description = form.cleaned_data["description"]
                 obj.save()
                 _audit_action(user, org, "sector_update", obj, {"name": obj.name})
-                return _back(request, org)
+                return _detour_return(request, obj, "sector") or _back(request, org)
             error = "Please fix the sector form."
         elif action == "sector_delete":
             obj = _scoped(Sector, org, request.POST.get("id", ""))
@@ -878,7 +1085,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
         elif action == "parcel_create":
             form = ParcelForm(request.POST, organization=org)
             if form.is_valid():
-                Facility.objects.create(
+                obj = Facility.objects.create(
                     tenant=org.tenant,
                     organization=org,
                     name=form.cleaned_data["name"],
@@ -889,7 +1096,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
                     soil_type=form.cleaned_data["soil_type"],
                     water_source=form.cleaned_data["water_source"],
                 )
-                return _back(request, org)
+                return _detour_return(request, obj, "area") or _back(request, org)
             error = "Please fix the parcel form."
         elif action == "parcel_update":
             obj = _scoped(Facility, org, request.POST.get("id", ""))
@@ -907,7 +1114,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
                 obj.water_source = form.cleaned_data["water_source"]
                 obj.save()
                 _audit_action(user, org, "parcel_update", obj, {"name": obj.name})
-                return _back(request, org)
+                return _detour_return(request, obj, "area") or _back(request, org)
             error = "Please fix the parcel form."
         elif action == "parcel_delete":
             obj = _scoped(Facility, org, request.POST.get("id", ""))
@@ -980,6 +1187,24 @@ def land_registry(request: HttpRequest) -> HttpResponse:
     delete_sector = _scoped(Sector, org, request.GET.get("delete_sector", ""))
     edit_parcel = _scoped(Facility, org, request.GET.get("edit_parcel", ""))
     delete_parcel = _scoped(Facility, org, request.GET.get("delete_parcel", ""))
+    parcel_form = ParcelForm(organization=org)
+    parcel_edit_form = (
+        ParcelForm(
+            organization=org,
+            initial={
+                "name": edit_parcel.name,
+                "code": edit_parcel.code,
+                "area_type": edit_parcel.area_type,
+                "sector": edit_parcel.sector,
+                "area_hectares": edit_parcel.area_hectares,
+                "soil_type": edit_parcel.soil_type,
+                "water_source": edit_parcel.water_source,
+            },
+        )
+        if edit_parcel
+        else None
+    )
+    pick_notice = _detour_apply(request, parcel_edit_form or parcel_form)
     return _render(
         request,
         "farm/land.html",
@@ -1002,7 +1227,9 @@ def land_registry(request: HttpRequest) -> HttpResponse:
             },
             "sectors": Sector.objects.filter(organization=org, is_active=True),
             "sector_form": SectorForm(),
-            "parcel_form": ParcelForm(organization=org),
+            "parcel_form": parcel_form,
+            "pick_notice": pick_notice,
+            "detour_back": request.session.get("form_detour") is not None,
             "edit_sector": edit_sector,
             "delete_sector": delete_sector,
             "edit_parcel": edit_parcel,
@@ -1018,22 +1245,7 @@ def land_registry(request: HttpRequest) -> HttpResponse:
                 if edit_sector
                 else None
             ),
-            "parcel_edit_form": (
-                ParcelForm(
-                    organization=org,
-                    initial={
-                        "name": edit_parcel.name,
-                        "code": edit_parcel.code,
-                        "area_type": edit_parcel.area_type,
-                        "sector": edit_parcel.sector,
-                        "area_hectares": edit_parcel.area_hectares,
-                        "soil_type": edit_parcel.soil_type,
-                        "water_source": edit_parcel.water_source,
-                    },
-                )
-                if edit_parcel
-                else None
-            ),
+            "parcel_edit_form": parcel_edit_form,
             "error": error,
         },
     )
@@ -1171,8 +1383,8 @@ def people_registry(request: HttpRequest) -> HttpResponse:
     user = _current_user(request)
     if user is None:
         return redirect("farm-login")
-    from apps.directory.models import Personnel, PersonRole
-    from apps.farm.forms import PersonnelForm
+    from apps.directory.models import Personnel
+    from apps.farm.forms import PersonnelForm, RoleForm
 
     org, memberships = _scope_org(request, user)
     if org is None:
@@ -1196,7 +1408,7 @@ def people_registry(request: HttpRequest) -> HttpResponse:
                 obj.email = form.cleaned_data["email"]
                 obj.save()
                 _audit_action(user, org, "person_update", obj, {"name": obj.full_name})
-                return _back(request, org)
+                return _detour_return(request, obj, "person") or _back(request, org)
             error = "Please fix the person form."
         elif action == "person_delete":
             obj = _scoped(Personnel, org, request.POST.get("id", ""))
@@ -1204,10 +1416,34 @@ def people_registry(request: HttpRequest) -> HttpResponse:
                 raise Http404
             _soft_delete(user, org, obj, "person_delete", request.POST.get("reason", ""))
             return _back(request, org)
+        elif action == "role_create":
+            form = RoleForm(request.POST)
+            if form.is_valid():
+                obj = PersonRole.objects.create(**form.cleaned_data)
+                _audit_action(user, org, "role_create", obj, {"name": obj.name})
+                return _detour_return(request, obj, "role") or _back(request, org)
+            error = "Please fix the role form."
+        elif action == "role_update":
+            obj = _catalog_ref(PersonRole, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            form = RoleForm(request.POST, instance=obj)
+            if form.is_valid():
+                obj = form.save()
+                _audit_action(user, org, "role_update", obj, {"name": obj.name})
+                return _detour_return(request, obj, "role") or _back(request, org)
+            error = "Please fix the role form."
+        elif action == "role_delete":
+            obj = _catalog_ref(PersonRole, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            _audit_action(user, org, "role_delete", obj, {"name": obj.name})
+            obj.delete()
+            return _back(request, org)
         else:
             form = PersonnelForm(request.POST)
             if form.is_valid():
-                Personnel.objects.create(
+                obj = Personnel.objects.create(
                     tenant=org.tenant,
                     organization=org,
                     full_name=form.cleaned_data["full_name"],
@@ -1216,11 +1452,29 @@ def people_registry(request: HttpRequest) -> HttpResponse:
                     phone=form.cleaned_data["phone"],
                     email=form.cleaned_data["email"],
                 )
-                return _back(request, org)
+                _audit_action(user, org, "person_create", obj, {"name": obj.full_name})
+                return _detour_return(request, obj, "person") or _back(request, org)
             error = "Please fix the person form."
 
     edit_obj = _scoped(Personnel, org, request.GET.get("edit", ""))
     delete_obj = _scoped(Personnel, org, request.GET.get("delete", ""))
+    edit_role = _catalog_ref(PersonRole, request.GET.get("edit_role", ""))
+    delete_role = _catalog_ref(PersonRole, request.GET.get("delete_role", ""))
+    form = PersonnelForm()
+    edit_form = (
+        PersonnelForm(
+            initial={
+                "full_name": edit_obj.full_name,
+                "employee_code": edit_obj.employee_code,
+                "role": edit_obj.role,
+                "phone": edit_obj.phone,
+                "email": edit_obj.email,
+            }
+        )
+        if edit_obj
+        else None
+    )
+    pick_notice = _detour_apply(request, edit_form or form)
     return _render(
         request,
         "farm/people.html",
@@ -1233,23 +1487,26 @@ def people_registry(request: HttpRequest) -> HttpResponse:
                 "role", "user"
             ),
             "roles": PersonRole.objects.all(),
-            "form": PersonnelForm(),
+            "form": form,
+            "pick_notice": pick_notice,
+            "detour_back": request.session.get("form_detour") is not None,
+            "role_form": RoleForm(
+                initial=(
+                    {
+                        "code": edit_role.code,
+                        "name": edit_role.name,
+                        "description": edit_role.description,
+                    }
+                    if edit_role
+                    else None
+                )
+            ),
+            "role_edit": edit_role,
+            "role_delete_obj": delete_role,
             "error": error,
             "edit_obj": edit_obj,
             "delete_obj": delete_obj,
-            "edit_form": (
-                PersonnelForm(
-                    initial={
-                        "full_name": edit_obj.full_name,
-                        "employee_code": edit_obj.employee_code,
-                        "role": edit_obj.role,
-                        "phone": edit_obj.phone,
-                        "email": edit_obj.email,
-                    }
-                )
-                if edit_obj
-                else None
-            ),
+            "edit_form": edit_form,
         },
     )
 
@@ -1267,6 +1524,7 @@ def resources_registry(request: HttpRequest) -> HttpResponse:
         raise Http404
 
     error = ""
+    form = ResourceForm(organization=org)
     if request.method == "POST":
         if not _can_manage(user, org):
             raise Http404
@@ -1311,6 +1569,24 @@ def resources_registry(request: HttpRequest) -> HttpResponse:
 
     edit_obj = _scoped(Resource, org, request.GET.get("edit", ""))
     delete_obj = _scoped(Resource, org, request.GET.get("delete", ""))
+    edit_form = (
+        ResourceForm(
+            organization=org,
+            initial={
+                "name": edit_obj.name,
+                "code": edit_obj.code,
+                "category": edit_obj.category,
+                "status": edit_obj.status,
+                "facility": edit_obj.facility,
+                "notes": edit_obj.notes,
+            },
+        )
+        if edit_obj
+        else None
+    )
+    if not (error and form.is_bound):
+        form = ResourceForm(organization=org)
+    pick_notice = _detour_apply(request, edit_form or form)
     return _render(
         request,
         "farm/resources.html",
@@ -1322,25 +1598,12 @@ def resources_registry(request: HttpRequest) -> HttpResponse:
             "resources": Resource.objects.filter(organization=org, is_active=True).select_related(
                 "facility"
             ),
-            "form": ResourceForm(organization=org),
+            "form": form,
+            "pick_notice": pick_notice,
             "error": error,
             "edit_obj": edit_obj,
             "delete_obj": delete_obj,
-            "edit_form": (
-                ResourceForm(
-                    organization=org,
-                    initial={
-                        "name": edit_obj.name,
-                        "code": edit_obj.code,
-                        "category": edit_obj.category,
-                        "status": edit_obj.status,
-                        "facility": edit_obj.facility,
-                        "notes": edit_obj.notes,
-                    },
-                )
-                if edit_obj
-                else None
-            ),
+            "edit_form": edit_form,
         },
     )
 
@@ -1391,6 +1654,43 @@ def sensors_registry(request: HttpRequest) -> HttpResponse:
                 raise Http404
             _soft_delete(user, org, obj, "sensor_delete", request.POST.get("reason", ""))
             return _back(request, org)
+        elif action == "metric_create":
+            from apps.farm.forms import SensorTypeForm
+
+            mform = SensorTypeForm(request.POST)
+            if mform.is_valid():
+                obj = mform.save()
+                _audit_action(user, org, "metric_create", obj, {"name": obj.name})
+                return _detour_return(request, obj, "metric") or _back(request, org)
+            error = "Please fix the metric form."
+        elif action == "metric_update":
+            from apps.farm.forms import SensorTypeForm
+            from apps.sensors.models import SensorType
+
+            obj = _catalog_ref(SensorType, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            mform = SensorTypeForm(request.POST, instance=obj)
+            if mform.is_valid():
+                obj = mform.save()
+                _audit_action(user, org, "metric_update", obj, {"name": obj.name})
+                return _detour_return(request, obj, "metric") or _back(request, org)
+            error = "Please fix the metric form."
+        elif action == "metric_delete":
+            from django.db.models import ProtectedError
+
+            from apps.sensors.models import SensorType
+
+            obj = _catalog_ref(SensorType, request.POST.get("id", ""))
+            if obj is None:
+                raise Http404
+            try:
+                obj.delete()
+            except ProtectedError:
+                error = "This metric is referenced by registered sensors and cannot be removed."
+            else:
+                _audit_action(user, org, "metric_delete", obj, {"name": obj.name})
+                return _back(request, org)
         else:
             form = SensorForm(request.POST, organization=org)
             if form.is_valid():
@@ -1420,10 +1720,40 @@ def sensors_registry(request: HttpRequest) -> HttpResponse:
             latest_map.setdefault(r.metric, r)
         sensors.append({"sensor": s, "latest": latest_map})
 
-    from apps.farm.forms import SensorEditForm
+    from apps.farm.forms import SensorEditForm, SensorTypeForm
+    from apps.sensors.models import SensorType
 
     edit_obj = _scoped(Sensor, org, request.GET.get("edit", ""))
     delete_obj = _scoped(Sensor, org, request.GET.get("delete", ""))
+
+    def _metric_by_ref(ref: str):
+        """A metric reference is its PK or its metric_key (the form's value)."""
+        ref = (ref or "").strip()
+        if not ref:
+            return None
+        if ref.isdigit():
+            obj = SensorType.objects.filter(pk=int(ref)).first()
+            if obj is not None:
+                return obj
+        return SensorType.objects.filter(metric_key=ref).first()
+
+    metric_edit = _metric_by_ref(request.GET.get("edit_metric", ""))
+    metric_delete = _metric_by_ref(request.GET.get("delete_metric", ""))
+    edit_form = (
+        SensorEditForm(
+            organization=org,
+            initial={
+                "name": edit_obj.name,
+                "facility": edit_obj.facility,
+                "status": edit_obj.status,
+            },
+        )
+        if edit_obj
+        else None
+    )
+    if not (error and form.is_bound):
+        form = SensorForm(organization=org)
+    pick_notice = _detour_apply(request, edit_form or form)
     return _render(
         request,
         "farm/sensors.html",
@@ -1434,22 +1764,19 @@ def sensors_registry(request: HttpRequest) -> HttpResponse:
             "farms": [{"organization": m.organization} for m in memberships],
             "sensors": sensors,
             "form": form,
+            "pick_notice": pick_notice,
+            "detour_back": request.session.get("form_detour") is not None,
+            "metric_form": (
+                SensorTypeForm(instance=metric_edit) if metric_edit else SensorTypeForm()
+            ),
+            "metric_edit": metric_edit,
+            "metric_delete_obj": metric_delete,
+            "metrics": SensorType.objects.all(),
             "error": error,
             "new_token": new_token,
             "edit_obj": edit_obj,
             "delete_obj": delete_obj,
-            "edit_form": (
-                SensorEditForm(
-                    organization=org,
-                    initial={
-                        "name": edit_obj.name,
-                        "facility": edit_obj.facility,
-                        "status": edit_obj.status,
-                    },
-                )
-                if edit_obj
-                else None
-            ),
+            "edit_form": edit_form,
         },
     )
 

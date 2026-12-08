@@ -17,6 +17,11 @@
   </div>
 </div>
 
+{% if detour_back %}
+<p class="soft"><a class="btn sm ghost" href="{% url 'farm-detour-back' org.id %}">↩ Back to the form I was filling</a>
+  — your typed input is preserved.</p>
+{% endif %}
+
 <div class="grid split-2-1">
   <div class="card">
     <h2>Personnel registry <span class="right soft">{{ people|length }} on record</span></h2>
@@ -45,6 +50,7 @@
 
   <div>
     <div class="card">
+      {% if pick_notice %}<p style="color:var(--soma-primary);font-weight:600;">{{ pick_notice }}</p>{% endif %}
       {% if edit_obj %}
       <h2>Edit person · {{ edit_obj.full_name }}</h2>
       {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
@@ -53,10 +59,16 @@
         <input type="hidden" name="action" value="person_update">
         <input type="hidden" name="org" value="{{ org.id }}">
         <input type="hidden" name="id" value="{{ edit_obj.id }}">
+        <input type="hidden" name="detour_to" value="{% url 'farm-people' %}?edit={{ edit_obj.id }}">
         <div style="margin-bottom:8px;">{{ edit_form.full_name.label_tag }}{{ edit_form.full_name }}</div>
         <div class="grid cols-2" style="margin:0 0 8px;">
           <div>{{ edit_form.employee_code.label_tag }}{{ edit_form.employee_code }}</div>
-          <div>{{ edit_form.role.label_tag }}{{ edit_form.role }}</div>
+          <div>{{ edit_form.role.label_tag }}{{ edit_form.role }}
+            <span style="display:block;margin-top:4px;">
+              <button class="btn secondary sm" type="submit" name="detour" value="new_role" formaction="{% url 'farm-detour' org.id %}">➕ Add new role…</button>
+              <button class="btn secondary sm" type="submit" name="detour" value="edit_role" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+            </span>
+          </div>
         </div>
         <div class="grid cols-2" style="margin:0 0 8px;">
           <div>{{ edit_form.phone.label_tag }}{{ edit_form.phone }}</div>
@@ -88,10 +100,16 @@
       <form method="post">
         {% csrf_token %}
         <input type="hidden" name="org" value="{{ org.id }}">
+        <input type="hidden" name="detour_to" value="{% url 'farm-people' %}">
         <div style="margin-bottom:8px;">{{ form.full_name.label_tag }}{{ form.full_name }}</div>
         <div class="grid cols-2" style="margin:0 0 8px;">
           <div>{{ form.employee_code.label_tag }}{{ form.employee_code }}</div>
-          <div>{{ form.role.label_tag }}{{ form.role }}</div>
+          <div>{{ form.role.label_tag }}{{ form.role }}
+            <span style="display:block;margin-top:4px;">
+              <button class="btn secondary sm" type="submit" name="detour" value="new_role" formaction="{% url 'farm-detour' org.id %}">➕ Add new role…</button>
+              <button class="btn secondary sm" type="submit" name="detour" value="edit_role" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+            </span>
+          </div>
         </div>
         <div class="grid cols-2" style="margin:0 0 8px;">
           <div>{{ form.phone.label_tag }}{{ form.phone }}</div>
@@ -106,10 +124,58 @@
       <h2>Role catalog</h2>
       <div class="seg-list">
         {% for r in roles %}
-        <div class="seg-row"><span class="name mono" style="min-width:130px;">{{ r.code }}</span>
-          <span style="flex:1;">{{ r.name }} <span class="soft" style="font-size:11.5px;">— {{ r.description }}</span></span></div>
+        <div class="seg-row"><span class="name mono" style="min-width:110px;">{{ r.code }}</span>
+          <span style="flex:1;">{{ r.name }} <span class="soft" style="font-size:11.5px;">— {{ r.description }}</span></span>
+          <a class="btn sm ghost" href="?org={{ org.id }}&edit_role={{ r.id }}">✏️ Edit</a>
+          <a class="btn sm ghost" href="?org={{ org.id }}&delete_role={{ r.id }}">🗑 Delete</a>
+        </div>
+        {% empty %}
+        <div class="seg-row soft">No roles yet — add the farm roles below.</div>
         {% endfor %}
       </div>
+      {% if role_edit %}
+      <h3>Edit role · {{ role_edit.name }}</h3>
+      {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="role_update">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <input type="hidden" name="id" value="{{ role_edit.id }}">
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ role_form.code.label_tag }}{{ role_form.code }}</div>
+          <div>{{ role_form.name.label_tag }}{{ role_form.name }}</div>
+        </div>
+        <div style="margin-bottom:8px;">{{ role_form.description.label_tag }}{{ role_form.description }}</div>
+        <button class="btn sm" type="submit">Save role</button>
+        <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+      </form>
+      {% elif role_delete_obj %}
+      <h3>Delete role · {{ role_delete_obj.name }}</h3>
+      <p class="soft">This removes the catalog entry. People who held the role keep their
+        recorded history.</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="role_delete">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <input type="hidden" name="id" value="{{ role_delete_obj.id }}">
+        <button class="btn sm" type="submit">Delete role</button>
+        <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+      </form>
+      {% else %}
+      <h3>Add role</h3>
+      {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="role_create">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ role_form.code.label_tag }}{{ role_form.code }}</div>
+          <div>{{ role_form.name.label_tag }}{{ role_form.name }}</div>
+        </div>
+        <div style="margin-bottom:8px;">{{ role_form.description.label_tag }}{{ role_form.description }}</div>
+        <button class="btn sm" type="submit">Create role</button>
+      </form>
+      {% endif %}
     </div>
   </div>
 </div>

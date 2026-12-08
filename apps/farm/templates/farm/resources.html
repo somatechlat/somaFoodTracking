@@ -17,6 +17,11 @@
   </div>
 </div>
 
+{% if detour_back %}
+<p class="soft"><a class="btn sm ghost" href="{% url 'farm-detour-back' org.id %}">↩ Back to the form I was filling</a>
+  — your typed input is preserved.</p>
+{% endif %}
+
 <div class="grid split-2-1">
   <div class="card">
     <h2>Resource registry <span class="right soft">{{ resources|length }} item{{ resources|length|pluralize }}</span></h2>
@@ -46,6 +51,7 @@
   </div>
 
   <div class="card">
+    {% if pick_notice %}<p style="color:var(--soma-primary);font-weight:600;">{{ pick_notice }}</p>{% endif %}
     {% if edit_obj %}
     <h2>Edit resource · {{ edit_obj.name }}</h2>
     {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
@@ -54,6 +60,7 @@
       <input type="hidden" name="action" value="resource_update">
       <input type="hidden" name="org" value="{{ org.id }}">
       <input type="hidden" name="id" value="{{ edit_obj.id }}">
+      <input type="hidden" name="detour_to" value="{% url 'farm-resources' %}?edit={{ edit_obj.id }}">
       <div class="grid cols-2" style="margin:0 0 8px;">
         <div>{{ edit_form.name.label_tag }}{{ edit_form.name }}</div>
         <div>{{ edit_form.code.label_tag }}{{ edit_form.code }}</div>
@@ -62,7 +69,12 @@
         <div>{{ edit_form.category.label_tag }}{{ edit_form.category }}</div>
         <div>{{ edit_form.status.label_tag }}{{ edit_form.status }}</div>
       </div>
-      <div style="margin-bottom:8px;">{{ edit_form.facility.label_tag }}{{ edit_form.facility }}</div>
+      <div style="margin-bottom:8px;">{{ edit_form.facility.label_tag }}{{ edit_form.facility }}
+        <span style="display:block;margin-top:4px;">
+          <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ Add new area…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        </span>
+      </div>
       {{ edit_form.notes.label_tag }}{{ edit_form.notes }}
       <button class="btn sm" type="submit" style="margin-top:8px;">Save resource</button>
       <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
@@ -90,6 +102,7 @@
     <form method="post">
       {% csrf_token %}
       <input type="hidden" name="org" value="{{ org.id }}">
+      <input type="hidden" name="detour_to" value="{% url 'farm-resources' %}">
       <div class="grid cols-2" style="margin:0 0 8px;">
         <div>{{ form.name.label_tag }}{{ form.name }}</div>
         <div>{{ form.code.label_tag }}{{ form.code }}</div>
@@ -98,7 +111,12 @@
         <div>{{ form.category.label_tag }}{{ form.category }}</div>
         <div>{{ form.status.label_tag }}{{ form.status }}</div>
       </div>
-      <div style="margin-bottom:8px;">{{ form.facility.label_tag }}{{ form.facility }}</div>
+      <div style="margin-bottom:8px;">{{ form.facility.label_tag }}{{ form.facility }}
+        <span style="display:block;margin-top:4px;">
+          <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ Add new area…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        </span>
+      </div>
       {{ form.notes.label_tag }}{{ form.notes }}
       <button class="btn sm" type="submit" style="margin-top:8px;">Register resource</button>
     </form>

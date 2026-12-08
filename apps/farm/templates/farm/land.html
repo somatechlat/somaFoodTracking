@@ -19,6 +19,11 @@
 </div>
 
 {% if error %}<div class="note" style="border-color:var(--alert);color:var(--alert);">{{ error }}</div>{% endif %}
+{% if detour_back %}
+<p class="soft"><a class="btn sm ghost" href="{% url 'farm-detour-back' org.id %}">↩ Back to the form I was filling</a>
+  — your typed input is preserved.</p>
+{% endif %}
+{% if pick_notice %}<p style="color:var(--soma-primary);font-weight:600;">{{ pick_notice }}</p>{% endif %}
 
 <div class="card" style="padding:0;overflow:hidden;">
   <div style="display:flex;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;align-items:center;">
@@ -165,13 +170,19 @@
         <input type="hidden" name="action" value="parcel_update">
         <input type="hidden" name="org" value="{{ org.id }}">
         <input type="hidden" name="id" value="{{ edit_parcel.id }}">
+        <input type="hidden" name="detour_to" value="{% url 'farm-land' %}?edit_parcel={{ edit_parcel.id }}">
         <div class="grid cols-2" style="margin:0 0 8px;">
           <div>{{ parcel_edit_form.name.label_tag }}{{ parcel_edit_form.name }}</div>
           <div>{{ parcel_edit_form.code.label_tag }}{{ parcel_edit_form.code }}</div>
         </div>
         <div class="grid cols-2" style="margin:0 0 8px;">
           <div>{{ parcel_edit_form.area_type.label_tag }}{{ parcel_edit_form.area_type }}</div>
-          <div>{{ parcel_edit_form.sector.label_tag }}{{ parcel_edit_form.sector }}</div>
+          <div>{{ parcel_edit_form.sector.label_tag }}{{ parcel_edit_form.sector }}
+            <span style="display:block;margin-top:4px;">
+              <button class="btn secondary sm" type="submit" name="detour" value="new_sector" formaction="{% url 'farm-detour' org.id %}">➕ Add new sector…</button>
+              <button class="btn secondary sm" type="submit" name="detour" value="edit_sector" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+            </span>
+          </div>
         </div>
         <div class="grid cols-2" style="margin:0 0 8px;">
           <div>{{ parcel_edit_form.area_hectares.label_tag }}{{ parcel_edit_form.area_hectares }}</div>
@@ -204,13 +215,19 @@
         {% csrf_token %}
         <input type="hidden" name="action" value="parcel_create">
         <input type="hidden" name="org" value="{{ org.id }}">
+        <input type="hidden" name="detour_to" value="{% url 'farm-land' %}">
         <div class="grid cols-2" style="margin:0 0 8px;">
           <div>{{ parcel_form.name.label_tag }}{{ parcel_form.name }}</div>
           <div>{{ parcel_form.code.label_tag }}{{ parcel_form.code }}</div>
         </div>
         <div class="grid cols-2" style="margin:0 0 8px;">
           <div>{{ parcel_form.area_type.label_tag }}{{ parcel_form.area_type }}</div>
-          <div>{{ parcel_form.sector.label_tag }}{{ parcel_form.sector }}</div>
+          <div>{{ parcel_form.sector.label_tag }}{{ parcel_form.sector }}
+            <span style="display:block;margin-top:4px;">
+              <button class="btn secondary sm" type="submit" name="detour" value="new_sector" formaction="{% url 'farm-detour' org.id %}">➕ Add new sector…</button>
+              <button class="btn secondary sm" type="submit" name="detour" value="edit_sector" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+            </span>
+          </div>
         </div>
         <div class="grid cols-2" style="margin:0 0 8px;">
           <div>{{ parcel_form.area_hectares.label_tag }}{{ parcel_form.area_hectares }}</div>

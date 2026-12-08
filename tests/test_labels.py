@@ -153,13 +153,18 @@ class TestConsolePagesAreLabeled:
         ("dashboard", "/farm/", 0),
         ("farms", "/farm/farms", 3),
         ("land", "/farm/land", 13),
-        ("people", "/farm/people", 5),
+        # The People screen gained the role catalog create form (code, name,
+        # description) — deliberate count change.
+        ("people", "/farm/people", 8),
         ("resources", "/farm/resources", 6),
-        ("sensors", "/farm/sensors", 4),
+        # The Sensors screen gained the metric catalog create form (code, name,
+        # metric key, unit, description) — deliberate count change.
+        ("sensors", "/farm/sensors", 9),
         ("crops", "/farm/crops", 0),
         # The Inputs screen gained the per-farm input-stock create form
-        # (material, facility, quantity, uom) — deliberate count change.
-        ("inputs", "/farm/inputs", 4),
+        # (material, facility, quantity, uom) and the material catalog create
+        # form (8 fields) — deliberate count change.
+        ("inputs", "/farm/inputs", 12),
         ("farm detail", "/farm/farm/{org}", 0),
         ("crop create", "/farm/farm/{org}/crops/new", 10),
         ("crop detail", "/farm/crop/{crop}", 8),

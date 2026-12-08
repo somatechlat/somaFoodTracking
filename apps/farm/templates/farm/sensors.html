@@ -29,6 +29,11 @@
 </div>
 {% endif %}
 
+{% if detour_back %}
+<p class="soft"><a class="btn sm ghost" href="{% url 'farm-detour-back' org.id %}">↩ Back to the form I was filling</a>
+  — your typed input is preserved.</p>
+{% endif %}
+
 <div class="grid split-2-1">
   <div class="card">
     <h2>Sensor registry <span class="right soft">{{ sensors|length }} device{{ sensors|length|pluralize }}</span></h2>
@@ -65,6 +70,7 @@
   </div>
 
   <div class="card">
+    {% if pick_notice %}<p style="color:var(--soma-primary);font-weight:600;">{{ pick_notice }}</p>{% endif %}
     {% if edit_obj %}
     <h2>Edit sensor · {{ edit_obj.name }}</h2>
     {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
@@ -73,8 +79,14 @@
       <input type="hidden" name="action" value="sensor_update">
       <input type="hidden" name="org" value="{{ org.id }}">
       <input type="hidden" name="id" value="{{ edit_obj.id }}">
+      <input type="hidden" name="detour_to" value="{% url 'farm-sensors' %}?edit={{ edit_obj.id }}">
       <div style="margin-bottom:10px;">{{ edit_form.name.label_tag }}{{ edit_form.name }}</div>
-      <div style="margin-bottom:10px;">{{ edit_form.facility.label_tag }}{{ edit_form.facility }}</div>
+      <div style="margin-bottom:10px;">{{ edit_form.facility.label_tag }}{{ edit_form.facility }}
+        <span style="display:block;margin-top:4px;">
+          <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ Add new area…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        </span>
+      </div>
       <div style="margin-bottom:10px;">{{ edit_form.status.label_tag }}{{ edit_form.status }}</div>
       <button class="btn sm" type="submit">Save sensor</button>
       <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
@@ -104,13 +116,24 @@
     <form method="post">
       {% csrf_token %}
       <input type="hidden" name="org" value="{{ org.id }}">
+      <input type="hidden" name="detour_to" value="{% url 'farm-sensors' %}">
       <div style="margin-bottom:10px;">
         {{ form.external_id.label_tag }}{{ form.external_id }}
         {% if form.external_id.help_text %}<div class="soft" style="font-size:12px;">{{ form.external_id.help_text }}</div>{% endif %}
       </div>
       <div style="margin-bottom:10px;">{{ form.name.label_tag }}{{ form.name }}</div>
-      <div style="margin-bottom:10px;">{{ form.sensor_type.label_tag }}{{ form.sensor_type }}</div>
-      <div style="margin-bottom:10px;">{{ form.facility.label_tag }}{{ form.facility }}</div>
+      <div style="margin-bottom:10px;">{{ form.sensor_type.label_tag }}{{ form.sensor_type }}
+        <span style="display:block;margin-top:4px;">
+          <button class="btn secondary sm" type="submit" name="detour" value="new_metric" formaction="{% url 'farm-detour' org.id %}">➕ Add new metric…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_metric" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        </span>
+      </div>
+      <div style="margin-bottom:10px;">{{ form.facility.label_tag }}{{ form.facility }}
+        <span style="display:block;margin-top:4px;">
+          <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ Add new area…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        </span>
+      </div>
       <button class="btn sm" type="submit">Register sensor</button>
     </form>
     <div class="honest" style="margin-top:12px;">
@@ -118,6 +141,87 @@
       <code class="mono">POST /api/v1/sensors/<device-id>/readings</code>
       with <code class="mono">{"values": {"soil_moisture": 42.1}}</code>.
     </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="section-head">
+  <h2>Sensor metric catalog</h2>
+  <span class="soft" style="font-size:12.5px;">the metric list is editable here — create, edit, delete</span>
+</div>
+<div class="grid split-2-1">
+  <div class="card">
+    <table class="data">
+      <thead><tr><th>Code</th><th>Metric</th><th>Metric key</th><th>Unit</th><th></th></tr></thead>
+      <tbody>
+        {% for m in metrics %}
+        <tr>
+          <td class="mono">{{ m.code }}</td>
+          <td><b>{{ m.name }}</b></td>
+          <td class="mono">{{ m.metric_key }}</td>
+          <td class="mono">{{ m.unit }}</td>
+          <td style="white-space:nowrap;">
+            <a class="btn sm ghost" href="?org={{ org.id }}&edit_metric={{ m.id }}">✏️ Edit</a>
+            <a class="btn sm ghost" href="?org={{ org.id }}&delete_metric={{ m.id }}">🗑 Delete</a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="soft">No metrics on record yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    {% if metric_edit %}
+    <h2>Edit metric · {{ metric_edit.name }}</h2>
+    {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="metric_update">
+      <input type="hidden" name="org" value="{{ org.id }}">
+      <input type="hidden" name="id" value="{{ metric_edit.id }}">
+      <div class="grid cols-2" style="margin:0 0 8px;">
+        <div>{{ metric_form.code.label_tag }}{{ metric_form.code }}</div>
+        <div>{{ metric_form.name.label_tag }}{{ metric_form.name }}</div>
+      </div>
+      <div class="grid cols-2" style="margin:0 0 8px;">
+        <div>{{ metric_form.metric_key.label_tag }}{{ metric_form.metric_key }}</div>
+        <div>{{ metric_form.unit.label_tag }}{{ metric_form.unit }}</div>
+      </div>
+      <div style="margin-bottom:8px;">{{ metric_form.description.label_tag }}{{ metric_form.description }}</div>
+      <button class="btn sm" type="submit">Save metric</button>
+      <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+    </form>
+    {% elif metric_delete_obj %}
+    <h2>Delete metric · {{ metric_delete_obj.name }}</h2>
+    <p class="soft">This removes the catalog entry. Metrics referenced by registered
+      sensors cannot be removed.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="metric_delete">
+      <input type="hidden" name="org" value="{{ org.id }}">
+      <input type="hidden" name="id" value="{{ metric_delete_obj.id }}">
+      <button class="btn sm" type="submit">Delete metric</button>
+      <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+    </form>
+    {% else %}
+    <h2>Add metric</h2>
+    {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="metric_create">
+      <input type="hidden" name="org" value="{{ org.id }}">
+      <div class="grid cols-2" style="margin:0 0 8px;">
+        <div>{{ metric_form.code.label_tag }}{{ metric_form.code }}</div>
+        <div>{{ metric_form.name.label_tag }}{{ metric_form.name }}</div>
+      </div>
+      <div class="grid cols-2" style="margin:0 0 8px;">
+        <div>{{ metric_form.metric_key.label_tag }}{{ metric_form.metric_key }}</div>
+        <div>{{ metric_form.unit.label_tag }}{{ metric_form.unit }}</div>
+      </div>
+      <div style="margin-bottom:8px;">{{ metric_form.description.label_tag }}{{ metric_form.description }}</div>
+      <button class="btn sm" type="submit">Create metric</button>
+    </form>
     {% endif %}
   </div>
 </div>

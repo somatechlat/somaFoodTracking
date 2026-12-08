@@ -1,3 +1,4 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
 {% extends "portal/base.html" %}
 {% block title %}New crop · {{ org.name }}{% endblock %}
 {% block content %}
@@ -7,15 +8,48 @@
 </div>
 <div class="card" style="max-width:520px;margin:0 auto;">
   {% if error %}<p style="color:var(--soma-primary);font-weight:600;">{{ error }}</p>{% endif %}
-  <form method="post">
+  {% if pick_notice %}<p style="color:var(--soma-primary);font-weight:600;">{{ pick_notice }}</p>{% endif %}
+  <form method="post" id="crop-form">
     {% csrf_token %}
+    <input type="hidden" name="detour_to" value="{% url 'farm-crop-create' org.id %}">
     {% for field in form %}
-    <p style="margin:10px 0;">
-      <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);"><span style="display:block;">{{ field.label }}{% if field.field.required %} *{% endif %}</span>{{ field }}</label>
-      {% if field.help_text %}<small style="color:var(--soma-text-soft);">{{ field.help_text }}</small>{% endif %}
-    </p>
+      {% if field.name == "facility" %}
+      <p style="margin:10px 0;">
+        <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);"><span style="display:block;">Section (planting area) *</span>
+          <select name="facility" id="id_facility" required>
+            <option value="">— select an area —</option>
+            {% for f in facilities %}
+            <option value="{{ f.id }}" {% if form.facility.value == f.id %}selected{% endif %}>{{ f.sector.name }} › {{ f.name }}{% if f.code %} ({{ f.code }}){% endif %}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </p>
+      <p style="margin:-4px 0 10px;">
+        <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ Add new area…</button>
+        <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        <span class="soft" style="font-size:.75rem;">opens the Land &amp; map registry — you return here with everything preserved</span>
+      </p>
+      {% elif field.name == "responsible" %}
+      <p style="margin:10px 0;">
+        <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);"><span style="display:block;">Responsible person</span>
+          <select name="responsible" id="id_responsible">
+            <option value="">— select a person —</option>
+            {% for p in people %}
+            <option value="{{ p.id }}" {% if form.responsible.value == p.id %}selected{% endif %}>{{ p.full_name }}{% if p.role %} — {{ p.role }}{% endif %}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </p>
+      <p style="margin:-4px 0 10px;">
+        <button class="btn secondary sm" type="submit" name="detour" value="new_person" formaction="{% url 'farm-detour' org.id %}">➕ Add new person…</button>
+        <button class="btn secondary sm" type="submit" name="detour" value="edit_person" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        <span class="soft" style="font-size:.75rem;">opens the People registry — you return here with everything preserved</span>
+      </p>
+      {% else %}
+      <p style="margin:10px 0;">{{ field.label_tag }}{{ field }}</p>
+      {% endif %}
     {% endfor %}
-    <button type="submit" class="theme-toggle" style="background:var(--soma-primary);color:#fff;border:none;padding:10px 22px;width:100%;cursor:pointer;">Create crop</button>
+    <button class="btn" type="submit">Create crop and track season</button>
   </form>
 </div>
 {% endblock %}

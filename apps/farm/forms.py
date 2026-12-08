@@ -6,9 +6,11 @@ from typing import cast
 
 from django import forms
 
+from apps.catalog.models import InputMaterial
 from apps.directory.area_types import AREA_TYPE_CHOICES
 from apps.directory.models import Facility, Organization, PersonRole, Resource
 from apps.farm.models import Crop
+from apps.sensors.models import SensorType
 
 ACTIVITY_CHOICES = [
     ("fertilize", "Fertilize"),
@@ -153,6 +155,60 @@ class PersonnelForm(forms.Form):
     role = forms.ModelChoiceField(queryset=PersonRole.objects.all(), required=False, label="Role")
     phone = forms.CharField(max_length=40, required=False, label="Phone")
     email = forms.EmailField(required=False, label="Email")
+
+
+class RoleForm(forms.ModelForm):
+    """Create/edit a person role in the role catalog (master data)."""
+
+    class Meta:
+        model = PersonRole
+        fields = ["code", "name", "description"]
+        labels = {"code": "Code", "name": "Role name", "description": "Description"}
+
+    def __init__(self, *args, **kwargs):
+        # Distinct auto_id: the People page also renders PersonnelForm controls.
+        super().__init__(*args, auto_id="id_role_%s", **kwargs)
+
+
+class InputMaterialForm(forms.ModelForm):
+    """Create/edit an input material in the global agronomy catalog (master data)."""
+
+    class Meta:
+        model = InputMaterial
+        fields = ["code", "name", "system", "role", "materials", "application", "uom", "source"]
+        labels = {
+            "code": "Code",
+            "name": "Material name",
+            "system": "System",
+            "role": "Role",
+            "materials": "Materials / ingredients",
+            "application": "Application",
+            "uom": "Unit",
+            "source": "Source",
+        }
+
+    def __init__(self, *args, **kwargs):
+        # Distinct auto_id: the Inputs page also renders InputStockForm controls.
+        super().__init__(*args, auto_id="id_mat_%s", **kwargs)
+
+
+class SensorTypeForm(forms.ModelForm):
+    """Create/edit a sensor metric in the sensor type catalog (master data)."""
+
+    class Meta:
+        model = SensorType
+        fields = ["code", "name", "metric_key", "unit", "description"]
+        labels = {
+            "code": "Code",
+            "name": "Metric name",
+            "metric_key": "Metric key",
+            "unit": "Unit",
+            "description": "Description",
+        }
+
+    def __init__(self, *args, **kwargs):
+        # Distinct auto_id: the Sensors page also renders SensorForm controls.
+        super().__init__(*args, auto_id="id_metric_%s", **kwargs)
 
 
 class ResourceForm(forms.Form):

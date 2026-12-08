@@ -18,6 +18,11 @@
   </div>
 </div>
 
+{% if detour_back %}
+<p class="soft"><a class="btn sm ghost" href="{% url 'farm-detour-back' org.id %}">↩ Back to the form I was filling</a>
+  — your typed input is preserved.</p>
+{% endif %}
+
 <div class="grid split-2-1">
   <div class="card">
     <h2>Input applications <span class="right soft">logged per week · last 8 weeks</span></h2>
@@ -65,6 +70,7 @@
   </div>
 
   <div class="card">
+    {% if pick_notice %}<p style="color:var(--soma-primary);font-weight:600;">{{ pick_notice }}</p>{% endif %}
     {% if edit_obj %}
     <h2>Edit input stock · {{ edit_obj.material.code }}</h2>
     {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
@@ -73,8 +79,19 @@
       <input type="hidden" name="action" value="input_stock_update">
       <input type="hidden" name="org" value="{{ org.id }}">
       <input type="hidden" name="id" value="{{ edit_obj.id }}">
-      <div style="margin-bottom:8px;">{{ edit_form.material.label_tag }}{{ edit_form.material }}</div>
-      <div style="margin-bottom:8px;">{{ edit_form.facility.label_tag }}{{ edit_form.facility }}</div>
+      <input type="hidden" name="detour_to" value="{% url 'farm-inputs' %}?edit={{ edit_obj.id }}">
+      <div style="margin-bottom:8px;">{{ edit_form.material.label_tag }}{{ edit_form.material }}
+        <span style="display:block;margin-top:4px;">
+          <button class="btn secondary sm" type="submit" name="detour" value="new_material" formaction="{% url 'farm-detour' org.id %}">➕ Add new material…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_material" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        </span>
+      </div>
+      <div style="margin-bottom:8px;">{{ edit_form.facility.label_tag }}{{ edit_form.facility }}
+        <span style="display:block;margin-top:4px;">
+          <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ Add new area…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        </span>
+      </div>
       <div class="grid cols-2" style="margin:0 0 8px;">
         <div>{{ edit_form.quantity.label_tag }}{{ edit_form.quantity }}</div>
         <div>{{ edit_form.uom.label_tag }}{{ edit_form.uom }}</div>
@@ -106,13 +123,115 @@
       {% csrf_token %}
       <input type="hidden" name="action" value="input_stock_create">
       <input type="hidden" name="org" value="{{ org.id }}">
-      <div style="margin-bottom:8px;">{{ form.material.label_tag }}{{ form.material }}</div>
-      <div style="margin-bottom:8px;">{{ form.facility.label_tag }}{{ form.facility }}</div>
+      <input type="hidden" name="detour_to" value="{% url 'farm-inputs' %}">
+      <div style="margin-bottom:8px;">{{ form.material.label_tag }}{{ form.material }}
+        <span style="display:block;margin-top:4px;">
+          <button class="btn secondary sm" type="submit" name="detour" value="new_material" formaction="{% url 'farm-detour' org.id %}">➕ Add new material…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_material" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        </span>
+      </div>
+      <div style="margin-bottom:8px;">{{ form.facility.label_tag }}{{ form.facility }}
+        <span style="display:block;margin-top:4px;">
+          <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ Add new area…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        </span>
+      </div>
       <div class="grid cols-2" style="margin:0 0 8px;">
         <div>{{ form.quantity.label_tag }}{{ form.quantity }}</div>
         <div>{{ form.uom.label_tag }}{{ form.uom }}</div>
       </div>
       <button class="btn sm" type="submit">Register stock</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="section-head">
+  <h2>Material catalog · manage</h2>
+  <span class="soft" style="font-size:12.5px;">the global agronomy catalog is editable here — create, edit, delete</span>
+</div>
+<div class="grid split-2-1">
+  <div class="card">
+    <table class="data">
+      <thead><tr><th>Code</th><th>Material</th><th>System</th><th>Role</th><th></th></tr></thead>
+      <tbody>
+        {% for system, materials in systems.items %}
+        {% for item in materials %}
+        <tr>
+          <td class="mono">{{ item.m.code }}</td>
+          <td><b>{{ item.m.name }}</b></td>
+          <td>{{ system }}</td>
+          <td><span class="chip accent">{{ item.m.role }}</span></td>
+          <td style="white-space:nowrap;">
+            <a class="btn sm ghost" href="?org={{ org.id }}&edit_material={{ item.m.id }}">✏️ Edit</a>
+            <a class="btn sm ghost" href="?org={{ org.id }}&delete_material={{ item.m.id }}">🗑 Delete</a>
+          </td>
+        </tr>
+        {% endfor %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    {% if material_edit %}
+    <h2>Edit material · {{ material_edit.name }}</h2>
+    {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="material_update">
+      <input type="hidden" name="org" value="{{ org.id }}">
+      <input type="hidden" name="id" value="{{ material_edit.id }}">
+      <div class="grid cols-2" style="margin:0 0 8px;">
+        <div>{{ material_form.code.label_tag }}{{ material_form.code }}</div>
+        <div>{{ material_form.name.label_tag }}{{ material_form.name }}</div>
+      </div>
+      <div class="grid cols-2" style="margin:0 0 8px;">
+        <div>{{ material_form.system.label_tag }}{{ material_form.system }}</div>
+        <div>{{ material_form.role.label_tag }}{{ material_form.role }}</div>
+      </div>
+      <div style="margin-bottom:8px;">{{ material_form.materials.label_tag }}{{ material_form.materials }}</div>
+      <div style="margin-bottom:8px;">{{ material_form.application.label_tag }}{{ material_form.application }}</div>
+      <div class="grid cols-2" style="margin:0 0 8px;">
+        <div>{{ material_form.uom.label_tag }}{{ material_form.uom }}</div>
+        <div>{{ material_form.source.label_tag }}{{ material_form.source }}</div>
+      </div>
+      <button class="btn sm" type="submit">Save material</button>
+      <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+    </form>
+    {% elif material_delete_obj %}
+    <h2>Delete material · {{ material_delete_obj.name }}</h2>
+    <p class="soft">This removes the catalog entry. Materials referenced by stock records
+      cannot be removed.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="material_delete">
+      <input type="hidden" name="org" value="{{ org.id }}">
+      <input type="hidden" name="id" value="{{ material_delete_obj.id }}">
+      <button class="btn sm" type="submit">Delete material</button>
+      <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+    </form>
+    {% else %}
+    <h2>Add material</h2>
+    {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="material_create">
+      <input type="hidden" name="org" value="{{ org.id }}">
+      <div class="grid cols-2" style="margin:0 0 8px;">
+        <div>{{ material_form.code.label_tag }}{{ material_form.code }}</div>
+        <div>{{ material_form.name.label_tag }}{{ material_form.name }}</div>
+      </div>
+      <div class="grid cols-2" style="margin:0 0 8px;">
+        <div>{{ material_form.system.label_tag }}{{ material_form.system }}</div>
+        <div>{{ material_form.role.label_tag }}{{ material_form.role }}</div>
+      </div>
+      <div style="margin-bottom:8px;">{{ material_form.materials.label_tag }}{{ material_form.materials }}</div>
+      <div style="margin-bottom:8px;">{{ material_form.application.label_tag }}{{ material_form.application }}</div>
+      <div class="grid cols-2" style="margin:0 0 8px;">
+        <div>{{ material_form.uom.label_tag }}{{ material_form.uom }}</div>
+        <div>{{ material_form.source.label_tag }}{{ material_form.source }}</div>
+      </div>
+      <button class="btn sm" type="submit">Create material</button>
     </form>
     {% endif %}
   </div>
