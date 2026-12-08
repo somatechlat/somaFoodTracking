@@ -40,6 +40,12 @@ _CTE = [
         ("input_type", "product_name", "application_date", "quantity_applied"),
     ),
     CTEType(
+        "agronomic_activity",
+        "producer",
+        "Agronomic Activity",
+        ("activity_date", "field_id", "operation", "performed_by"),
+    ),
+    CTEType(
         "harvest",
         "producer",
         "Harvest",
@@ -51,6 +57,13 @@ _CTE = [
         "processor",
         "Product Receiving",
         ("source_batch", "supplier_name", "receiving_date", "quantity_received"),
+    ),
+    CTEType(
+        "cooling",
+        "processor",
+        "Cooling",
+        ("cooling_date", "cooling_location", "temperature_c", "duration_hours"),
+        conserves_quantity=True,
     ),
     CTEType(
         "quality_inspection",

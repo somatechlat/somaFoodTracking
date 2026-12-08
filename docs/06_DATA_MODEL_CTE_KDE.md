@@ -60,6 +60,12 @@ in, what happened, what went out, to whom* — and the inverse. The atomic unit 
 | Export/Import | **Import Receiving** | Import consignment ID, receiving date/facility, source shipment, batch, qty + inspection status |
 | Consumer | **QR Scan / Verification / Info Access** | Scan events (opt-in, FR-SFT-15) — portal-side, not chain events |
 
+SFT extends the FoodTraze baseline with six further catalog types: `cooling` +
+`agronomic_activity` (REQ-13: cold-chain and GLOBALG.A.P./GACP practice records), `repack`,
+`lot_creation`, `reconciliation` and `retail_sale`. The normative list is `CTE_TYPES` in
+`apps/traceability/domain/catalog.py`; their CBV 2.0 bindings are documented in
+`docs/21_GS1_LAYER.md` (mapping table rows 1–22).
+
 KDE sets are **configurable per tenant/product** (FR-SFT-02): the table above is the baseline
 profile; packs (SFT-08) tighten or extend it.
 
@@ -140,7 +146,7 @@ Baseline rules enforced at commit (FR-SFT-02):
 
 **Purpose (REQ-1):** the explicit 1:1 mapping between the 7 Critical Tracking Events (CTEs) of the
 FDA Food Traceability Rule [FDA-FTR] (21 CFR 1 Subpart S; records provisions 1.1325-1.1350) and the
-SFT CTE catalog defined in `apps/traceability/domain/catalog.py` (20 types; summary in section 3).
+SFT CTE catalog defined in `apps/traceability/domain/catalog.py` (22 types; summary in section 3).
 Catalog keys are the ingest identifiers validated at commit (`unknown_cte_type` is rejected,
 `missing_kde` enforces each type's `required_kdes`); they are the normative names for API payloads
 and compliance exports (REQ-4, REQ-7, REQ-9).
@@ -156,7 +162,7 @@ and compliance exports (REQ-4, REQ-7, REQ-9).
 | FTR CTE | Record provision | SFT CTE type(s) (catalog key) | Coverage | FTR required KDEs -> SFT capture |
 |---|---|---|---|---|
 | Harvesting | 1.1325(a) | `harvest` | Partial | Commodity + variety -> `Lot.product` / `Lot.variety` (FKs, not KDEs); quantity + UOM -> `harvest_quantity` (+ `EventLot.unit`); farm location + field/growing-area (or aquaculture container) name -> `harvest_location` + envelope `location.facility_ref` / `geo`; harvest date -> `harvest_date`; TLC -> lot link (`batch_id` = lot_ref); immediate subsequent recipient + reference document -> logistics CTEs / `Event.external_ref` |
-| Cooling (before initial packing) | 1.1325(b) | **GAP** - no `cooling` type | **GAP** | No temperature/time cold-chain KDEs exist in any baseline profile (the "temp/humidity (if monitored)" note for Transportation & Transit in section 3 is descriptive only; not in `transportation.required_kdes`). Closing requirement: REQ-13 (`cooling` CTE + cold-chain KDEs) |
+| Cooling (before initial packing) | 1.1325(b) | `cooling` (REQ-13, delivered 2026-12-08) | Partial | Cooling date -> `cooling_date`; cooling location -> `cooling_location` + envelope `location.facility_ref`; cold-chain measurements -> `temperature_c` + `duration_hours` (beyond FTR: measured air temperature and cooling duration); TLC -> lot links (`batch_id` = lot_ref); quantity -> `EventLot` rows; immediate subsequent recipient + reference document -> logistics CTEs / `Event.external_ref` |
 | Initial packing | 1.1330 | `packaging` (+ `lot_creation`) | Partial | New TLC -> `product_lot_number` / `lot_creation.lot_name` (section 12); packing date -> `packaging_date`; packed quantity -> `quantity_packed` (+ `EventLot.unit`); product description -> `lot_creation.product_name` / `Lot.product`; packing location (TLC source) -> envelope `location.facility_ref`; upstream farm/harvester/cooling info -> genealogy via input `lot_ref` rather than repeated KDEs; harvester phone/contact + reference document -> Directory anchor / `Event.external_ref` |
 | First land-based receiving (food obtained from a fishing vessel) | 1.1335 | **GAP** - no dedicated type (generic receiving only: `product_receiving`, `warehouse_receiving`, `import_receiving`) | **GAP** | Generic receiving types capture receiving date/location/quantity, but none captures species/market name, harvest date range, or NMFS Ocean Geographic Code / FAO fishing-area locations, nor vessel-food TLC assignment semantics. Closing tracks: REQ-10 (GDST seafood KDEs) and a dedicated type; treat as GAP for FTL seafood products |
 | Shipping | 1.1340 | `shipment_dispatch` (+ `transportation`, `transfer_of_custody`, `delivery_confirmation`) | Partial | TLC + quantity/UOM -> `batch` / `quantity` / `unit` + lot links; ship date -> `dispatch_datetime`; ship-from location -> `dispatch_location`; immediate subsequent recipient -> `destination` (+ `transfer_of_custody.receiving_org`); product description -> `Lot.product`; TLC source location/ref + reference document -> envelope `location` / `Event.external_ref` |
@@ -164,9 +170,10 @@ and compliance exports (REQ-4, REQ-7, REQ-9).
 | Transformation | 1.1350 | `processing` (+ `repack`; `packaging` / `lot_creation` for the output code) | Partial | Input TLCs + quantity used per lot -> `input_batch` + `EventLot` input rows; new output TLC -> `output_batch` / `lot_creation` + `EventLot` output rows (quantity conservation enforced: `CONSERVATION_CTE_TYPES`, FR-SFT-05); transformation date -> `processing_date`; transformation description -> `processing_method`; transformation location (TLC source) -> envelope `location.facility_ref`; reference document -> `Event.external_ref` |
 
 **GAPs (explicit):**
-1. **Cooling CTE** - the catalog has no `cooling` type and no cold-chain temperature/time KDEs.
-   Tracked as REQ-13 (MUST) in `docs/14_RFP_ISO_BENCHMARK.md`. Until delivered, the FTR "cooling"
-   CTE is not covered by SFT.
+1. **Cooling CTE - CLOSED (REQ-13, delivered 2026-12-08).** The catalog now defines `cooling`
+   with cold-chain required KDEs `cooling_date`, `cooling_location`, `temperature_c` and
+   `duration_hours` (quantity-conserving; bound to crop-pack record code `C`). Any remaining
+   partiality is envelope-level (recipient/document), the same pattern as the other CTE rows.
 2. **First land-based receiving** - no dedicated catalog type; only generic receiving types apply.
    Tracked alongside REQ-10 (GDST seafood extension) in `docs/14_RFP_ISO_BENCHMARK.md`. Until a
    dedicated type exists, FTL seafood flows do not meet 1.1335.

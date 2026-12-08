@@ -136,7 +136,7 @@ evidence (test, export artifact, or screenshot) and traceable to the reference.
 | ID | Requirement | Priority |
 |---|---|---|
 | REQ-12 | Farm console: multi-farm, multi-user (roles), crop lifecycle, inputs — fertilize/irrigate/spray/harvest as real CTEs | MUST (done) |
-| REQ-13 | **Cooling CTE** with temperature/time KDEs (cold chain) — currently missing | MUST |
+| REQ-13 | **Cooling CTE** with temperature/time KDEs (cold chain) — done (2026-12-08: `cooling` + cold-chain KDEs) | MUST (done) |
 | REQ-14 | Transformation genealogy with quantity conservation (processing/repack/split/merge) verified | MUST |
 | REQ-15 | Retail sale & consumer-facing journey (TrustQR) incl. AI product story | MUST (done) |
 | REQ-16 | Recall: scope by lot genealogy both directions, credit-note proposal via Odoo bridge | MUST (done) |
@@ -168,8 +168,8 @@ evidence (test, export artifact, or screenshot) and traceable to the reference.
 | REQ-2 TLC | ✅ Done — `06_DATA_MODEL_CTE_KDE.md` §12 (N1–N5 rules; stage-minting is policy) | — |
 | REQ-3 | ✅ Done — `apps.compliance.TraceabilityPlan` + farm map (Facility geo) console at `/compliance/plan/<org>` | — |
 | REQ-4 | ✅ Done — FDA sortable-spreadsheet exporter (official FDA template columns, `apps/compliance/fda_template.py`), console download + `GET /api/v1/compliance/fda-spreadsheet` | — |
-| REQ-6/7/8 | ❌ | **New: GS1 identifiers + EPCIS 2.0 export + Digital Link resolver** |
-| REQ-13 | ❌ | **New: cooling CTE + cold-chain KDEs** |
+| REQ-6/7/8 | ✅ Done — `apps.gs1` (GTIN/GLN/SSCC identifiers, EPCIS 2.0 + CBV export, Digital Link resolver `/id/<dl>`); tests `test_gs1_identifiers` / `test_gs1_epcis` / `test_gs1_digital_link` | — |
+| REQ-13 | ✅ Done — `cooling` CTE + `cooling_date`/`cooling_location`/`temperature_c`/`duration_hours` cold-chain KDEs (`apps/traceability/domain/catalog.py`; bindings in tests/test_crop_packs.py) | — |
 | REQ-9 | Partial (bridge ingest) | Trading-partner package import/export |
 | REQ-25 | Partial (sync queue exists) | Verify offline replay in tests |
 | REQ-26 | Unknown | **Load test + event index tuning** |
@@ -177,8 +177,8 @@ evidence (test, export artifact, or screenshot) and traceable to the reference.
 
 **Top-5 build list (the "state of the art" gap):**
 1. FTR compliance core: REQ-1/2/3/4 (mapping, TLC rules, traceability plan + farm map, FDA export)
-2. GS1 layer: REQ-6/7/8 (GTIN/GLN/SSCC, EPCIS 2.0, Digital Link)
-3. Cooling/cold-chain CTE (REQ-13)
+2. GS1 layer: REQ-6/7/8 (GTIN/GLN/SSCC, EPCIS 2.0, Digital Link) — ✅ delivered
+3. Cooling/cold-chain CTE (REQ-13) — ✅ delivered (2026-12-08)
 4. Performance proof (REQ-26)
 5. Trading-partner exchange (REQ-9)
 

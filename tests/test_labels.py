@@ -151,12 +151,15 @@ class TestConsolePagesAreLabeled:
     # (page name, url pattern, number of visible form controls on the page)
     PAGES = [
         ("dashboard", "/farm/", 0),
+        ("farms", "/farm/farms", 3),
         ("land", "/farm/land", 13),
         ("people", "/farm/people", 5),
         ("resources", "/farm/resources", 6),
         ("sensors", "/farm/sensors", 4),
         ("crops", "/farm/crops", 0),
-        ("inputs", "/farm/inputs", 0),
+        # The Inputs screen gained the per-farm input-stock create form
+        # (material, facility, quantity, uom) — deliberate count change.
+        ("inputs", "/farm/inputs", 4),
         ("farm detail", "/farm/farm/{org}", 0),
         ("crop create", "/farm/farm/{org}/crops/new", 10),
         ("crop detail", "/farm/crop/{crop}", 8),

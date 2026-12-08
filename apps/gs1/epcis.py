@@ -345,6 +345,25 @@ CTE_EPCIS_MAPPING: dict[str, CteMapping] = {
         epc_rule="received lots",
         rationale="CBV receiving = an object is being received at a location (import inbound).",
     ),
+    "cooling": CteMapping(
+        "ObjectEvent",
+        "OBSERVE",
+        "storing",
+        None,
+        epc_rule="cooled lots (outputs preferred, else inputs)",
+        rationale="CBV 2.0 defines no cooling business step; `storing` covers controlled holding of "
+        "objects at a location — the cold-chain hold after harvest (REQ-13). Disposition omitted: "
+        "the business condition of the objects is unchanged.",
+    ),
+    "agronomic_activity": CteMapping(
+        "ObjectEvent",
+        "OBSERVE",
+        "other",
+        None,
+        epc_rule="lots of the event (outputs preferred, else inputs)",
+        rationale="CBV 2.0 defines no agronomy business step; `other` honestly covers farm practice "
+        "records (GLOBALG.A.P./GACP activity records). Disposition omitted (unchanged).",
+    ),
     "reconciliation": CteMapping(
         "ObjectEvent",
         "OBSERVE",

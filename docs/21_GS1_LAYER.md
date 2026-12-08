@@ -110,6 +110,8 @@ do not exist in the vocabulary; the documented choices below are the real ones.
 | 18 | `reconciliation` | ObjectEvent | OBSERVE | `cycle_counting` | *(omitted)* | counted lots | `cycle_counting` = counting objects to obtain accurate inventory; condition unchanged |
 | 19 | `lot_creation` | ObjectEvent | ADD | `creating_class_instance` | `active` | created lot | a new class-level instance/quantity is produced |
 | 20 | `retail_sale` | ObjectEvent | OBSERVE | `retail_selling` | `retail_sold` | sold lots | `retail_selling` = point-of-sale transfer of ownership; `retail_sold` = purchased by a customer |
+| 21 | `cooling` | ObjectEvent | OBSERVE | `storing` | *(omitted)* | cooled lots (outputs preferred) | no cooling step exists in CBV; `storing` = controlled holding at a location (cold-chain hold, REQ-13); condition unchanged |
+| 22 | `agronomic_activity` | ObjectEvent | OBSERVE | `other` | *(omitted)* | lots of the event (outputs, else inputs) | no agronomy step exists in CBV; farm practice records (GLOBALG.A.P./GACP) honestly map to `other` |
 
 Additional rules:
 
