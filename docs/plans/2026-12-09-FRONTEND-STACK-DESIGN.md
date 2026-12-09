@@ -73,6 +73,103 @@ skeleton shimmer on load, `prefers-reduced-motion` respected. No decorative nois
 
 Accessibility is not optional: every control keyboard-operable, labeled, ARIA where needed.
 
+### 2.1 Visual language — normative (owner reference boards, 2026-12-09)
+
+Extracted from the owner's four boards (KORVA match analysis ×2, ClimbingAddict dashboard,
+dark pill-tray close-up). **Both themes must be first-class: every component ships a perfect
+dark AND light rendering** (dark = default; light via `<html data-theme="light">`).
+
+**Surfaces & color**
+- Dark theme: canvas near-black `#0A0A0B` with a very subtle radial texture; chrome (topbar,
+  sidebar, pill trays, hero) = elevated charcoal `#141416` with `1px rgba(255,255,255,.07)`
+  borders; **data cards = warm cream `#FAFAF7`** with near-black text (the signature KORVA
+  contrast) and optional dark panel cards `#17171A` for side widgets.
+- Light theme: warm canvas `#F5F4F1`, cards pure white `#FFFFFF`, chrome white with
+  `1px rgba(0,0,0,.06)` borders, text `#17171A`.
+- Accent: brand orange `#FF4D00`; gradient `linear-gradient(135deg,#FF6A2A,#FF3D00)` for
+  active nav pills and primary CTAs. Status: ok green / warn amber / danger red-orange, each
+  with a tinted pill background.
+- Muted text `#8A8A90` (dark) / `#6B6B72` (light). Borders/shadows invert cleanly per theme.
+
+**Type**
+- Display: geometric grotesque (Inter), big numerals 40–56px, weight 600–700, tracking −0.02em,
+  `font-variant-numeric: tabular-nums`; unit suffix inline 13–15px muted (e.g. `28.6` *sec avg
+  rally*, `86` *% clean contact*).
+- Micro-labels: **monospace** (JetBrains Mono/IBM Plex Mono) 10–11px UPPERCASE, letter-spacing
+  0.12em, muted (e.g. `MATCH #KV-24118`, `DISTANCE`, `LOW · OPTIMAL · HIGH`).
+
+**Shape & motion**
+- Radius: pill `999px` (buttons, chips, tabs, trays), card `20–24px`, inputs `12px`, inner `10px`.
+- Shadows: dark `0 20px 50px rgba(0,0,0,.45)`; light `0 8px 24px rgba(20,20,25,.08)`.
+- Motion 120–180ms ease-out; card hover `translateY(-1px)`; sliding active-pill on segmented
+  controls and theme toggle; `prefers-reduced-motion` collapses all of it.
+
+**Patterns (component recipes)**
+- **SMetricCard**: mono label + optional chip + `↗` corner affordance · display number + muted
+  unit · optional footer stat pairs with mono captions · optional mini-chart slot.
+- **SSegmentedControl**: elevated pill tray; active segment = raised pill with shadow; optional
+  leading status dot on active (`Court view •`).
+- **SFilterChips**: pill row; active = solid accent/white pill.
+- **SBadge (status pill)**: tinted bg + leading colored dot + mono caps text (`GOOD`, `HIGH`).
+- **SIconTray**: pill container of icon buttons with thin divider separators.
+- **SStatStrip**: pill bar — icon + mono label + big number groups split by vertical dividers.
+- **SThemeToggle**: moon/sun pill tray with sliding active pill.
+- **STable**: checkbox column, chip cells, right-aligned tabular numerals, mono caps headers,
+  rounded row separators, hover row tint.
+- **Micro-visualizations (new primitives):** `SSparkline` (line + gradient fill), `SHistogram`
+  (bars with accent-highlighted segments), `SGauge` (semicircle, marker dot, `72 /100`),
+  `STickScale` (LOW→HIGH ticks + accent marker), `SHeatStrip` (rounded-square grid, grayscale
+  + accent peak), `SMiniBars` (horizontal bars with inline value chips).
+- **App chrome**: sidebar (mono section captions `OVERVIEW`/`MORE`, active = gradient pill),
+  topbar (logo · org-switcher combobox pill · centered segment tabs · icon tray + avatar chip ·
+  `⌘K` search pill), hero band (dark panel with mono metadata rows + big title + pill toggles —
+  the hero stays dark in both themes).
+
+### 2.2 Brand tokens — AUTHORITATIVE (yachaq.ai + somatech.dev, extracted 2026-12-09)
+
+The two brand sites share one design system; its values **override** any placeholder in §2.1:
+
+- **Color**: brand `#FF4D00` (both sites' `theme-color`); ink `#050505`; dark section `#050505`,
+  dark card `#121212`; light card `#f5f5f5`; borders `rgba(0,0,0,.05)` / `rgba(255,255,255,.05–.08)`;
+  brand-glow shadow `0 18px 40px rgba(255,77,0,.12)` (`.18` dark) for featured/emphasized cards.
+- **Type**: `Geist` = display (hero 900, uppercase, tracking `-0.06em`, line-height `0.85`);
+  `Inter` = body (400–900); `JetBrains Mono` = data/labels. Section labels: 11px font-black
+  uppercase `tracking-[0.5em]` in brand, preceded by a `h-px w-16 bg-brand` rule. Big stats:
+  `text-5xl font-black tracking-tighter text-brand` + tiny uppercase caption. Pills/CTAs:
+  `rounded-full`, uppercase, font-black, `tracking-[0.08–0.4em]`.
+- **Signature interactions** (must exist in `soma-ui`):
+  1. **card-brand hover**: card fills with `#FF4D00`, all inner text → white, `→`/`↗` icon fades
+     in (`opacity 0→1`, 0.3s ease).
+  2. **CTA inversion**: brand pill → ink/white on hover.
+  3. `::selection` = brand bg + white; scrollbar = 4px brand thumb, transparent track.
+  4. Nav links 11px font-black uppercase `tracking-[0.2em]`, muted → ink/white on hover.
+  5. Language dropdown: `rounded-xl shadow-xl`, options hover-fill brand, active = brand fill.
+  6. Featured card: brand border + brand-glow shadow. Event/list cards: `rounded-2xl`,
+     `hover:shadow-2xl hover:shadow-brand/10`, media `scale-105` on hover.
+
+### 2.3 Language policy — normative (owner ruling)
+
+- **Default language: SPANISH (Latin American)** — `es` catalog, labeled "Español
+  (Latinoamérica)"; English is the secondary. `LANGUAGE_CODE = "es"`, vue-i18n default `es`,
+  first-visit fallback order: user preference → cookie → `Accept-Language` → **es**.
+- **100% of user-visible strings go through i18n** — no hardcoded UI text anywhere (Django
+  templates: gettext; Vue: catalogs). Translation completeness is a build gate
+  (`i18n:check` parity + coverage report). Numbers/dates/currency via `Intl` with `es-EC` formats.
+
+### 2.4 Settings screen — normative
+
+The console ships a standard **Settings** area (app chrome → user menu → Ajustes): Profile
+(name, email, avatar), **Language** (Español/English), **Theme** (dark/light/system), Password
+change, and tenant/org info (read-only). Built exclusively from `soma-ui` components.
+
+### 2.5 Design governance — normative for every agent
+
+**No agent may invent styles.** All screens and modules are composed exclusively from `soma-ui`
+components and tokens (§2.1–§2.2); one-off CSS, foreign widget styles and ad-hoc colors are
+forbidden. New visual needs → extend `soma-ui` (with tests) instead of styling locally. The
+token/component system is the single source of truth; QA includes theme parity (dark + light)
+and i18n completeness for every screen.
+
 ## 3. i18n — English + Spanish (day one)
 
 - **UI strings:** `vue-i18n` with `en.json` / `es.json` catalogs per package, lazy-loaded
