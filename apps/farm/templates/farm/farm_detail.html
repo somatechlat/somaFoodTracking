@@ -9,7 +9,7 @@
 
 <div class="card">
   <h2>Crops
-    {% if membership.can_manage %}<a href="/farm/farm/{{ org.id }}/crops/new" style="float:right;font-size:.9rem;">+ New crop</a>{% endif %}
+    {% if 'farm.crop.manage' in soma_perms %}<a href="/farm/farm/{{ org.id }}/crops/new" style="float:right;font-size:.9rem;">+ New crop</a>{% endif %}
   </h2>
   {% for entry in crops %}
   <div class="card" style="margin-bottom:10px;">

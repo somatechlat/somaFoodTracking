@@ -1,0 +1,62 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "networkcore/base_core.html" %}
+{% block title %}Roles &amp; Profiles{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">SomaNetworkCore · global Roles &amp; Profiles catalog (DEC-L31, SFT-37 §5–§6)</div>
+    <h1>Roles &amp; Profiles</h1>
+    <p class="soft">One global catalog for the whole system. System profiles are seeded from code;
+      custom profiles are named bundles of permission keys from the fixed vocabulary. Enforcement
+      is deny-by-default at the server — menus and buttons only ever <em>hide</em> what the matrix
+      denies (hidden, never shown-disabled).</p>
+    <p><a class="btn" href="{% url 'core-role-new' %}">➕ New custom profile</a></p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>System matrix — role × action (SFT-37 §6)</h2>
+  <table>
+    <tr>
+      <th>Action</th>
+      {% for p in profiles %}<th>{{ p }}</th>{% endfor %}
+    </tr>
+    {% for action, holders in matrix.items %}
+    <tr>
+      <td class="mono">{{ action }}</td>
+      {% for p in profiles %}
+      <td>{% if p in holders %}✅{% else %}<span class="soft">—</span>{% endif %}</td>
+      {% endfor %}
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h2>Custom profiles <span class="right soft">{{ custom|length }} defined</span></h2>
+  <table>
+    <tr><th>Name</th><th>Key</th><th>Scope</th><th>Permissions</th><th>Created by</th><th></th></tr>
+    {% for p in custom %}
+    <tr>
+      <td><strong>{{ p.name }}</strong><div class="soft">{{ p.description }}</div></td>
+      <td class="mono">{{ p.key }}</td>
+      <td>{% if p.scope %}<span class="chip">{{ p.scope }}</span>{% else %}<span class="soft">tenant-wide</span>{% endif %}</td>
+      <td>{% for k in p.permissions %}<span class="chip">{{ k }}</span> {% endfor %}</td>
+      <td class="mono soft">{{ p.created_by|default:"—" }}</td>
+      <td>
+        <a class="btn secondary sm" href="{% url 'core-role-edit' p.id %}">✏️ Edit</a>
+        <form method="post" action="{% url 'core-role-delete' p.id %}" style="display:inline;">
+          {% csrf_token %}
+          <button class="btn secondary sm" type="submit">🗑 Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="soft">No custom profiles yet — system profiles above cover the
+      default model. Create a custom profile when a company needs a tailored bundle.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% endblock %}

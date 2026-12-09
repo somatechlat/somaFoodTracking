@@ -13,6 +13,7 @@ urlpatterns = [
     path("api/v1/", include("apps.sensors.api_urls")),
     path("api/v1/", include("apps.compliance.api_urls")),
     path("", include("apps.gs1.urls")),
+    path("", include("apps.networkcore.urls")),  # /core/… kernel console (DEC-L29)
     path("", include("apps.farm.urls")),
     path("", include("apps.ai.urls")),  # agent settings console (DEC-L28)
     path("", include("apps.compliance.urls")),

@@ -141,7 +141,7 @@ def record_event(
                 defaults={"event": event},
             )
 
-    # Ledger anchoring is asynchronous (ADR-SFT-001): outbox → Celery → Fabric adapter.
+    # Ledger anchoring is asynchronous (ADR-SFT-001 track A): outbox → Celery → ledger adapter.
     OutboxEntry.objects.create(
         tenant=tenant,
         event_type="event.anchor",

@@ -9,7 +9,9 @@ People registry, Inputs, Sensors — never a reinvented screen). Creating or
 editing the record there returns the user to the originating form with every
 typed value preserved and the new record already selected.
 
-Gate: only ``can_manage`` members may detour.
+Gate: each detour is gated by its matrix action (SFT-37 §6) — area detours are
+tenant-admin-only (R-1), people/inputs/sensors detours need their manage key.
+Denied detours are hidden from the form AND refused server-side.
 """
 from __future__ import annotations
 
@@ -44,10 +46,16 @@ def world(tenant, db):
     viewer = SomaUser.objects.create(
         username="qa_viewer", tenant=tenant, password=make_password(PASSWORD)
     )
+    admin = SomaUser.objects.create(
+        username="qa_admin",
+        tenant=tenant,
+        role=SomaUser.ROLE_TENANT_ADMIN,
+        password=make_password(PASSWORD),
+    )
     org = Organization.objects.create(tenant=tenant, name="CADENA PEÑA", kind="farm")
     FarmMembership.objects.create(user=owner, organization=org, role="owner")
     FarmMembership.objects.create(user=viewer, organization=org, role="viewer")
-    return {"tenant": tenant, "owner": owner, "viewer": viewer, "org": org}
+    return {"tenant": tenant, "owner": owner, "viewer": viewer, "admin": admin, "org": org}
 
 
 def _detour(client: Client, org, **fields) -> str:
@@ -78,7 +86,7 @@ class TestAreaDetour:
         org = world["org"]
         sector = Sector.objects.create(tenant=world["tenant"], organization=org, name="North")
         client = Client()
-        _login(client, "qa_owner")
+        _login(client, "qa_admin")
 
         where = _detour(client, org, detour="new_area", facility="", responsible="", **TYPED)
         assert where == f"/farm/land?org={org.id}"
@@ -120,7 +128,7 @@ class TestAreaDetour:
             tenant=world["tenant"], organization=org, name="Block 1", sector=sector
         )
         client = Client()
-        _login(client, "qa_owner")
+        _login(client, "qa_admin")
 
         where = _detour(
             client, org, detour="edit_area", facility=facility.id, responsible="", **TYPED
@@ -148,14 +156,14 @@ class TestAreaDetour:
     def test_edit_area_without_selection_falls_back_to_create(self, world):
         org = world["org"]
         client = Client()
-        _login(client, "qa_owner")
+        _login(client, "qa_admin")
         where = _detour(client, org, detour="edit_area", facility="", **TYPED)
         assert where == f"/farm/land?org={org.id}"
 
     def test_detour_back_preserves_input(self, world):
         org = world["org"]
         client = Client()
-        _login(client, "qa_owner")
+        _login(client, "qa_admin")
         _detour(client, org, detour="new_area", facility="", responsible="", **TYPED)
         r = client.get(f"/farm/farm/{org.id}/detour/back")
         assert r.status_code == 302
@@ -216,6 +224,14 @@ class TestDetourGates:
         org = world["org"]
         client = Client()
         _login(client, "qa_viewer")
+        r = client.post(f"/farm/farm/{org.id}/detour", {"detour": "new_area", "detour_to": "/x"})
+        assert r.status_code == 404
+
+    def test_farm_owner_cannot_area_detour(self, world):
+        """R-1 server-side: hiding the button is convenience, this is the gate."""
+        org = world["org"]
+        client = Client()
+        _login(client, "qa_owner")
         r = client.post(f"/farm/farm/{org.id}/detour", {"detour": "new_area", "detour_to": "/x"})
         assert r.status_code == 404
 
@@ -386,10 +402,21 @@ class TestCropFormHasNoDeadEnds:
     def test_combos_carry_add_and_edit_actions(self, world):
         org = world["org"]
         client = Client()
-        _login(client, "qa_owner")
+        _login(client, "qa_admin")
         html = client.get(f"/farm/farm/{org.id}/crops/new").content.decode()
         for action in ("new_area", "edit_area", "new_person", "edit_person"):
             assert f'value="{action}"' in html
         # The rejected inline panels are gone for good.
         assert "__add__" not in html
         assert "area-add-panel" not in html
+
+    def test_area_detours_hidden_for_farm_owner(self, world):
+        """R-1: area registration is tenant-admin-only — hidden, never shown-disabled."""
+        org = world["org"]
+        client = Client()
+        _login(client, "qa_owner")
+        html = client.get(f"/farm/farm/{org.id}/crops/new").content.decode()
+        for action in ("new_area", "edit_area"):
+            assert f'value="{action}"' not in html
+        for action in ("new_person", "edit_person"):
+            assert f'value="{action}"' in html

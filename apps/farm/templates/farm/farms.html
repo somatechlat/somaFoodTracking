@@ -38,7 +38,7 @@
             {% endif %}
           </td>
           <td style="white-space:nowrap;">
-            {% if f.can_manage %}
+            {% if f.can_edit %}
             <a class="btn sm ghost" href="?edit={{ f.organization.id }}">✏️ Edit</a>
             {% if not f.is_default %}
             <form method="post" style="display:inline;">
@@ -114,7 +114,7 @@
         <button class="btn sm" type="submit">🔎 Verify &amp; save RUC</button>
       </form>
     </div>
-    {% else %}
+    {% elif 'tenant.farm.create' in soma_perms %}
     <div class="card">
       <h2>New farm</h2>
       <form method="post">
@@ -145,7 +145,7 @@
     <span class="chip ok">anchored · {{ f.organization.erp_ref }}</span>
     {% else %}<span class="chip">not anchored</span>{% endif %}
   </p>
-  {% if f.can_manage %}
+  {% if f.can_edit %}
   <form method="post">
     {% csrf_token %}
     <input type="hidden" name="action" value="odoo_anchor">

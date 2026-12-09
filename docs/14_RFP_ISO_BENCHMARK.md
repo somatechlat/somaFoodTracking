@@ -9,6 +9,12 @@ terms, benchmark the real market (commercial and open source), and derive the
 requirement set the platform MUST satisfy — so development is driven by evidence,
 not assumptions.
 
+**Code repositories (DEC-L32 — one repository per product):**
+`https://github.com/somatechlat/somanetworkCore.git` (platform kernel) ·
+`https://github.com/somatechlat/somaFoodTracking.git` (traceability core, this RFP) ·
+`https://github.com/somatechlat/somaLogistics.git` (logistics module — dispatch, cold chain,
+guía 06) · `https://github.com/somatechlat/SomaPos.git` (farm-gate POS — spec + RFP: `docs/24`).
+
 ---
 
 ## 1. Executive summary

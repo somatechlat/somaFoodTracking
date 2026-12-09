@@ -114,6 +114,12 @@ def world(tenant, db):
         username="typed_owner", tenant=tenant, password=make_password(PASSWORD)
     )
     FarmMembership.objects.create(user=owner, organization=org, role="owner")
+    SomaUser.objects.create(
+        username="typed_admin",
+        tenant=tenant,
+        role=SomaUser.ROLE_TENANT_ADMIN,
+        password=make_password(PASSWORD),
+    )
     sector = Sector.objects.create(tenant=tenant, organization=org, name="North", code="N1")
     for name, code, atype in (
         ("Field", "F1", "crop"),
@@ -183,14 +189,14 @@ class TestLandMapTypedAreas:
 
     def test_parcel_form_offers_the_type_picker(self, world, db):
         client = Client()
-        _login(client, "typed_owner")
+        _login(client, "typed_admin")
         page = client.get(f"/farm/land?org={world['org'].id}").content.decode()
         for code in CONFIRMED_CODES:
             assert f'value="{code}"' in page
 
     def test_parcel_create_accepts_area_type(self, world, db):
         client = Client()
-        _login(client, "typed_owner")
+        _login(client, "typed_admin")
         r = client.post(
             f"/farm/land?org={world['org'].id}",
             {
@@ -207,9 +213,29 @@ class TestLandMapTypedAreas:
         p = Facility.objects.get(organization=world["org"], name="Pack House")
         assert p.area_type == "post_harvest"
 
-    def test_parcel_update_changes_area_type(self, world, db):
+    def test_area_write_tools_are_hidden_from_farm_owners(self, world, db):
+        """R-1 UI honesty (DEC-L31): map write affordances are hidden — never
+        shown-disabled — for principals without tenant.area.edit."""
         client = Client()
         _login(client, "typed_owner")
+        page = client.get(f"/farm/land?org={world['org'].id}").content.decode()
+        assert 'id="draw-farm"' not in page
+        assert 'id="save-geo"' not in page
+        assert "New parcel" not in page
+        assert "Add sector" not in page
+
+    def test_area_write_tools_render_for_tenant_admin(self, world, db):
+        client = Client()
+        _login(client, "typed_admin")
+        page = client.get(f"/farm/land?org={world['org'].id}").content.decode()
+        assert 'id="draw-farm"' in page
+        assert 'id="save-geo"' in page
+        assert "New parcel" in page
+        assert "Add sector" in page
+
+    def test_parcel_update_changes_area_type(self, world, db):
+        client = Client()
+        _login(client, "typed_admin")
         parcel = Facility.objects.get(organization=world["org"], name="Field")
         r = client.post(
             f"/farm/land?org={world['org'].id}",
@@ -229,17 +255,18 @@ class TestLandMapTypedAreas:
         assert parcel.area_type == "greenhouse"
 
     def test_map_supports_draw_edit_and_translate(self, world, db):
-        """MAP-4: the shape tools render — draw (Leaflet.draw), vertex edit and
-        whole-shape translate (drag the body), all synced to the save payload."""
+        """MAP-4: the shape tools render for the area editor (tenant admin) —
+        draw (Leaflet.draw), vertex edit and whole-shape translate (drag the
+        body), all synced to the save payload."""
         client = Client()
-        _login(client, "typed_owner")
+        _login(client, "typed_admin")
         page = client.get(f"/farm/land?org={world['org'].id}").content.decode()
         for fn in ("L.Control.Draw", "enableVertexEdit", "enableShapeTranslate", "shiftRing"):
             assert fn in page
 
     def test_geo_save_computes_area_from_geometry(self, world, db):
         client = Client()
-        _login(client, "typed_owner")
+        _login(client, "typed_admin")
         parcel = Facility.objects.get(organization=world["org"], name="Field")
         square = {
             "type": "Polygon",

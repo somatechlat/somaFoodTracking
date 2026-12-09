@@ -63,6 +63,12 @@ def ui_world(tenant, db):
     worker = SomaUser.objects.create(
         username="ui_worker", tenant=tenant, password=make_password(PASSWORD)
     )
+    admin = SomaUser.objects.create(
+        username="ui_admin",
+        tenant=tenant,
+        role=SomaUser.ROLE_TENANT_ADMIN,
+        password=make_password(PASSWORD),
+    )
     FarmMembership.objects.create(user=owner, organization=org, role="owner")
     FarmMembership.objects.create(user=worker, organization=org, role="worker")
     FarmMembership.objects.create(user=owner, organization=foreign, role="owner")
@@ -183,6 +189,7 @@ def ui_world(tenant, db):
         "foreign": foreign,
         "owner": owner,
         "worker": worker,
+        "admin": admin,
         "sector": sector,
         "parcel": parcel,
         "person": person,
@@ -705,7 +712,7 @@ class TestInputStockCrudUi:
 class TestLandCrudUi:
     def test_sector_edit_get_renders_populated_form(self, ui_world):
         client = Client()
-        login(client, ui_world["owner"].username)
+        login(client, ui_world["admin"].username)
         html = client.get(
             f"/farm/land?org={ui_world['org'].id}&edit_sector={ui_world['sector'].id}"
         ).content.decode()
@@ -717,7 +724,7 @@ class TestLandCrudUi:
 
     def test_parcel_edit_get_renders_populated_form(self, ui_world):
         client = Client()
-        login(client, ui_world["owner"].username)
+        login(client, ui_world["admin"].username)
         html = client.get(
             f"/farm/land?org={ui_world['org'].id}&edit_parcel={ui_world['parcel'].id}"
         ).content.decode()
@@ -729,7 +736,7 @@ class TestLandCrudUi:
 
     def test_sector_edit_and_delete(self, ui_world):
         client = Client()
-        login(client, ui_world["owner"].username)
+        login(client, ui_world["admin"].username)
         res = client.post(
             f"/farm/land?org={ui_world['org'].id}",
             {
@@ -766,7 +773,7 @@ class TestLandCrudUi:
 
     def test_parcel_edit_and_delete(self, ui_world):
         client = Client()
-        login(client, ui_world["owner"].username)
+        login(client, ui_world["admin"].username)
         res = client.post(
             f"/farm/land?org={ui_world['org'].id}",
             {
@@ -803,6 +810,31 @@ class TestLandCrudUi:
             action="parcel_delete", target=ui_world["parcel"].id
         ).first()
         assert audit is not None and audit.payload.get("reason") == "sold"
+
+    def test_owner_cannot_mutate_areas(self, ui_world):
+        """R-1 (DEC-L31): area writes are tenant-admin-only. The farm owner sees
+        no write affordances (hidden, never shown-disabled) and the POST path is
+        refused honestly — 404, existence never leaked."""
+        client = Client()
+        login(client, ui_world["owner"].username)
+        html = client.get(
+            f"/farm/land?org={ui_world['org'].id}&edit_sector={ui_world['sector'].id}"
+        ).content.decode()
+        assert "Edit sector" not in html
+        assert "New parcel" not in html
+        assert 'id="draw-farm"' not in html
+        res = client.post(
+            f"/farm/land?org={ui_world['org'].id}",
+            {
+                "action": "sector_update",
+                "org": ui_world["org"].id,
+                "id": ui_world["sector"].id,
+                "name": "North Ridge",
+                "code": "N2",
+                "description": "",
+            },
+        )
+        assert res.status_code == 404
 
     def test_foreign_sector_invisible_and_unusable(self, ui_world):
         client = Client()

@@ -1,0 +1,72 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "networkcore/base_core.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">SomaNetworkCore · platform overview (DEC-L29)</div>
+    <h1>The network at a glance</h1>
+    <p class="soft">Companies, modules and users across the platform. Tenant operations live in
+      the module consoles — the kernel never registers farms, areas or crops (R-3).</p>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card"><div class="soft">Companies</div><h1>{{ tenant_count }}</h1></div>
+  <div class="card"><div class="soft">Farms &amp; orgs</div><h1>{{ org_count }}</h1></div>
+  <div class="card"><div class="soft">Active users</div><h1>{{ user_count }}</h1></div>
+  <div class="card"><div class="soft">Active module subscriptions</div>
+    <h1>{{ module_total }}</h1>
+    <div class="soft" style="font-size:11.5px;">catalog modules tracked per company below</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Companies</h2>
+  <table>
+    <tr><th>Company</th><th>Orgs</th><th>Users</th><th>Modules</th><th></th></tr>
+    {% for t in tenants %}
+    <tr>
+      <td><strong>{{ t.name }}</strong><div class="soft mono">{{ t.slug }}</div></td>
+      <td>{{ t.organizations.count }}</td>
+      <td>{{ t.users.count }}</td>
+      <td>
+        {% for m in t.tenant_modules.all %}
+          <span class="chip {% if m.status == 'active' %}ok{% endif %}">{{ m.module_key }}{% if m.status != 'active' %} · {{ m.status }}{% endif %}</span>
+        {% empty %}<span class="soft">no modules assigned</span>{% endfor %}
+      </td>
+      <td><a class="btn secondary sm" href="{% url 'core-company-modules' t.id %}">🧩 Modules</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="soft">No companies yet — create the first one with the
+      <a href="{% url 'core-wizard' %}">company wizard</a>.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Module usage</h2>
+    <table>
+      <tr><th>Module</th><th>Product</th><th>Active companies</th></tr>
+      {% for row in module_rows %}
+      <tr><td class="mono">{{ row.key }}</td><td class="soft">{{ row.product }}</td><td>{{ row.count }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <div class="card">
+    <h2>Recent platform activity</h2>
+    <table>
+      <tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th></tr>
+      {% for e in recent %}
+      <tr><td class="soft">{{ e.created_at|date:"Y-m-d H:i" }}</td><td class="mono">{{ e.actor }}</td>
+        <td>{{ e.action }}</td><td class="mono soft">{{ e.target }}</td></tr>
+      {% empty %}
+      <tr><td colspan="4" class="soft">No activity recorded yet.</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+
+{% endblock %}

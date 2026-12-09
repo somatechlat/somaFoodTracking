@@ -7,6 +7,10 @@
 ISO/IEC/IEEE 42010:2011 (architecture views) · ISO/IEC 27001:2022 (Annex A) · ISO 31000:2018 (risk) ·
 ISO/IEC/IEEE 29119:2022 (test) · Ecuador: SRI (facturación electrónica), BCE/SPI (transferencias), LOPDP (privacy)
 
+**Code repository (DEC-L32):** the Farm POS module lives in its own product repository —
+`https://github.com/somatechlat/SomaPos.git` (platform kernel:
+`https://github.com/somatechlat/somanetworkCore.git`).
+
 **Consolidated instrument:** this single file is both the **Specification (Part A, SRS per ISO 29148)**
 and the **RFP / competitive benchmark (Part B)** for the SomaFood Farm Point-of-Sale. It is the
 traceability-matrix source for the POS, exactly as `14_RFP_ISO_BENCHMARK` is for the traceability core.

@@ -7,6 +7,7 @@ read. All activity writes real CTE events (farm.services).
 """
 from __future__ import annotations
 
+import functools
 from datetime import date, datetime
 from typing import cast
 from uuid import uuid4
@@ -18,6 +19,7 @@ from django.shortcuts import redirect
 from django.urls import reverse
 
 # --- session auth (password path for the console; OIDC lands at P2) ----------
+from apps.core import access
 from apps.core.ratelimit import (  # brute-force protection (SFT-09 §5)
     clear_login_attempts,
     login_blocked,
@@ -50,9 +52,33 @@ def _client_ip(request: HttpRequest) -> str:
     return forwarded.split(",")[0].strip() or (request.META.get("REMOTE_ADDR") or "")
 
 
+def _login_target(user: SomaUser):
+    """Route by principal after auth (DEC-L29, SFT-37 §3): SYS ADMIN lands in
+    SomaNetworkCore; tenant principals land in their module console."""
+    if user.is_superuser:
+        return redirect("core-dashboard")
+    return redirect("farm-dashboard")
+
+
+def _kernel_console_only(view_func):
+    """Guard every module-console view (DEC-L29 / DEC-L31 R-3, SFT-37 §3):
+    SYS ADMIN is redirected to SomaNetworkCore — he never operates tenant
+    records and never sees module-console screens."""
+
+    @functools.wraps(view_func)
+    def wrapper(request: HttpRequest, *args, **kwargs):
+        user = _current_user(request)
+        if user is not None and user.is_superuser:
+            return redirect("core-dashboard")
+        return view_func(request, *args, **kwargs)
+
+    return wrapper
+
+
 def farm_login(request: HttpRequest) -> HttpResponse:
-    if _current_user(request) is not None:
-        return redirect("farm-dashboard")
+    signed_in = _current_user(request)
+    if signed_in is not None:
+        return _login_target(signed_in)
     form = LoginForm(request.POST or None)
     error = ""
     if request.method == "POST":
@@ -79,7 +105,7 @@ def farm_login(request: HttpRequest) -> HttpResponse:
                 clear_login_attempts(username, ip)
                 request.session.cycle_key()  # F-10: prevent session fixation
                 request.session["farm_user_id"] = user.id
-                return redirect("farm-dashboard")
+                return _login_target(user)
             record_failed_login(username, ip)
             error = "Invalid username or password."
     return _render(request, "farm/login.html", {"form": form, "error": error, "user": None})
@@ -91,12 +117,10 @@ def farm_logout(request: HttpRequest) -> HttpResponse:
 
 
 def _memberships(user: SomaUser):
-    if user.is_superuser:
-        # Platform admins see and manage every active farm (owner rights).
-        return [
-            FarmMembership(user=user, organization=org, role=FarmMembership.ROLE_OWNER)
-            for org in Organization.objects.filter(is_active=True).order_by("name")
-        ]
+    # DEC-L31 R-3: SYS ADMIN is a platform principal — he holds NO farm
+    # memberships and never operates tenant records. The old "superuser sees
+    # every farm as owner" shortcut is retired (it caused the 2026-12-08
+    # IntegrityError: a UI affordance without an entitlement check).
     return FarmMembership.objects.filter(user=user, organization__is_active=True).select_related(
         "organization"
     )
@@ -167,6 +191,7 @@ def _back(request: HttpRequest, org: Organization) -> HttpResponseRedirect:
 # --- views -------------------------------------------------------------------
 
 
+@_kernel_console_only
 def dashboard(request: HttpRequest) -> HttpResponse:
     user = _current_user(request)
     if user is None:
@@ -259,6 +284,7 @@ def dashboard(request: HttpRequest) -> HttpResponse:
     )
 
 
+@_kernel_console_only
 def crops_index(request: HttpRequest) -> HttpResponse:
     """Crop cards with lifecycle progress — the per-crop personalization view.
 
@@ -279,8 +305,8 @@ def crops_index(request: HttpRequest) -> HttpResponse:
     if request.method == "POST":
         if org is None:
             raise Http404
-        if not _can_manage(user, org):
-            return HttpResponseForbidden("manager role required")
+        if not access.can(user, "farm.crop.manage", org):
+            return HttpResponseForbidden("role required: farm.crop.manage (DEC-L31)")
         action = request.POST.get("action", "")
         if action == "crop_update":
             obj = _scoped(Crop, org, request.POST.get("id", ""))
@@ -360,7 +386,7 @@ def crops_index(request: HttpRequest) -> HttpResponse:
             "nav": "crops",
             "farms": [{"organization": m.organization} for m in memberships],
             "org": org,
-            "can_manage": org is not None and _can_manage(user, org),
+            "soma_perms": access.effective_permissions(user, org) if org else frozenset(),
             "error": error,
             "edit_obj": edit_obj,
             "delete_obj": delete_obj,
@@ -370,6 +396,7 @@ def crops_index(request: HttpRequest) -> HttpResponse:
     )
 
 
+@_kernel_console_only
 def parcels(request: HttpRequest) -> HttpResponse:
     """Parcel registry lives on the Land & Map page (real Leaflet map).
 
@@ -380,6 +407,7 @@ def parcels(request: HttpRequest) -> HttpResponse:
     return redirect("farm-land")
 
 
+@_kernel_console_only
 def inputs_catalog(request: HttpRequest) -> HttpResponse:
     """Input catalog browser (JADAM + permaculture) + real usage chart.
 
@@ -405,8 +433,8 @@ def inputs_catalog(request: HttpRequest) -> HttpResponse:
     error = ""
     form = InputStockForm(organization=org)
     if request.method == "POST":
-        if not _can_manage(user, org):
-            return HttpResponseForbidden("manager role required")
+        if not access.can(user, "farm.inputs.manage", org):
+            return HttpResponseForbidden("role required: farm.inputs.manage (DEC-L31)")
         action = request.POST.get("action", "")
         if action == "input_stock_create":
             form = InputStockForm(request.POST, organization=org)
@@ -539,14 +567,15 @@ def inputs_catalog(request: HttpRequest) -> HttpResponse:
     )
 
 
+@_kernel_console_only
 def farm_detail(request: HttpRequest, org_id: str) -> HttpResponse:
     user = _current_user(request)
     if user is None:
         return redirect("farm-login")
+    org = Organization.objects.filter(id=org_id, is_active=True).first()
     membership = _membership_or_none(user, org_id)
-    if membership is None:
+    if org is None or not access.can(user, "farm.records.read", org):
         raise Http404
-    org = membership.organization
     crops = Crop.objects.filter(organization=org, is_active=True).select_related("facility")
     return _render(
         request,
@@ -555,6 +584,7 @@ def farm_detail(request: HttpRequest, org_id: str) -> HttpResponse:
             "user": user,
             "org": org,
             "membership": membership,
+            "soma_perms": access.effective_permissions(user, org),
             "crops": [{"crop": crop, "counts": activity_counts(crop)} for crop in crops],
             "fields": Facility.objects.filter(organization=org),
             "members": FarmMembership.objects.filter(organization=org).select_related("user"),
@@ -562,14 +592,14 @@ def farm_detail(request: HttpRequest, org_id: str) -> HttpResponse:
     )
 
 
+@_kernel_console_only
 def crop_create(request: HttpRequest, org_id: str) -> HttpResponse:
     user = _current_user(request)
     if user is None:
         return redirect("farm-login")
-    membership = _membership_or_none(user, org_id)
-    if membership is None or not membership.can_manage:
+    org = Organization.objects.filter(id=org_id, is_active=True).first()
+    if org is None or not access.can(user, "farm.crop.manage", org):
         raise Http404
-    org = membership.organization
     form = CropForm(request.POST or None)
     cast(ModelChoiceField, form.fields["facility"]).queryset = Facility.objects.filter(
         organization=org, is_active=True, sector__isnull=False
@@ -603,7 +633,7 @@ def crop_create(request: HttpRequest, org_id: str) -> HttpResponse:
                     "org": org,
                     "error": str(exc),
                     "user": user,
-                    **_crop_form_context(org),
+                    **_crop_form_context(org, user),
                 },
                 status=403,
             )
@@ -617,15 +647,15 @@ def crop_create(request: HttpRequest, org_id: str) -> HttpResponse:
             "org": org,
             "user": user,
             "pick_notice": pick_notice,
-            **_crop_form_context(org),
+            **_crop_form_context(org, user),
         },
     )
 
 
-def _crop_form_context(org: Organization) -> dict:
+def _crop_form_context(org: Organization, user) -> dict:
     """Combo contents for the crop form (real master data, nothing invented)."""
     return {
-        "can_manage": True,
+        "soma_perms": access.effective_permissions(user, org),
         "sectors": Sector.objects.filter(organization=org, is_active=True),
         "facilities": Facility.objects.filter(
             organization=org, is_active=True, sector__isnull=False
@@ -655,20 +685,37 @@ _DETOUR_TARGETS = {
     "metric": ("farm-sensors", "edit_metric", "sensor_type", "metric_key"),
 }
 
+#: Detour kind -> access matrix action (SFT-37 §6): a detour creates/edits
+#: master data, so it is gated exactly like the registry screen it opens.
+_DETOUR_ACTIONS = {
+    "area": "tenant.area.register",
+    "sector": "tenant.area.register",
+    "person": "tenant.people.manage",
+    "role": "tenant.people.manage",
+    "material": "farm.inputs.manage",
+    "metric": "farm.sensors.manage",
+}
 
+
+@_kernel_console_only
 def farm_detour(request: HttpRequest, org_id: str) -> HttpResponse:
     """Stash the in-progress form and send the user to a master-data registry."""
     user = _current_user(request)
     if user is None:
         return redirect("farm-login")
-    membership = _membership_or_none(user, org_id)
-    if membership is None or not membership.can_manage:
+    org = Organization.objects.filter(id=org_id, is_active=True).first()
+    if org is None:
         raise Http404
     if request.method != "POST":
         raise Http404
     detour = request.POST.get("detour", "")
     mode, _, kind = detour.partition("_")
     if mode not in {"new", "edit"} or kind not in _DETOUR_TARGETS:
+        raise Http404
+    need = _DETOUR_ACTIONS[kind]
+    if kind in {"area", "sector"} and mode == "edit":
+        need = "tenant.area.edit"
+    if not access.can(user, need, org):
         raise Http404
     target_path = request.POST.get("detour_to", "")
     if not target_path.startswith("/") or "//" in target_path:
@@ -698,12 +745,14 @@ def farm_detour(request: HttpRequest, org_id: str) -> HttpResponse:
     return redirect(f"{next_url}{joiner}org={org_id}")
 
 
+@_kernel_console_only
 def farm_detour_back(request: HttpRequest, org_id: str) -> HttpResponse:
     """Cancel a detour: back to the waiting form with the typed input preserved."""
     user = _current_user(request)
     if user is None:
         return redirect("farm-login")
-    if _membership_or_none(user, org_id) is None:
+    org = Organization.objects.filter(id=org_id, is_active=True).first()
+    if org is None or not access.can(user, "farm.records.read", org):
         raise Http404
     detour = request.session.pop("form_detour", None)
     if not detour:
@@ -752,6 +801,7 @@ def _detour_apply(request: HttpRequest, form) -> str:
     return ""
 
 
+@_kernel_console_only
 def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
     user = _current_user(request)
     if user is None:
@@ -764,7 +814,7 @@ def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
     if crop is None:
         raise Http404
     membership = membership_for(user, crop.organization)
-    if membership is None:
+    if not access.can(user, "farm.records.read", crop.organization):
         raise Http404
 
     error = ""
@@ -840,21 +890,41 @@ def crop_detail(request: HttpRequest, crop_id: str) -> HttpResponse:
 # --- master-data registry (docs/22: masters before processes) --------------
 
 
-def _scope_org(request: HttpRequest, user, require_manage: bool = False):
+def _scoped_orgs(user) -> list[tuple[Organization, FarmMembership | None]]:
+    """Farms in the user's scope as ``(org, membership)`` pairs.
+
+        * every farm the user is a member of;
+    * for a tenant admin (DEC-L31 R-1/R-2: tenant-scoped rows) every active
+      farm of the tenant, membership or not.
+
+    A principal with neither resolves empty — default deny (R-4)."""
+    memberships = list(_memberships(user))
+    rows: list[tuple[Organization, FarmMembership | None]] = [
+        (m.organization, m) for m in memberships
+    ]
+    if getattr(user, "role", "") == "tenant_admin" and user.tenant_id:
+        member_ids = {m.organization.id for m in memberships}
+        rows += [
+            (org, None)
+            for org in Organization.objects.filter(tenant=user.tenant, is_active=True)
+            if org.id not in member_ids
+        ]
+    return rows
+
+
+def _scope_org(request: HttpRequest, user):
     """Organization in ?org= (or the tenant default farm, else first eligible)."""
     memberships = _memberships(user)
     org_id = request.GET.get("org") or request.POST.get("org")
-    candidates = list(memberships)
+    candidates = _scoped_orgs(user)
     if not org_id:
         # No explicit farm: prefer the tenant's default console farm (FR-SFT-116).
         default_id = getattr(getattr(user, "tenant", None), "default_organization_id", None)
-        candidates.sort(key=lambda m: m.organization.id != default_id)
-    for membership in candidates:
-        if org_id and membership.organization.id != org_id:
+        candidates.sort(key=lambda row: row[0].id != default_id)
+    for org, _membership in candidates:
+        if org_id and org.id != org_id:
             continue
-        if require_manage and not membership.can_manage:
-            continue
-        return membership.organization, memberships
+        return org, memberships
     return None, memberships
 
 
@@ -874,11 +944,13 @@ def _odoo_probe() -> tuple[bool, str]:
     return True, "reachable"
 
 
+@_kernel_console_only
 def farms_registry(request: HttpRequest) -> HttpResponse:
     """The Farms screen (FR-SFT-114/115/116): create/edit/soft-delete farms,
     assign a RUC from the live SRI lookup, set the tenant default farm.
 
-    Every mutation is role-gated (``_can_manage``), tenant-scoped and audited;
+    Every mutation is matrix-gated (`apps.core.access.can`, DEC-L31),
+    tenant-scoped and audited;
     the SRI lookup never stores fabricated data — fields stay empty on failure."""
     user = _current_user(request)
     if user is None:
@@ -888,7 +960,6 @@ def farms_registry(request: HttpRequest) -> HttpResponse:
     from apps.directory.sri import SriLookupError, SriUnavailable, lookup_taxpayer
     from apps.farm.forms import FarmForm
 
-    memberships = _memberships(user)
     error = ""
     form = FarmForm()
 
@@ -921,6 +992,14 @@ def farms_registry(request: HttpRequest) -> HttpResponse:
         org = Organization.objects.filter(id=org_id, is_active=True).first() if org_id else None
 
         if action == "farm_create":
+            # DEC-L31 R-2: farms are created by the tenant admin (the New Farm
+            # wizard) — and only ever inside that user's own tenant. A user
+            # without a tenant (SYS ADMIN) is refused honestly instead of
+            # crashing on a NULL tenant_id (the 2026-12-08 IntegrityError).
+            if not access.can(user, "tenant.farm.create") or user.tenant is None:
+                return HttpResponseForbidden(
+                    "tenant admin role required — farms are created by the tenant admin (DEC-L31 R-2)"
+                )
             form = FarmForm(request.POST)
             if form.is_valid():
                 org = Organization.objects.create(
@@ -935,8 +1014,8 @@ def farms_registry(request: HttpRequest) -> HttpResponse:
             error = "Please fix the farm form."
 
         elif action == "farm_update":
-            if org is None or not _can_manage(user, org):
-                return HttpResponseForbidden("manager role required")
+            if org is None or not access.can(user, "tenant.farm.edit", org):
+                return HttpResponseForbidden("role required: tenant.farm.edit (DEC-L31)")
             form = FarmForm(request.POST)
             if form.is_valid():
                 org.name = form.cleaned_data["name"]
@@ -948,8 +1027,8 @@ def farms_registry(request: HttpRequest) -> HttpResponse:
             error = "Please fix the farm form."
 
         elif action == "farm_delete":
-            if org is None or not _can_manage(user, org):
-                return HttpResponseForbidden("manager role required")
+            if org is None or not access.can(user, "tenant.farm.edit", org):
+                return HttpResponseForbidden("role required: tenant.farm.edit (DEC-L31)")
             reason = (request.POST.get("reason", "") or "").strip()[:200]
             org.is_active = False
             org.save(update_fields=["is_active"])
@@ -957,8 +1036,8 @@ def farms_registry(request: HttpRequest) -> HttpResponse:
             return redirect(request.path)
 
         elif action == "farm_set_default":
-            if org is None or not _can_manage(user, org):
-                return HttpResponseForbidden("manager role required")
+            if org is None or not access.can(user, "tenant.farm.edit", org):
+                return HttpResponseForbidden("role required: tenant.farm.edit (DEC-L31)")
             tenant = user.tenant
             if tenant is None:
                 raise Http404
@@ -968,8 +1047,8 @@ def farms_registry(request: HttpRequest) -> HttpResponse:
             return redirect(request.path)
 
         elif action == "farm_ruc":
-            if org is None or not _can_manage(user, org):
-                return HttpResponseForbidden("manager role required")
+            if org is None or not access.can(user, "tenant.farm.edit", org):
+                return HttpResponseForbidden("role required: tenant.farm.edit (DEC-L31)")
             from urllib.parse import urlencode
 
             from django.utils import timezone
@@ -994,8 +1073,8 @@ def farms_registry(request: HttpRequest) -> HttpResponse:
                 return redirect(request.path)
 
         elif action == "odoo_anchor":
-            if org is None or not _can_manage(user, org):
-                return HttpResponseForbidden("manager role required")
+            if org is None or not access.can(user, "tenant.farm.edit", org):
+                return HttpResponseForbidden("role required: tenant.farm.edit (DEC-L31)")
             from urllib.parse import urlencode
 
             from apps.odoo_bridge.client import OdooBridgeError, OdooClient
@@ -1014,17 +1093,23 @@ def farms_registry(request: HttpRequest) -> HttpResponse:
     error = error or request.GET.get("error", "")
     notice = request.GET.get("notice", "")
     odoo_ok, odoo_detail = _odoo_probe()
-    edit_farm = _member_org(memberships, request.GET.get("edit", ""))
-    delete_farm = _member_org(memberships, request.GET.get("delete", ""))
+    scoped = _scoped_orgs(user)
+
+    def _org_in_scope(org_id: str):
+        return next((org for org, _m in scoped if org.id == org_id), None)
+
+    edit_farm = _org_in_scope(request.GET.get("edit", ""))
+    delete_farm = _org_in_scope(request.GET.get("delete", ""))
     farms = [
         {
-            "organization": m.organization,
-            "role": m.role,
-            "can_manage": m.can_manage,
-            "is_default": m.organization.id == default_id,
+            "organization": org,
+            "role": m.role if m else "tenant_admin",
+            "can_manage": bool(m and m.can_manage),
+            "can_edit": access.can(user, "tenant.farm.edit", org),
+            "is_default": org.id == default_id,
             "odoo": {"ok": odoo_ok, "detail": odoo_detail},
         }
-        for m in memberships
+        for org, m in scoped
     ]
     return _render(
         request,
@@ -1053,16 +1138,7 @@ def farms_registry(request: HttpRequest) -> HttpResponse:
     )
 
 
-def _member_org(memberships, org_id: str):
-    """An active Organization inside the user's memberships, or None."""
-    if not org_id:
-        return None
-    for m in memberships:
-        if m.organization.id == org_id and m.organization.is_active:
-            return m.organization
-    return None
-
-
+@_kernel_console_only
 def land_registry(request: HttpRequest) -> HttpResponse:
     """Land & map registry: sectors, parcels, real coordinates/boundaries.
 
@@ -1083,11 +1159,14 @@ def land_registry(request: HttpRequest) -> HttpResponse:
 
     error = ""
     if request.method == "POST":
-        if not _can_manage(user, org):
-            raise Http404
         if request.content_type == "application/json":
             return _geo_action(request, org, user)
         action = request.POST.get("action", "")
+        # R-1 (DEC-L31): area/sector registration is tenant-admin-only; edits
+        # are tenant.area.edit. Hidden buttons are convenience — this is the gate.
+        need = "tenant.area.register" if action.endswith("_create") else "tenant.area.edit"
+        if not access.can(user, need, org):
+            raise Http404
         if action == "sector_create":
             form = SectorForm(request.POST)
             if form.is_valid():
@@ -1298,9 +1377,8 @@ def _geo_action(request: HttpRequest, org, user) -> HttpResponse:
 
     from django.http import JsonResponse
 
-    membership = membership_for(user, org)
-    if membership is None or not membership.can_manage:
-        return JsonResponse({"detail": "manager role required"}, status=403)
+    if not access.can(user, "tenant.area.edit", org):
+        return JsonResponse({"detail": "tenant area role required (DEC-L31 R-1)"}, status=403)
     try:
         body = json.loads(request.body or "{}")
     except ValueError:
@@ -1415,6 +1493,7 @@ def _sensor_clear_pos(body, org):
     return JsonResponse({"ok": True, "target": "sensor", "cleared": True})
 
 
+@_kernel_console_only
 def people_registry(request: HttpRequest) -> HttpResponse:
     """People registry (persona master) + role catalog."""
     user = _current_user(request)
@@ -1429,7 +1508,7 @@ def people_registry(request: HttpRequest) -> HttpResponse:
 
     error = ""
     if request.method == "POST":
-        if not _can_manage(user, org):
+        if not access.can(user, "tenant.people.manage", org):
             raise Http404
         action = request.POST.get("action", "")
         if action == "person_update":
@@ -1548,6 +1627,7 @@ def people_registry(request: HttpRequest) -> HttpResponse:
     )
 
 
+@_kernel_console_only
 def resources_registry(request: HttpRequest) -> HttpResponse:
     """Resource registry: machinery, irrigation, vehicles, storage, sensors."""
     user = _current_user(request)
@@ -1563,7 +1643,7 @@ def resources_registry(request: HttpRequest) -> HttpResponse:
     error = ""
     form = ResourceForm(organization=org)
     if request.method == "POST":
-        if not _can_manage(user, org):
+        if not access.can(user, "farm.resources.manage", org):
             raise Http404
         action = request.POST.get("action", "")
         if action == "resource_update":
@@ -1645,6 +1725,7 @@ def resources_registry(request: HttpRequest) -> HttpResponse:
     )
 
 
+@_kernel_console_only
 def sensors_registry(request: HttpRequest) -> HttpResponse:
     """Sensor registry: place devices on sections, view live readings.
 
@@ -1667,7 +1748,7 @@ def sensors_registry(request: HttpRequest) -> HttpResponse:
     new_token = request.session.pop("sensor_device_token", None)
     form = SensorForm(organization=org)
     if request.method == "POST":
-        if not _can_manage(user, org):
+        if not access.can(user, "farm.sensors.manage", org):
             raise Http404
         action = request.POST.get("action", "")
         if action == "sensor_update":
@@ -1818,6 +1899,7 @@ def sensors_registry(request: HttpRequest) -> HttpResponse:
     )
 
 
+@_kernel_console_only
 def sensor_readings_json(request: HttpRequest, sensor_id: str) -> HttpResponse:
     """Recent readings for the sensor read-modal (session-auth, org-scoped)."""
     from django.http import JsonResponse
@@ -1848,6 +1930,11 @@ def sensor_readings_json(request: HttpRequest, sensor_id: str) -> HttpResponse:
 # --- SYS ADMIN tenant wizard (WS-PROD) --------------------------------------
 
 
+def sysadmin_wizard_redirect(request: HttpRequest) -> HttpResponse:
+    """Old URL — the company wizard lives in SomaNetworkCore now (DEC-L29)."""
+    return redirect("core-wizard", permanent=True)
+
+
 def sysadmin_wizard(request: HttpRequest) -> HttpResponse:
     """Tenant creation / re-edit wizard — the company-driven provisioning flow.
 
@@ -1869,7 +1956,7 @@ def sysadmin_wizard(request: HttpRequest) -> HttpResponse:
     user = _current_user(request)
     if user is None:
         return redirect("farm-login")
-    if not (user.is_superuser or user.is_staff):
+    if not access.can(user, "platform.company.create"):
         return _HttpResponse("SYS ADMIN only — this wizard provisions whole tenants.", status=403)
 
     state = request.session.get(wizard.SESSION_KEY)
@@ -1936,7 +2023,7 @@ def sysadmin_wizard(request: HttpRequest) -> HttpResponse:
     thc_defaults = {"hemp": "0.3", "medicinal": "1.0", "adult_use": "1.0"}
     ctx = {
         "user": user,
-        "nav": "sysadmin",
+        "nav": "wizard",
         "goto": goto,
         "state": state,
         "verticals": VERTICALS,

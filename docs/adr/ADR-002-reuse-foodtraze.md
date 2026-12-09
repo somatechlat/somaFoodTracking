@@ -52,3 +52,20 @@ explicit: *use the existing software; if FoodTraze is complete, connect it; comb
   need (anchoring vs full events — `[VERIFY]` at P1 spike); Fabric ops burden (R-SFT-001).
 - Guardrails: adapter contract tests (SFT-11 L3) protect us from upstream drift; forks require an
   ADR amendment.
+
+---
+
+## 6. SUPERSEDED — 2026-12-09 (owner decision DEC-L33)
+
+**Status: SUPERSEDED.** The owner ruled that **nothing from FoodTraze is preserved**. The vendored
+stacks (`foodtraze-network/`, `foodtraze-explorer/`) were deleted from the workspace and every
+FoodTraze integration point was removed from the code (the `traze` chaincode adapter, its peer CLI
+wrapper, the Merkle batch helper and the live-network tests). Root cause: upstream ships **no
+LICENSE** (OI-04) — copying or depending on it was never safe — and Django already owns 100% of the
+business functionality (farms, crops, harvest, KDEs, QR, transfers).
+
+What remains: ADR-SFT-001 **Track A** (Postgres hash chain) is the live ledger anchor
+(`apps/interop/adapters/ledger.py`, honest `baseline:` markers). Track B (an external immutable
+ledger) is **deferred**: if tamper-evidence becomes a requirement, we anchor our own event hashes on
+a minimal Fabric network we own (clean-room, 2–3 days) — never on FoodTraze code. Historical docs
+(SFT-02/03/05/06…) keep their FoodTraze references as record of the evaluation.

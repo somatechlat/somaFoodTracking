@@ -38,12 +38,19 @@ def registry_world(tenant, db):
         username="reg-manager", tenant=tenant, password=make_password("SomaFarm!2026")
     )
     FarmMembership.objects.create(user=manager, organization=org, role="manager")
+    admin = SomaUser.objects.create(
+        username="reg-admin",
+        tenant=tenant,
+        role=SomaUser.ROLE_TENANT_ADMIN,
+        password=make_password("SomaFarm!2026"),
+    )
     return {
         "org": org,
         "sector": sector,
         "field": field,
         "person": person,
         "manager": manager,
+        "admin": admin,
         "role": role,
     }
 
@@ -156,9 +163,26 @@ class TestRegistryPages:
         res = client.get(f"/farm/resources?org={registry_world['org'].id}")
         assert res.status_code == 200
 
-    def test_sector_and_parcel_create_posts(self, registry_world):
+    def test_area_registration_is_tenant_admin_only(self, registry_world):
+        """R-1 (DEC-L31): a farm manager gets an honest 404/403 on area writes."""
         client = Client()
         login(client, "reg-manager")
+        res = client.post(
+            "/farm/land",
+            {
+                "action": "sector_create",
+                "org": registry_world["org"].id,
+                "name": "Blocked",
+                "code": "X1",
+                "description": "",
+            },
+        )
+        assert res.status_code in (403, 404)
+        assert not Sector.objects.filter(code="X1").exists()
+
+    def test_sector_and_parcel_create_posts(self, registry_world):
+        client = Client()
+        login(client, "reg-admin")
         org_id = registry_world["org"].id
         res = client.post(
             "/farm/land",
@@ -175,7 +199,7 @@ class TestRegistryPages:
 
     def test_geo_save_stores_real_coordinates(self, registry_world):
         client = Client()
-        login(client, "reg-manager")
+        login(client, "reg-admin")
         res = client.post(
             f"/farm/land?org={registry_world['org'].id}",
             data=json.dumps(
@@ -199,7 +223,7 @@ class TestRegistryPages:
 
     def test_geo_save_rejects_invalid_geometry(self, registry_world):
         client = Client()
-        login(client, "reg-manager")
+        login(client, "reg-admin")
         res = client.post(
             f"/farm/land?org={registry_world['org'].id}",
             data=json.dumps(

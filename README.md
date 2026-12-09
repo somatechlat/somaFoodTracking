@@ -46,9 +46,10 @@ overwrites an existing file. If port 5432 is already taken on your machine, publ
 port and set `DATABASE.PORT` in `secrets.json` accordingly.
 
 **Document ID:** SFT-README-00 · **Version:** 0.1 · **Date:** 2026-12-04
-**Status:** PLANNING + FOUNDATION — documentation set in progress; the **FoodTraze open-source
-stack is installed in this workspace** (`foodtraze-network/`, `foodtraze-explorer/`) as the
-runnable base; SomaFoodTracking development follows this documentation.
+**Status:** IN DEVELOPMENT — SomaFoodTracking (Django) is the traceability engine and the
+single source of truth for all flows (farms, crops, harvest, CTE/KDE events, GS1, QR, labs,
+cannabis). The FoodTraze stack was evaluated and **fully removed** on 2026-12-09 (DEC-L33 —
+upstream has no LICENSE; nothing from it is preserved).
 **Owner:** Somatech.dev · **Next review:** 2027-06-04
 
 ---
@@ -62,14 +63,14 @@ software a food & agri business already runs:
 |---|---|---|
 | ERP (system of record) | **Odoo 18 + `l10n_ec*`** (`odoo_saas_ecuador`) | Products, lots (`stock.lot`), partners, stock moves, purchases, sales, electronic invoicing (SRI), quality |
 | Integration layer | **SOMATECH-ODOO-BRIDGE** (SRS-BRIDGE-2026-001) | The *only* channel between SomaFoodTracking and Odoo (D-08/D-09) |
-| Traceability engine | **FoodTraze open-source stack** (Hyperledger Fabric network + explorer) where it is complete | CTE/KDE event recording, immutable audit trail |
+| Traceability engine | **SomaFoodTracking Traceability Core** (Django — CTE/KDE event store, hash-chained) | CTE/KDE event recording, immutable audit trail |
 | Interoperability layer (built here) | **OpenTHC feature set, re-implemented in Django** — common API & data models, Directory, SSO, VDB/PDB reference DBs, BONG normalization gateway, PIPE payload inspector, P2P/Pub | One neutral, modern contract in front of all systems |
 | Build (the glue SomaFoodTracking must own) | — | Event gateway, TrustQR consumer portal, recall engine, compliance packs, sustainability data, vendor trust network, DPP |
 
 **Core principle (operator directive, 2026-12-04):** *use the existing software — do not reuse or
-reinvent the wheel. If FoodTraze is complete for a capability, connect it. Combine all software in
-one platform.* Every capability below carries a **reuse-first decision** in
-`docs/05_REUSE_AND_SOURCE_STRATEGY.md`.
+reinvent the wheel. Combine all software in one platform.* Every capability below carries a
+**reuse-first decision** in `docs/05_REUSE_AND_SOURCE_STRATEGY.md` (FoodTraze was the reuse
+candidate for traceability — evaluated and removed, DEC-L33; ADR-SFT-002 superseded).
 
 **Technology directive (operator, 2026-12-04):** OpenTHC's *features* are adopted, its *technology*
 is not. Everything SomaFoodTracking builds runs on a **modern Django stack** with best-practice
@@ -79,8 +80,8 @@ design patterns (clean/hexagonal architecture, DDD tactical patterns, ports & ad
 **Crop-type scoping (operator, 2026-12-04):** the **OpenTHC feature set applies ONLY to the
 cannabis crop type** in the system (cannabis vertical overlay: seed-to-sale stages, strain/variety
 catalog, license directory, cannabis track-and-trace normalization — e.g. the CANNACHAIN reference
-tenant). **All other crop/food categories follow the FoodTraze software model exactly** as
-FoodTraze documents it (CTE/KDE events, TrustQR, compliance packs). Shared infrastructure (SSO,
+tenant). **All other crop/food categories follow the CTE/KDE event model** documented in
+`docs/06_DATA_MODEL_CTE_KDE.md` (CTE/KDE events, TrustQR, compliance packs). Shared infrastructure (SSO,
 Directory, gateway, inspector) serves every tenant; only its cannabis-specific semantics are
 scoped to tenants whose crop type is cannabis (data/config scoping per FR-SFT-07, never schema).
 
@@ -89,7 +90,7 @@ scoped to tenants whose crop type is cannabis (data/config scoping per FR-SFT-07
 | OpenTHC feature | SomaFoodTracking implementation | Doc |
 |---|---|---|
 | Common API + JSON-Schema data models | **SomaCommon API** — one neutral contract (versioned, schema-validated) | SFT-07 |
-| CRE (core registry) | **Traceability Core** — CTE/KDE event store on the FoodTraze-class engine | SFT-02 §5.1 |
+| CRE (core registry) | **Traceability Core** — CTE/KDE event store (hash-chained, Postgres) | SFT-02 §5.1 |
 | Directory (contact / company / license) | **SomaDirectory** — orgs, facilities, licenses, contacts; feeds Vendor Trust Network | SFT-02 §5.6 |
 | SSO | **SomaID** — OpenID Connect single sign-on across all platform services | SFT-09 §5 |
 | VDB (variety database) | **SomaVDB** — open cultivar/variety reference catalog (crop-agnostic) | SFT-06 §7 |
@@ -101,20 +102,13 @@ scoped to tenants whose crop type is cannabis (data/config scoping per FR-SFT-07
 | POS retail | Deferred — Odoo POS already covers retail; bridge integration in P5+ | SFT-01 §4.2 |
 | Wiki / knowledge base | This documentation set + generated developer portal | this repo |
 
-### Runtime workspace — FoodTraze base software (installed here)
+### Runtime workspace
 
-The FoodTraze open-source stack is cloned into this workspace so it can be **run and integrated
-locally**; it is the base software for all non-cannabis traceability behavior:
-
-| Path | Source | Purpose |
-|---|---|---|
-| `foodtraze-network/` | `github.com/hyperledger-foodtraze/foodtraze-network` | Hyperledger Fabric network (peers, orderer, CA, CouchDB) + Go chaincode + start/stop scripts — the runnable traceability base |
-| `foodtraze-explorer/` | `github.com/hyperledger-foodtraze/foodtraze-explorer` | Ledger explorer UI |
-| `somafoodtracking/` | this project (Django, ADR-SFT-004) | SomaFoodTracking platform code (starts after P1) |
-
-Run guide: `foodtraze-network/README.md` (Docker + Fabric toolchain; `startNetwork.sh`).
-SomaFoodTracking integrates this stack **behind adapters** (ADR-SFT-002): the Fabric network is a
-black box; our domain never imports its code.
+| Path | Purpose |
+|---|---|
+| `somafoodtracking/`, `apps/` | SomaFoodTracking platform code (Django, ADR-SFT-004) |
+| `soma-ts/` | TypeScript client platform (React + Vite PWA) |
+| `foodtraze-network/`, `foodtraze-explorer/` | **REMOVED** 2026-12-09 (DEC-L33 — nothing preserved from FoodTraze) |
 
 ## 2. Documentation Set (this repository)
 
@@ -125,7 +119,7 @@ black box; our domain never imports its code.
 | `docs/02_SRS.md` | SFT-02 | Software Requirements Specification (ISO/IEC/IEEE 29148) — FR-SFT-xx / NFR-SFT-xx |
 | `docs/03_SYSTEM_ARCHITECTURE.md` | SFT-03 | Architecture views, components, deployment, blockchain option |
 | `docs/04_INTEGRATION_ODOO_BRIDGE.md` | SFT-04 | Everything needed to connect to the existing Odoo ERP |
-| `docs/05_REUSE_AND_SOURCE_STRATEGY.md` | SFT-05 | Build-vs-reuse matrix (FoodTraze, OpenTHC, Odoo) + licensing |
+| `docs/05_REUSE_AND_SOURCE_STRATEGY.md` | SFT-05 | Build-vs-reuse matrix (FoodTraze evaluated + removed, DEC-L33; OpenTHC, Odoo) + licensing |
 | `docs/06_DATA_MODEL_CTE_KDE.md` | SFT-06 | CTE/KDE catalog, lot genealogy, GS1/GTIN, event schemas |
 | `docs/07_API_SPECIFICATION.md` | SFT-07 | SomaFoodTracking API surface (common contract) |
 | `docs/08_COMPLIANCE_MATRIX.md` | SFT-08 | ISO 22000/22005, HACCP, GlobalG.A.P., FSMA 204, EUDR, DPP, ARCSA/AGROCALIDAD |
@@ -135,7 +129,7 @@ black box; our domain never imports its code.
 | `docs/12_ROADMAP.md` | SFT-12 | Phases P1..P6, milestones, dependencies |
 | `docs/13_GLOSSARY.md` | SFT-13 | Terms, acronyms, ID conventions |
 | `docs/adr/ADR-001-ledger-choice.md` | ADR-SFT-001 | Blockchain vs immutable audit trail (decision matrix, deferred decision) |
-| `docs/adr/ADR-002-reuse-foodtraze.md` | ADR-SFT-002 | Reuse FoodTraze OSS network vs build own traceability engine |
+| `docs/adr/ADR-002-reuse-foodtraze.md` | ADR-SFT-002 | Reuse FoodTraze OSS network vs build own traceability engine — **SUPERSEDED** (FoodTraze removed, DEC-L33) |
 | `docs/adr/ADR-003-bridge-only-integration.md` | ADR-SFT-003 | All Odoo access funnels through SOMATECH-ODOO-BRIDGE |
 | `docs/adr/ADR-004-django-stack.md` | ADR-SFT-004 | Modern Django stack + design patterns; OpenTHC features re-implemented, not adopted as code |
 
@@ -163,8 +157,8 @@ black box; our domain never imports its code.
 | Layer | Choice |
 |---|---|
 | Backend | Django 5 LTS + DRF (`somafoodtracking/`, `apps/*`) — SomaCommon API, the single contract |
-| Ledger baseline | Postgres hash-chained events (`apps/core` + `apps/traceability/domain/hashing.py`) |
-| Ledger option | Hyperledger Fabric 2.5 (`foodtraze-network/`, `traze` chaincode) via `apps/interop/adapters/ledger.py` |
+| Ledger baseline | Postgres hash-chained events (`apps/core` + `apps/traceability/domain/hashing.py`) — anchored per event via `apps/interop/adapters/ledger.py` (`baseline:` markers, ADR-SFT-001 track A) |
+| Ledger option | External immutable ledger (ADR-SFT-001 track B) — **deferred**: a future self-owned clean-room network, never FoodTraze (DEC-L33) |
 | Clients | **TypeScript — `soma-ts/` npm-workspaces monorepo** (`packages/api-client`, `packages/sync`, `packages/branding`, `apps/web` = React 18 + Vite PWA). PWA-first on :8080; iOS/Android/desktop exports later from the same base |
 | Personalization | **Data, not code**: `portal.BrandingConfig` → `GET /api/v1/config/branding` → TS branding package (`packages/branding`) + web CSS variables |
 | Offline capture | `soma-ts/packages/sync` — IndexedDB outbox of queued events with stable `Idempotency-Key` |

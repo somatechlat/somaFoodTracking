@@ -22,8 +22,6 @@ somaflutter/.packages
 somaflutter/pubspec.lock.orig
 
 # Fabric network artifacts — runtime workspace, not source
-foodtraze-network/
-foodtraze-explorer/
 
 # Secrets — never commit
 .env

@@ -4,7 +4,7 @@
 - F-01: tenant pinned to the credential; contradicting X-Tenant → 403
 - F-02/F-04: DB constraints keep the hash chain unforkable and idempotent
 - F-03: event status is authenticated + tenant-scoped
-- F-05: Fabric anchoring is honest (no fabricated anchors)
+- F-05: ledger anchoring is honest (no fabricated anchors — baseline track A)
 - F-07: outbox claims rows, backs off per entry, dead-letters poison entries
 """
 from __future__ import annotations
@@ -19,8 +19,7 @@ from django.test import Client
 from django.utils import timezone as djtz
 
 from apps.core.models import OutboxEntry, Tenant
-from apps.interop.adapters.ledger import FabricLedgerAdapter
-from apps.interop.tasks import MAX_ATTEMPTS, _handle_event_anchor, dispatch_outbox
+from apps.interop.tasks import MAX_ATTEMPTS, dispatch_outbox
 from apps.traceability.models import Event, EventLot, Lot, LotRelation
 
 OCCURRED = (datetime.now(UTC) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -144,27 +143,6 @@ class TestChainConstraintsF02F04:
     def test_empty_idempotency_key_unconstrained(self, db, tenant):
         self._event(tenant, chain_index=1)
         self._event(tenant, chain_index=2)  # must not raise
-
-
-class TestHonestFabricF05:
-    def test_fabric_adapter_refuses_to_fabricate(self):
-        adapter = FabricLedgerAdapter("/nonexistent", "chan", "traze")
-        with pytest.raises(NotImplementedError):
-            adapter.anchor("ev1", "hash")
-        with pytest.raises(NotImplementedError):
-            adapter.verify("fabric:abc")
-
-    def test_anchor_unavailable_not_anchored(self, db, tenant, settings):
-        settings.SOMA = {**settings.SOMA, "FABRIC_ENABLED": True}
-        event = _mk_event(tenant, chain_index=1)
-        entry = OutboxEntry.objects.create(
-            tenant=tenant, event_type="event.anchor", payload={"event_id": event.id}
-        )
-        with pytest.raises(Exception) as excinfo:
-            _handle_event_anchor(entry)
-        assert "not implemented" in str(excinfo.value).lower()
-        event.refresh_from_db()
-        assert event.fabric_status == "anchor_unavailable"
 
 
 class TestOutboxDispatchF07:

@@ -28,7 +28,7 @@ from apps.core.provisioning import CompanyProvisionSpec, OwnerSpec, provision_co
 from apps.directory.models import License, Organization
 
 PASSWORD = "SomaFarm!2026"
-WIZARD_URL = "/farm/sysadmin/wizard"
+WIZARD_URL = "/core/wizard"  # DEC-L29: the wizard lives in SomaNetworkCore
 
 # DEC-L22 real-tenant fixture (docs/34 gap 9).
 CANNACHAIN_RUC = "1793125212001"
@@ -96,6 +96,30 @@ def _full_payload(**extra) -> dict:
 
 
 @pytest.mark.django_db
+class TestWizardLocation:
+    def test_legacy_url_redirects_to_the_kernel_console(self, client_logged):
+        """DEC-L29: /farm/sysadmin/wizard is a permanent redirect to /core/wizard."""
+        res = client_logged.get("/farm/sysadmin/wizard", follow=False)
+        assert res.status_code == 301
+        assert res["Location"] == "/core/wizard"
+
+    def test_wizard_needs_platform_company_create(self, db, tenant):
+        """R-3: a tenant admin cannot run the platform wizard."""
+        from django.contrib.auth.hashers import make_password
+
+        from apps.identity.models import SomaUser
+
+        SomaUser.objects.create(
+            username="wiz-tenant-admin",
+            tenant=tenant,
+            role=SomaUser.ROLE_TENANT_ADMIN,
+            password=make_password(PASSWORD),
+        )
+        client = Client()
+        _login(client, "wiz-tenant-admin")
+        assert client.get(WIZARD_URL).status_code == 403
+
+
 class TestWizardRoundTrip:
     """No-dead-end form rule: typed values survive navigation and detours."""
 

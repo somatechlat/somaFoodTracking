@@ -208,13 +208,19 @@ def world(tenant, db):
     owner = SomaUser.objects.create(
         username="farms_owner", tenant=tenant, password=make_password(PASSWORD)
     )
+    admin = SomaUser.objects.create(
+        username="farms_admin",
+        tenant=tenant,
+        role=SomaUser.ROLE_TENANT_ADMIN,
+        password=make_password(PASSWORD),
+    )
     worker = SomaUser.objects.create(
         username="farms_worker", tenant=tenant, password=make_password(PASSWORD)
     )
     org = Organization.objects.create(tenant=tenant, name="Old Farm", kind="farm")
     FarmMembership.objects.create(user=owner, organization=org, role="owner")
     FarmMembership.objects.create(user=worker, organization=org, role="worker")
-    return {"tenant": tenant, "owner": owner, "worker": worker, "org": org}
+    return {"tenant": tenant, "owner": owner, "worker": worker, "admin": admin, "org": org}
 
 
 def _login(client: Client, username: str) -> None:
@@ -227,9 +233,11 @@ def _login(client: Client, username: str) -> None:
 
 @pytest.mark.django_db
 class TestFarmsScreen:
-    def test_create_farm_makes_creator_owner_and_audits(self, world):
+    def test_create_farm_is_tenant_admin_only_and_audits(self, world):
+        """R-2 (DEC-L31): farms are created by the tenant admin; the creator gets
+        an owner membership and the write is audited."""
         client = Client()
-        _login(client, "farms_owner")
+        _login(client, "farms_admin")
         r = client.post(
             "/farm/farms",
             {"action": "farm_create", "name": "New Farm", "kind": "farm", "description": "d"},
@@ -237,9 +245,20 @@ class TestFarmsScreen:
         assert r.status_code == 302
         org = Organization.objects.get(name="New Farm")
         assert org.tenant == world["tenant"]
-        m = FarmMembership.objects.get(user=world["owner"], organization=org)
+        m = FarmMembership.objects.get(user=world["admin"], organization=org)
         assert m.role == "owner"
         assert AuditLog.objects.filter(action="farm_create", target=str(org.id)).exists()
+
+    def test_farm_owner_cannot_create_farms(self, world):
+        """R-2 negative: a farm owner (not the tenant admin) is refused honestly."""
+        client = Client()
+        _login(client, "farms_owner")
+        r = client.post(
+            "/farm/farms",
+            {"action": "farm_create", "name": "Nope", "kind": "farm", "description": ""},
+        )
+        assert r.status_code == 403
+        assert not Organization.objects.filter(name="Nope").exists()
 
     def test_edit_farm_is_role_gated(self, world):
         client = Client()

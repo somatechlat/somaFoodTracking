@@ -7,13 +7,6 @@ Licensed under the Apache License, Version 2.0 (see LICENSE).
 --------------------------------------------------------------------------------
 Third-party components (their own licenses apply; see each component):
 
-- FoodTraze (foodtraze-network/, foodtraze-explorer/) — vendored upstream
-  traceability network and explorer. Upstream license is preserved as-is
-  (see foodtraze-network/LICENSE / upstream repository). Local fixes are
-  documented in foodtraze-network/LOCAL-FIXES.md and are contributions back
-  to the upstream project.
-- Hyperledger Fabric samples and Docker images (hyperledger/fabric-*) —
-  Apache License 2.0.
 - Django, Django REST Framework, and Python dependencies — see
   pyproject.toml / uv.lock; each package retains its own license.
 - TypeScript / npm dependencies (react, react-router-dom, idb,

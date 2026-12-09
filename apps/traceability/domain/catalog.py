@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-"""CTE/KDE catalog — the canonical FoodTraze model (SFT-06 §3).
+"""CTE/KDE catalog — the canonical CTE/KDE model (SFT-06 §3).
 
 Each CTE type declares its required KDEs (baseline profile; compliance packs may
 tighten/extend per tenant — FR-SFT-02). Cannabis seed-to-sale stage semantics are
@@ -20,7 +20,7 @@ class CTEType:
 
 
 _CTE = [
-    # Producer (FoodTraze plant/field cycle)
+    # Producer (plant/field cycle)
     CTEType(
         "planting",
         "producer",

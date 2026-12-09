@@ -1,0 +1,49 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "networkcore/base_core.html" %}
+{% block title %}Companies{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">SomaNetworkCore · companies (DEC-L29/DEC-L30)</div>
+    <h1>Companies on the network</h1>
+    <p class="soft">Each company = one tenant = one Odoo database (RUC boundary). Create or
+      re-open a company with the wizard; assign the modules it will use per company.</p>
+    <p><a class="btn" href="{% url 'core-wizard' %}">➕ New company (wizard)</a></p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Companies <span class="right soft">{{ companies|length }} on record</span></h2>
+  <table>
+    <tr><th>Company</th><th>Organizations &amp; RUC</th><th>Users</th><th>Modules</th><th></th></tr>
+    {% for c in companies %}
+    <tr>
+      <td><strong>{{ c.tenant.name }}</strong><div class="soft mono">{{ c.tenant.slug }}</div>
+        {% if c.tenant.primary_vertical %}<span class="chip">{{ c.tenant.primary_vertical }}</span>{% endif %}</td>
+      <td>
+        {% for o in c.orgs %}
+          <div>{{ o.name }}{% if o.ruc %} <span class="mono soft">RUC {{ o.ruc }}</span>{% endif %}</div>
+        {% empty %}<span class="soft">no organizations</span>{% endfor %}
+      </td>
+      <td>{{ c.user_count }}</td>
+      <td>
+        {% for m in c.modules %}
+          <span class="chip {% if m.status == 'active' %}ok{% endif %}">{{ m.module_key }}{% if m.status != 'active' %} · {{ m.status }}{% endif %}</span>
+        {% empty %}<span class="soft">none assigned</span>{% endfor %}
+      </td>
+      <td>
+        <a class="btn secondary sm" href="{% url 'core-company-modules' c.tenant.id %}">🧩 Modules</a>
+        {% if c.primary %}
+        <a class="btn secondary sm" href="{% url 'core-wizard' %}?org={{ c.primary.id }}">✏️ Edit</a>
+        {% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="soft">No companies yet — run the
+      <a href="{% url 'core-wizard' %}">company wizard</a> to provision the first one.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% endblock %}

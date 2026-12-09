@@ -25,8 +25,12 @@
         </label>
       </p>
       <p style="margin:-4px 0 10px;">
-        <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ Add new area…</button>
-        <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        {% if 'tenant.area.register' in soma_perms %}
+        <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}" formnovalidate>➕ Add new area…</button>
+        {% endif %}
+        {% if 'tenant.area.edit' in soma_perms %}
+        <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}" formnovalidate>✏️ Edit selected…</button>
+        {% endif %}
         <span class="soft" style="font-size:.75rem;">opens the Land &amp; map registry — you return here with everything preserved</span>
       </p>
       {% elif field.name == "responsible" %}
@@ -41,8 +45,10 @@
         </label>
       </p>
       <p style="margin:-4px 0 10px;">
-        <button class="btn secondary sm" type="submit" name="detour" value="new_person" formaction="{% url 'farm-detour' org.id %}">➕ Add new person…</button>
-        <button class="btn secondary sm" type="submit" name="detour" value="edit_person" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        {% if 'tenant.people.manage' in soma_perms %}
+        <button class="btn secondary sm" type="submit" name="detour" value="new_person" formaction="{% url 'farm-detour' org.id %}" formnovalidate>➕ Add new person…</button>
+        <button class="btn secondary sm" type="submit" name="detour" value="edit_person" formaction="{% url 'farm-detour' org.id %}" formnovalidate>✏️ Edit selected…</button>
+        {% endif %}
         <span class="soft" style="font-size:.75rem;">opens the People registry — you return here with everything preserved</span>
       </p>
       {% else %}

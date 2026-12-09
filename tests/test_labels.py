@@ -106,6 +106,12 @@ def console_world(tenant, db):
         username="label-owner", tenant=tenant, password=make_password("SomaFarm!2026")
     )
     FarmMembership.objects.create(user=owner, organization=org, role="owner")
+    admin = SomaUser.objects.create(
+        username="label-admin",
+        tenant=tenant,
+        role=SomaUser.ROLE_TENANT_ADMIN,
+        password=make_password("SomaFarm!2026"),
+    )
     crop = create_crop(
         tenant=tenant,
         user=owner,
@@ -117,7 +123,7 @@ def console_world(tenant, db):
         planting_date=date(2026, 9, 1),
         responsible=person,
     )
-    return {"org": org, "owner": owner, "crop": crop}
+    return {"org": org, "owner": owner, "admin": admin, "crop": crop}
 
 
 class TestLabelAudit:
@@ -151,8 +157,12 @@ class TestConsolePagesAreLabeled:
     # (page name, url pattern, number of visible form controls on the page)
     PAGES = [
         ("dashboard", "/farm/", 0),
-        ("farms", "/farm/farms", 3),
-        ("land", "/farm/land", 13),
+        # R-1/R-2 (DEC-L31): farm creation and area writes are tenant-admin-only,
+        # so this owner persona gets no write controls (hidden, never shown-
+        # disabled). Admin-side labeling is asserted in
+        # test_admin_write_forms_are_fully_labeled below.
+        ("farms", "/farm/farms", 0),
+        ("land", "/farm/land", 1),
         # The People screen gained the role catalog create form (code, name,
         # description) — deliberate count change.
         ("people", "/farm/people", 8),
@@ -178,6 +188,22 @@ class TestConsolePagesAreLabeled:
         url = path.format(org=console_world["org"].id, crop=console_world["crop"].id)
         res = client.get(url)
         assert res.status_code == 200, f"{name} ({url}) returned {res.status_code}"
+        assert_fully_labeled(res.content.decode(), expected_controls)
+
+    @pytest.mark.parametrize(
+        "name,path,expected_controls",
+        [("farms", "/farm/farms", 3), ("land", "/farm/land", 13)],
+        ids=["farms", "land"],
+    )
+    def test_admin_write_forms_are_fully_labeled(
+        self, console_world, name, path, expected_controls
+    ):
+        """R-1/R-2: the write affordances a tenant admin really gets (New farm,
+        New sector/parcel, map save tools) are all properly labeled."""
+        client = Client()
+        login(client, console_world["admin"].username)
+        res = client.get(path)
+        assert res.status_code == 200, f"{name} ({path}) returned {res.status_code}"
         assert_fully_labeled(res.content.decode(), expected_controls)
 
     def test_login_page_controls_are_labeled(self, db):

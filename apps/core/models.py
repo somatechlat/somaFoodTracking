@@ -90,7 +90,7 @@ class AuditLog(models.Model):
 
 class OutboxEntry(models.Model):
     """Transactional outbox (SFT-03 §3.2): domain events dispatched reliably to
-    SomaLink webhooks and/or Fabric anchoring."""
+    SomaLink webhooks and/or ledger anchoring."""
 
     STATUS_PENDING = "pending"
     STATUS_RUNNING = "running"
@@ -175,3 +175,112 @@ class TenantFeature(models.Model):
 
     def __str__(self) -> str:
         return f"{self.feature}={'on' if self.enabled else 'off'}"
+
+
+def _gen_tmod_id() -> str:
+    return prefixed_id("tmod")
+
+
+class TenantModule(models.Model):
+    """`Tenant × Module` subscription row — "what does this company use?"
+    (DEC-L30, SFT-37 §4.2).
+
+    Fail-closed semantics: no row (or `suspended`) means the module is hidden
+    from the tenant (never shown-disabled) and blocked at the command layer.
+    Assignment/suspension is an audited settings change — it never re-provisions
+    and never deletes data or history. Module keys come from the code catalog
+    (`apps.core.modules.MODULE_MANIFESTS`) — unknown keys are refused at the
+    application layer."""
+
+    STATUS_ACTIVE = "active"
+    STATUS_SUSPENDED = "suspended"
+    STATUS_CHOICES = [
+        (STATUS_ACTIVE, "Active"),
+        (STATUS_SUSPENDED, "Suspended"),
+    ]
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_tmod_id, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="tenant_modules")
+    tenant_id: str | None
+    module_key = models.CharField(max_length=40)
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_ACTIVE)
+    config = models.JSONField(default=dict, blank=True)
+    assigned_by = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["module_key"]
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "module_key"], name="uniq_tenant_module")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.module_key}[{self.status}]"
+
+
+def _gen_rprof_id() -> str:
+    return prefixed_id("rprof")
+
+
+class RoleProfile(models.Model):
+    """A custom **profile** in the global Roles & Profiles catalog (DEC-L31,
+    SFT-37 §5): a named bundle of permission keys from the fixed vocabulary
+    (`apps.core.access.ACTIONS`), managed by SYS ADMIN in SomaNetworkCore.
+
+    System profiles (`sys_admin`, `tenant_admin`, `farm_*`) live in code and are
+    never DB rows. Custom profiles may never grant `platform.*` keys
+    (`access.validate_profile_permissions` refuses them) — SYS ADMIN alone
+    holds those."""
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_rprof_id, editable=False)
+    key = models.SlugField(unique=True, max_length=64)
+    name = models.CharField(max_length=120)
+    description = models.TextField(blank=True)
+    scope = models.CharField(
+        max_length=40, blank=True, help_text="Blank = tenant-wide; else one module key"
+    )
+    permissions = models.JSONField(default=list, blank=True)
+    created_by = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["name"]
+
+    def __str__(self) -> str:
+        return self.name
+
+
+def _gen_rpa_id() -> str:
+    return prefixed_id("rpa")
+
+
+class RoleProfileAssignment(models.Model):
+    """`user × tenant × profile` grant (DEC-L31, SFT-37 §5.1) — audited at the
+    call site. The effective permissions of a principal = its system profiles
+    (matrix) ∪ its assigned custom profiles, resolved within the tenant
+    namespace only."""
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_rpa_id, editable=False)
+    user = models.ForeignKey(
+        "identity.SomaUser", on_delete=models.CASCADE, related_name="profile_assignments"
+    )
+    user_id: str | None
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="profile_assignments")
+    tenant_id: str | None
+    profile = models.ForeignKey(RoleProfile, on_delete=models.CASCADE, related_name="assignments")
+    profile_id: str | None
+    assigned_by = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "tenant", "profile"], name="uniq_user_tenant_profile"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user_id}×{self.tenant_id}×{self.profile_id}"

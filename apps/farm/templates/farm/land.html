@@ -32,7 +32,7 @@
            style="max-width:320px;" autocomplete="off">
     <button class="btn sm ghost" type="button" id="search-btn">🔍 Search</button>
     <button class="btn sm ghost" type="button" id="locate-me">📍 Locate me</button>
-    <button class="btn sm" type="button" id="draw-farm">✏️ Draw farm boundary</button>
+    {% if 'tenant.area.edit' in soma_perms %}<button class="btn sm" type="button" id="draw-farm">✏️ Draw farm boundary</button>{% endif %}
     <button class="btn sm ghost" type="button" id="toggle-sensors">📡 Show sensors</button>
     <div id="search-results" style="display:none;position:relative;"></div>
     <div class="spacer" style="flex:1;"></div>
@@ -41,6 +41,7 @@
   <div id="map" style="height:560px;width:100%;background:var(--bg-2);"></div>
   <div id="area-legend" style="padding:8px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;"></div>
   <div style="padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    {% if 'tenant.area.edit' in soma_perms %}
     <span class="soft" style="font-size:12.5px;">Save to:</span>
     <span class="chip accent" id="target-label" style="font-size:11.5px;">none selected</span>
     <button class="btn sm" id="save-geo" type="button" disabled>💾 Save shape</button>
@@ -60,6 +61,7 @@
       <option value="ha">ha</option>
     </select>
     <button class="btn sm" id="apply-area" type="button" title="Draw or correct the selected shape to this area">📐 Apply area</button>
+    {% endif %}
     <div class="spacer" style="flex:1;"></div>
     <span class="soft" style="font-size:11.5px;">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ·
       search Nominatim · tiles: OpenStreetMap</span>
@@ -89,10 +91,12 @@
           </td>
           <td style="white-space:nowrap;">
             <button class="btn sm ghost show-geo" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">🎯 Show on map</button>
+            {% if 'tenant.area.edit' in soma_perms %}
             <button class="btn sm ghost set-pos" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">📍 Set position</button>
             <button class="btn sm ghost draw-bnd" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">⬡ Draw boundary</button>
             <a class="btn sm ghost" href="?org={{ org.id }}&edit_parcel={{ p.id }}">✏️ Edit</a>
             <a class="btn sm ghost" href="?org={{ org.id }}&delete_parcel={{ p.id }}">🗑 Delete</a>
+            {% endif %}
           </td>
         </tr>
         {% empty %}
@@ -110,14 +114,16 @@
         <div class="seg-row"><span class="name mono">{{ s.code|default:"—" }}</span>
           <span style="flex:1;">{{ s.name }}</span>
           <span class="val">{{ s.facilities.count }} p</span>
+          {% if 'tenant.area.edit' in soma_perms %}
           <a class="btn sm ghost" href="?org={{ org.id }}&edit_sector={{ s.id }}">✏️</a>
           <a class="btn sm ghost" href="?org={{ org.id }}&delete_sector={{ s.id }}">🗑</a>
+          {% endif %}
         </div>
         {% empty %}
         <div class="honest">No sectors yet — a parcel must sit in a sector before crops can use it.</div>
         {% endfor %}
       </div>
-      {% if edit_sector %}
+      {% if edit_sector and 'tenant.area.edit' in soma_perms %}
       <h3 style="margin-top:12px;">Edit sector · {{ edit_sector.name }}</h3>
       <form method="post" style="margin-top:12px;">
         {% csrf_token %}
@@ -132,7 +138,7 @@
         <button class="btn sm" type="submit" style="margin-top:8px;">Save sector</button>
         <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
       </form>
-      {% elif delete_sector %}
+      {% elif delete_sector and 'tenant.area.edit' in soma_perms %}
       <h3 style="margin-top:12px;">Delete sector · {{ delete_sector.name }}</h3>
       <p class="soft">Deactivates the sector — kept in history and the audit trail,
         never erased.</p>
@@ -147,7 +153,7 @@
         <button class="btn sm" type="submit" style="margin-top:8px;">Deactivate sector</button>
         <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
       </form>
-      {% else %}
+      {% elif 'tenant.area.register' in soma_perms %}
       <form method="post" style="margin-top:12px;">
         {% csrf_token %}
         <input type="hidden" name="action" value="sector_create">
@@ -163,7 +169,7 @@
     </div>
 
     <div class="card" style="margin-top:16px;">
-      {% if edit_parcel %}
+      {% if edit_parcel and 'tenant.area.edit' in soma_perms %}
       <h2>Edit parcel · {{ edit_parcel.name }}</h2>
       <form method="post">
         {% csrf_token %}
@@ -194,7 +200,7 @@
         <button class="btn sm" type="submit">Save parcel</button>
         <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
       </form>
-      {% elif delete_parcel %}
+      {% elif delete_parcel and 'tenant.area.edit' in soma_perms %}
       <h2>Delete parcel · {{ delete_parcel.name }}</h2>
       <p class="soft">Deactivates the parcel — kept in history and the audit trail,
         never erased.</p>
@@ -209,7 +215,7 @@
         <button class="btn sm" type="submit">Deactivate parcel</button>
         <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
       </form>
-      {% else %}
+      {% elif 'tenant.area.register' in soma_perms %}
       <h2>New parcel</h2>
       <form method="post">
         {% csrf_token %}
@@ -371,7 +377,7 @@
       polyline: false, circle: false, circlemarker: false
     }
   });
-  map.addControl(drawControl);
+  {% if 'tenant.area.edit' in soma_perms %}map.addControl(drawControl);{% endif %}
 
   var hint = document.getElementById("mode-hint");
   var saveBtn = document.getElementById("save-geo");
@@ -472,23 +478,25 @@
         pending.boundary = { type: "Polygon", coordinates: [pts.concat([pts[0]])] };
         pending.lat = pts.reduce(function (a, p) { return a + p[0]; }, 0) / pts.length;
         pending.lng = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length;
-        areaReadout.style.display = "inline";
-        areaReadout.textContent = "≈ " + ringAreaHa(pts).toFixed(4) + " ha · " +
+        if (areaReadout) areaReadout.style.display = "inline";
+        if (areaReadout) areaReadout.textContent = "≈ " + ringAreaHa(pts).toFixed(4) + " ha · " +
           (ringAreaHa(pts) * 10000).toFixed(1) + " m² (computed from shape)";
       }
     } else if (marker) {
       var ll = marker.getLatLng();
       pending.lat = ll.lat; pending.lng = ll.lng; pending.boundary = null;
-      areaReadout.style.display = "none";
+      if (areaReadout) areaReadout.style.display = "none";
     } else {
       pending = { lat: null, lng: null, boundary: null };
-      areaReadout.style.display = "none";
+      if (areaReadout) areaReadout.style.display = "none";
     }
     var hasShape = !!pending.boundary || pending.lat !== null;
-    saveBtn.disabled = !(hasShape && target);
-    removeBtn.disabled = !target;
-    clearBtn.disabled = drawnItems.getLayers().length === 0;
-    deleteBtn.disabled = !(currentPolygon() || currentMarker());
+    if (saveBtn) {
+      saveBtn.disabled = !(hasShape && target);
+      removeBtn.disabled = !target;
+      clearBtn.disabled = drawnItems.getLayers().length === 0;
+      deleteBtn.disabled = !(currentPolygon() || currentMarker());
+    }
   }
 
   function clearDrawing() {
@@ -519,7 +527,7 @@
     // switching targets: re-show the previously hidden read-only copy first
     if (editingSavedId !== null) { setSavedVisible(editingSavedId, true); editingSavedId = null; }
     target = t;
-    targetLabel.textContent = t.name + (t.kind === "farm" ? " (whole farm)" : " (section)");
+    if (targetLabel) targetLabel.textContent = t.name + (t.kind === "farm" ? " (whole farm)" : " (section)");
     clearDrawing();
     var geom = null, lat = null, lng = null;
     if (t.kind === "farm") {
@@ -628,7 +636,8 @@
     };
   });
 
-  document.getElementById("draw-farm").onclick = function () {
+  var drawFarmBtn = document.getElementById("draw-farm");
+  if (drawFarmBtn) drawFarmBtn.onclick = function () {
     enterBoundaryMode({ kind: "farm", id: farmGeo.id, name: farmGeo.name });
   };
   document.querySelectorAll(".set-pos").forEach(function (btn) {
@@ -720,8 +729,10 @@
     }
   }
 
-  document.getElementById("apply-area").onclick = applyArea;
-  document.getElementById("target-area").addEventListener("keydown", function (e) {
+  var applyAreaBtn = document.getElementById("apply-area");
+  if (applyAreaBtn) applyAreaBtn.onclick = applyArea;
+  var targetAreaInput = document.getElementById("target-area");
+  if (targetAreaInput) targetAreaInput.addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); applyArea(); }
   });
 
@@ -736,6 +747,7 @@
     }).catch(function () { alert((okMsg || "Save") + " failed (network)."); });
   }
 
+  if (saveBtn) {
   saveBtn.onclick = function () {
     if (!target) { alert("Pick where to save first (a row’s Set position / Draw boundary, or Draw farm boundary)."); return; }
     var body = { action: "geo_save", lat: pending.lat, lng: pending.lng, boundary: pending.boundary };
@@ -776,6 +788,7 @@
     removeBtn.disabled = true;
     hint.textContent = "Pick a save target (a row’s 📍 Set position / ⬡ Draw boundary, or 🎯 Show on map), then draw · edit · delete with the map toolbar.";
   };
+  }
 
   // --- locate me ---------------------------------------------------------
   var meMarker = null;
@@ -838,7 +851,7 @@
     }).bindPopup("<b>" + s.name + "</b><br>" + s.metric + " · " + s.section +
                  "<br><span class='soft'>" + latestText + "</span>" +
                  "<br><button class='btn sm' onclick=\"window.__readSensor('" + s.id + "','" + s.name + "')\">📈 Read</button> " +
-                 "<button class='btn sm ghost' onclick=\"window.__removeSensorPin('" + s.id + "','" + s.name + "')\">📍 Remove pin</button>");
+                 "{% if 'tenant.area.edit' in soma_perms %}<button class='btn sm ghost' onclick=\"window.__removeSensorPin('" + s.id + "','" + s.name + "')\">📍 Remove pin</button>{% endif %}");
     marker._sensor = s;
     sensorLayer.addLayer(marker);
   });

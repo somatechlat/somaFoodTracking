@@ -19,16 +19,10 @@
 <body>
 <div class="shell">
   <nav class="side">
-    <div class="brand"><span class="dot"></span> Soma<span style="color:var(--accent)">Farm</span></div>
-    <a class="nav {% if nav == 'farm' %}active{% endif %}" href="{% url 'farm-dashboard' %}">📊 Overview</a>
-    <a class="nav {% if nav == 'farms' %}active{% endif %}" href="{% url 'farm-farms' %}">🌾 Farms</a>
-    <a class="nav {% if nav == 'land' %}active{% endif %}" href="{% url 'farm-land' %}">🗺️ Land &amp; Map</a>
-
-    <a class="nav {% if nav == 'people' %}active{% endif %}" href="{% url 'farm-people' %}">👥 People</a>
-    <a class="nav {% if nav == 'resources' %}active{% endif %}" href="{% url 'farm-resources' %}">🚜 Resources</a>
-    <a class="nav {% if nav == 'sensors' %}active{% endif %}" href="{% url 'farm-sensors' %}">📡 Sensors</a>
-    <a class="nav {% if nav == 'crops' %}active{% endif %}" href="{% url 'farm-crops' %}">🌱 Crops</a>
-    <a class="nav {% if nav == 'inputs' %}active{% endif %}" href="{% url 'farm-inputs' %}">🧪 Inputs</a>
+    <div class="brand"><span class="dot"></span> Soma<span style="color:var(--accent)">FoodTracking</span></div>
+    {% for item in soma_menu_farm %}
+    <a class="nav {% if nav == item.id %}active{% endif %}" href="{% url item.url_name %}">{{ item.icon }} {{ item.label }}</a>
+    {% endfor %}
     <div class="spacer"></div>
     <button class="theme-toggle" id="theme-btn" type="button">☀️ LIGHT</button>
     <div class="who">

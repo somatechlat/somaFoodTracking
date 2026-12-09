@@ -109,6 +109,8 @@ INSTALLED_APPS = [
     "apps.portal",
     "apps.ai",
     "apps.farm",
+    # SomaNetworkCore kernel console (SYS ADMIN) — DEC-L29, SFT-37.
+    "apps.networkcore",
     "apps.sensors",
     "apps.gs1",
     "apps.pos",
@@ -146,6 +148,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.core.access.access_context",
             ],
         },
     },
@@ -218,13 +221,9 @@ SOMA = {
     "QTY_TOLERANCE_PCT": float(os.environ.get("SOMA_QTY_TOLERANCE_PCT", "0.5")),
     # Allowed skew between event occurrence and recording before flagging late events (SFT-06 §10.4).
     "LATE_EVENT_SKEW_HOURS": int(os.environ.get("SOMA_LATE_EVENT_SKEW_HOURS", "72")),
-    # Blockchain track (ADR-SFT-001 Track B): anchor event hashes to the FoodTraze Fabric network.
-    "FABRIC_ENABLED": os.environ.get("SOMA_FABRIC_ENABLED", "false").lower() == "true",
-    "FABRIC_NETWORK_DIR": os.environ.get(
-        "SOMA_FABRIC_NETWORK_DIR", str(BASE_DIR / "foodtraze-network" / "food-traze-network")
-    ),
-    "FABRIC_CHANNEL": os.environ.get("SOMA_FABRIC_CHANNEL", "foodtraze-channel"),
-    "FABRIC_CHAINCODE": os.environ.get("SOMA_FABRIC_CHAINCODE", "traze"),
+    # Ledger anchor track (ADR-SFT-001 track A): baseline hash chain via
+    # apps/interop/adapters/ledger.py. Track B (external immutable ledger) is
+    # deferred — FoodTraze was evaluated and fully removed (DEC-L33, OI-04).
     # SomaBridge outbound webhook (SFT-04 F8: recall -> credit-note proposal).
     # May embed a token — lives in secrets.json. Empty = queue only.
     "BRIDGE_WEBHOOK_URL": SECRETS["BRIDGE_WEBHOOK_URL"],

@@ -1,0 +1,33 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "networkcore/base_core.html" %}
+{% block title %}Audit{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">SomaNetworkCore · platform audit (platform.provisioning.audit)</div>
+    <h1>Platform audit trail</h1>
+    <p class="soft">Provisioning runs, module assignments, profile changes and every other audited
+      action across the platform. History is append-only — it is never retro-deleted.</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Latest events</h2>
+  <table>
+    <tr><th>When</th><th>Actor</th><th>Action</th><th>Target</th><th>Payload</th></tr>
+    {% for e in events %}
+    <tr>
+      <td class="soft">{{ e.created_at|date:"Y-m-d H:i:s" }}</td>
+      <td class="mono">{{ e.actor }}</td>
+      <td>{{ e.action }}</td>
+      <td class="mono soft">{{ e.target }}</td>
+      <td class="soft mono" style="font-size:11px;">{{ e.payload|truncatechars:80 }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="soft">No events recorded yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% endblock %}

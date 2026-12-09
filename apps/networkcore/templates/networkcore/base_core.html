@@ -1,0 +1,60 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}SomaNetworkCore{% endblock %} · platform kernel</title>
+  <script>
+    // Theme pre-paint (DARK/LIGHT toggle, SFT-03) — never flash.
+    try {
+      var t = localStorage.getItem("soma-theme");
+      if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="{% static 'farm/soma-ui.css' %}">
+</head>
+<body>
+<div class="shell">
+  <nav class="side">
+    <div class="brand"><span class="dot"></span> Soma<span style="color:var(--accent)">NetworkCore</span></div>
+    {% for item in soma_menu_kernel %}
+    <a class="nav {% if nav == item.id %}active{% endif %}" href="{% url item.url_name %}">{{ item.icon }} {{ item.label }}</a>
+    {% endfor %}
+    <div class="spacer"></div>
+    <button class="theme-toggle" id="theme-btn" type="button">☀️ LIGHT</button>
+    <div class="who">
+      <div class="av">{{ user.display_name|default:user.username|slice:":2"|upper }}</div>
+      <div>
+        <div style="font-weight:650;font-size:13px;">{{ user.display_name|default:user.username }}</div>
+        <div class="soft" style="font-size:11.5px;">SYS ADMIN · platform kernel</div>
+      </div>
+    </div>
+    <a class="nav" href="{% url 'farm-logout' %}">← Sign out</a>
+  </nav>
+
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<script>
+  (function () {
+    var btn = document.getElementById("theme-btn");
+    function label() {
+      var dark = document.documentElement.dataset.theme !== "light";
+      btn.textContent = dark ? "☀️ LIGHT" : "🌙 DARK";
+    }
+    btn.addEventListener("click", function () {
+      var next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem("soma-theme", next); } catch (e) {}
+      label();
+    });
+    label();
+  })();
+</script>
+</body>
+</html>

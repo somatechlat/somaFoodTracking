@@ -1,0 +1,62 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "networkcore/base_core.html" %}
+{% block title %}{% if profile %}Edit profile{% else %}New profile{% endif %}{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">SomaNetworkCore · Roles &amp; Profiles (DEC-L31)</div>
+    <h1>{% if profile %}Edit “{{ profile.name }}”{% else %}New custom profile{% endif %}</h1>
+    <p class="soft">A profile is a named bundle of permission keys from the fixed vocabulary.
+      <strong>Platform permissions cannot be granted here</strong> — they belong to SYS ADMIN
+      alone (R-3). Unknown keys are refused (fail-closed).</p>
+  </div>
+</div>
+
+{% if error %}
+<div class="card" style="border-color:#c62828;">⚠️ {{ error }}</div>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  <div class="card">
+    <label for="id_name">Name</label>
+    <input id="id_name" name="name" maxlength="120" required value="{{ profile.name|default:'' }}">
+    {% if not profile %}
+    <label for="id_key" style="margin-top:8px;">Key (unique, slug)</label>
+    <input id="id_key" name="key" maxlength="64" required pattern="[a-z0-9-]+"
+           placeholder="e.g. seasonal-lead" value="">
+    {% endif %}
+    <label for="id_description" style="margin-top:8px;">Description</label>
+    <textarea id="id_description" name="description" rows="2">{{ profile.description|default:'' }}</textarea>
+    <label for="id_scope" style="margin-top:8px;">Scope (blank = tenant-wide, else one module)</label>
+    <select id="id_scope" name="scope">
+      <option value="">— tenant-wide —</option>
+      {% for s in scopes %}
+      <option value="{{ s }}" {% if profile.scope == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="card">
+    <h2>Permissions</h2>
+    <p class="soft">Only tenant/farm actions are grantable. Platform actions are greyed out of the
+      vocabulary entirely — a custom profile can never mint them.</p>
+    {% for key, label in actions.items %}
+      {% if not key|slice:":9" == "platform." %}
+      <label style="display:block;margin:4px 0;">
+        <input type="checkbox" name="permission" value="{{ key }}"
+               {% if key in grants %}checked{% endif %}>
+        <span class="mono">{{ key }}</span> — <span class="soft">{{ label }}</span>
+      </label>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <button class="btn" type="submit">💾 Save profile</button>
+    <a class="btn secondary" href="{% url 'core-roles' %}">← Back to catalog</a>
+  </div>
+</form>
+
+{% endblock %}

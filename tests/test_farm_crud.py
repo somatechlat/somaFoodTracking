@@ -9,7 +9,8 @@ registries (Sector, Facility/parcel, Personnel, Resource, Sensor):
   under ``enforce_csrf_checks`` while CSRF stays enforced.
 * FIX-2 — ``membership_for()`` returning ``None`` must not crash (AttributeError).
 * CRUD   — Update + soft-delete (with reason + audit) for every farm record,
-  manager-gated and org-scoped.
+  matrix-gated (SFT-37 §6) and org-scoped — area/sector writes are
+tenant-admin-only (R-1).
 
 Reality rule: no mocks — every assertion is against real rows and real responses.
 """
@@ -51,6 +52,12 @@ def world(tenant, db):
     foreign = Organization.objects.create(tenant=tenant, name="Foreign Farm", kind="farm")
     owner = SomaUser.objects.create(
         username="crud_owner", tenant=tenant, password=make_password(PASSWORD)
+    )
+    admin = SomaUser.objects.create(
+        username="crud_admin",
+        tenant=tenant,
+        role=SomaUser.ROLE_TENANT_ADMIN,
+        password=make_password(PASSWORD),
     )
     worker = SomaUser.objects.create(
         username="crud_worker", tenant=tenant, password=make_password(PASSWORD)
@@ -103,6 +110,7 @@ def world(tenant, db):
         "foreign": foreign,
         "owner": owner,
         "worker": worker,
+        "admin": admin,
         "sector": sector,
         "parcel": parcel,
         "person": person,
@@ -145,7 +153,7 @@ def dom_csrf_token(html: str) -> str:
 class TestMapSaveCsrf:
     def test_dom_exposes_csrf_token(self, world):
         client = Client()
-        login(client, world["owner"].username)
+        login(client, world["admin"].username)
         html = client.get(f"/farm/land?org={world['org'].id}").content.decode()
         assert dom_csrf_token(html)
 
@@ -158,7 +166,7 @@ class TestMapSaveCsrf:
     def test_geo_save_with_dom_token_succeeds(self, world):
         """The real bug fix: a JSON save using the DOM token must not 403."""
         client = Client(enforce_csrf_checks=True)
-        csrf_login(client, world["owner"].username)
+        csrf_login(client, world["admin"].username)
         html = client.get(f"/farm/land?org={world['org'].id}").content.decode()
         token = dom_csrf_token(html)
         res = client.post(
@@ -180,7 +188,7 @@ class TestMapSaveCsrf:
 
     def test_geo_save_without_token_is_rejected(self, world):
         client = Client(enforce_csrf_checks=True)
-        csrf_login(client, world["owner"].username)
+        csrf_login(client, world["admin"].username)
         res = client.post(
             f"/farm/land?org={world['org'].id}",
             data=json.dumps(
@@ -225,7 +233,7 @@ class TestMembershipGuard:
 class TestSectorCrud:
     def test_update(self, world):
         client = Client()
-        login(client, world["owner"].username)
+        login(client, world["admin"].username)
         res = client.post(
             f"/farm/land?org={world['org'].id}",
             {
@@ -244,7 +252,7 @@ class TestSectorCrud:
 
     def test_soft_delete_records_reason_and_audit(self, world):
         client = Client()
-        login(client, world["owner"].username)
+        login(client, world["admin"].username)
         res = client.post(
             f"/farm/land?org={world['org'].id}",
             {
@@ -264,7 +272,7 @@ class TestSectorCrud:
         world["sector"].is_active = False
         world["sector"].save()
         client = Client()
-        login(client, world["owner"].username)
+        login(client, world["admin"].username)
         html = client.get(f"/farm/land?org={world['org'].id}").content.decode()
         assert "North" not in html
 
@@ -275,7 +283,7 @@ class TestSectorCrud:
 class TestParcelCrud:
     def test_update(self, world):
         client = Client()
-        login(client, world["owner"].username)
+        login(client, world["admin"].username)
         res = client.post(
             f"/farm/land?org={world['org'].id}",
             {
@@ -298,7 +306,7 @@ class TestParcelCrud:
 
     def test_soft_delete(self, world):
         client = Client()
-        login(client, world["owner"].username)
+        login(client, world["admin"].username)
         res = client.post(
             f"/farm/land?org={world['org'].id}",
             {
@@ -465,7 +473,7 @@ class TestCrudSecurity:
     def test_cannot_update_foreign_org_record(self, world):
         """An owner of one farm cannot mutate another farm's record (tenant isolation)."""
         client = Client()
-        login(client, world["owner"].username)
+        login(client, world["admin"].username)
         res = client.post(
             f"/farm/land?org={world['org'].id}",
             {

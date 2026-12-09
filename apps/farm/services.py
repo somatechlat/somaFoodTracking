@@ -10,6 +10,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, date, datetime
 
+from apps.core import access
 from apps.core.models import Tenant
 from apps.directory.models import Organization
 from apps.farm.models import Crop, FarmMembership
@@ -36,10 +37,9 @@ class FarmPermissionError(Exception):
 
 
 def membership_for(user, organization: Organization) -> FarmMembership | None:
-    # Platform admins hold every permission on every farm: they act with owner
-    # rights without needing a membership row (SomaUser.has_perm is_superuser).
-    if getattr(user, "is_superuser", False):
-        return FarmMembership(user=user, organization=organization, role=FarmMembership.ROLE_OWNER)
+    # DEC-L31 R-3 (SFT-37 §6): platform staff hold NO rights on tenant records.
+    # The previous "superuser acts as owner everywhere" shortcut is retired —
+    # SYS ADMIN operates SomaNetworkCore only.
     return FarmMembership.objects.filter(user=user, organization=organization).first()
 
 
@@ -64,9 +64,10 @@ def create_crop(
     registries — the parcel must sit in a sector, the farm must have people,
     and a responsible person must be named. No process without masters.
     """
-    membership = membership_for(user, organization)
-    if membership is None or not membership.can_manage:
-        raise FarmPermissionError("Only managers/owners can create crops")
+    # Matrix gate (DEC-L31, SFT-37 §6): farm.crop.manage — deny-by-default at
+    # the COMMAND layer, not just the view (defense in depth).
+    if not access.can(user, "farm.crop.manage", organization):
+        raise FarmPermissionError("Role does not allow creating crops (DEC-L31)")
 
     from apps.directory.models import Personnel, Sector
 
@@ -164,9 +165,8 @@ def log_activity(
     original event with `already_logged=True`; two real same-day sprays of the
     same product are two events (no silent data loss).
     """
-    membership = membership_for(user, crop.organization)
-    if membership is None or not membership.can_log:
-        raise FarmPermissionError("Membership does not allow logging activities")
+    if not access.can(user, "farm.activity.log", crop.organization):
+        raise FarmPermissionError("Role does not allow logging activities (DEC-L31)")
 
     cte_type = ACTIVITY_CTES.get(kind)
     if cte_type is None:

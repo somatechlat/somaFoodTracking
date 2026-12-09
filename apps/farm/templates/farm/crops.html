@@ -10,7 +10,7 @@
     <p class="soft">Each crop card is personalized by its crop profile — lifecycle,
       fitted inputs and activities come from the built-in agronomy catalogs.</p>
   </div>
-  {% if org and can_manage %}
+  {% if org and 'farm.crop.manage' in soma_perms %}
   <a class="btn" href="/farm/farm/{{ org.id }}/crops/new" style="align-self:center;">➕ New crop</a>
   {% endif %}
 </div>

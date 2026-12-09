@@ -92,22 +92,15 @@ def dispatch_outbox(self, batch_size: int = 50) -> int:
 
 
 def _handle_event_anchor(entry: OutboxEntry) -> None:
-    """Anchor one event hash via the configured ledger adapter (ADR-SFT-001).
+    """Record the ledger anchor reference for one event (ADR-SFT-001 track A).
 
     Honest status only (architect F-05): `anchored` is written solely when the
-    adapter returned a real anchor reference. If the configured track cannot
-    anchor yet (Fabric SDK pending, R-SFT-013), the event is marked
-    `anchor_unavailable` — never `anchored` — and the entry dead-letters with
-    the reason recorded.
+    adapter returned a real anchor reference — today the baseline track's local
+    marker over the Postgres hash chain. No external notarization is implied by
+    a `baseline:` marker.
     """
     event = Event.objects.get(id=entry.payload["event_id"])
-    adapter = get_ledger_adapter()
-    try:
-        anchor_ref = adapter.anchor(event.id, event.event_hash)
-    except NotImplementedError as exc:
-        event.fabric_status = "anchor_unavailable"
-        event.save(update_fields=["fabric_status"])
-        raise PermanentOutboxFailure(str(exc)) from exc
+    anchor_ref = get_ledger_adapter().anchor(event.id, event.event_hash)
     event.fabric_tx_id = anchor_ref
     event.fabric_status = "anchored"
     event.save(update_fields=["fabric_tx_id", "fabric_status"])
