@@ -1,0 +1,54 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "farm/base_app.html" %}
+{% block title %}Agent settings{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">Settings · SOMA AI</div>
+    <h1>Agent settings</h1>
+    <p class="soft">Your personal conversation with <b>SOMA AI</b>. One chat is open for you
+      and it is reused on every message — the agent remembers everything it has told and
+      helped you with. Nothing here is deleted or expired automatically.</p>
+  </div>
+</div>
+
+{% if outcome %}
+<p class="{{ outcome_tone }}">{{ outcome }}</p>
+{% endif %}
+{% if error %}
+<p class="honest">{{ error }}</p>
+{% endif %}
+
+<div class="card">
+  <h2>💬 Your chat window</h2>
+  {% if session %}
+  <p class="soft">Status: <b>open</b> · turns in this conversation: <b>{{ session.turn_count }}</b>
+    · last message: <b>{{ session.last_used_at|date:"Y-m-d H:i" }} UTC</b>
+    · opened {{ session.created_at|date:"Y-m-d" }}.</p>
+  <p class="soft">This same conversation continues across assisted capture, product stories,
+    recall analysis and questions — one memory, your memory.</p>
+  {% else %}
+  <p class="soft">No open conversation yet. It starts automatically on your first message to
+    SOMA AI.</p>
+  {% endif %}
+  {% if closed_count %}
+  <p class="soft">Cleared conversations on record: {{ closed_count }}.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>🧹 Clear chat history</h2>
+  <p class="soft">Removes <b>your whole conversation</b> with SOMA AI — from this platform and
+    from the agent. This is the only way a chat is cleared; after clearing, your next message
+    starts a fresh conversation.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn" type="submit"
+      onclick="return confirm('Clear your entire SOMA AI chat history? This cannot be undone.');">
+      Clear chat history
+    </button>
+  </form>
+</div>
+
+{% endblock %}

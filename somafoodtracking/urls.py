@@ -14,6 +14,7 @@ urlpatterns = [
     path("api/v1/", include("apps.compliance.api_urls")),
     path("", include("apps.gs1.urls")),
     path("", include("apps.farm.urls")),
+    path("", include("apps.ai.urls")),  # agent settings console (DEC-L28)
     path("", include("apps.compliance.urls")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="docs"),

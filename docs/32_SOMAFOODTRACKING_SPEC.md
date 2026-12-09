@@ -1227,7 +1227,28 @@ and a chain guard** that refuses to delete events a surviving event chains onto 
 | Assist capture | `POST /api/v1/ai/assist-capture` | activity capture helper | runs under caller's RBAC; every interaction audited (`AIInteraction`) | 🔨 |
 | Lot story | `POST /api/v1/ai/lot-story` (also `/t/<lot>/story` cached) | SCR-SFT-12/13, public journey | redacted per `domain/redaction.py`; no invented events | ✅ |
 | Recall risk | `POST /api/v1/ai/recall-risk` | SCR-SFT-14 | read-only over genealogy | 🔨 |
-| Ask / Ask-end | `POST /api/v1/ai/ask`, `/ask-end` | console + POS | one durable context per (capability, subject, actor), TTL-bound; never shared between actors | ✅ seam |
+| Ask | `POST /api/v1/ai/ask` | console + POS | inside the user's persistent chat window (below) | ✅ seam |
+| Clear chat history | `POST /api/v1/ai/session/reset` (legacy `/ai/ask/end`) · console **Agent settings** (`/ai/settings`) button | agent settings | the ONLY clear path (DEC-L28) | ✅ |
+
+**Chat sessions — DEC-L28 (owner, 2026-12-08).** **TENANT + USER, one open chat per pair**:
+a single persistent Agent Zero conversation per user per tenant (`AIChatSession`, DB-enforced
+one-open constraint), reused across every turn and every capability so the agent accumulates
+all information and help given to that user. Nothing deletes or expires the chat except the
+user pressing **"Clear chat history"** in agent settings (`reset_session`), which removes the
+whole history locally and on the agent (honest `closed_remote_pending` + automatic retry when
+the agent is unreachable at that moment — never silent loss). Two users never share a window
+(F-14); consumer TrustQR scans get a per-visitor identity (`scan:<ulid>` cookie) so their chats
+never enter an operator's window. The agent's returned `context_id` is always persisted —
+window rotation/expiry is followed honestly, never assumed.
+
+**The chat is the ONLY memory (enforced, not just asked).** Agent Zero's cross-chat
+persistence plugins are disabled for the `somafoodtracking` profile+project on
+agente.soma.lat (`.toggle-0` for `_memory` and `_promptinclude`; the auto-maintained
+`user_facts.promptinclude.md` removed): nothing the user says or is told may live
+outside their window. Proven live 2026-12-08/09: a fact stated in a window is recalled
+in that window, and after "Clear chat history" a fresh window answers "UNKNOWN".
+Other profiles/projects on the shared agent (avender, yachaq-ai, ingelsi …) are
+untouched.
 
 Rules: the assistant **acts** only through permission-bound operations (each lands in the audit
 log); it must say "no data" instead of inventing; thresholds and fiscal facts are quoted from

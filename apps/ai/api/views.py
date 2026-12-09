@@ -126,20 +126,32 @@ class AskView(APIView):
         return Response(result)
 
 
-class AskEndView(APIView):
+class ChatResetView(APIView):
     required_scope = SCOPE_AI_USE
-    """POST /ai/ask/end — delete the Q&A conversation from the agent (chat hygiene)."""
+    """POST /ai/session/reset — "Clear chat history" (agent settings button).
+
+    DEC-L28: the ONLY way the user's persistent chat is cleared. Removes the
+    whole conversation locally and on the agent; honest `closed_remote_pending`
+    when the agent is unreachable (retried automatically).
+    """
 
     @extend_schema(
-        request=dict, responses={200: dict}, description="Close and delete the AI Q&A conversation"
+        request=dict,
+        responses={200: dict},
+        description="Clear the user's whole SOMA AI chat history",
     )
     def post(self, request: Request) -> Response:
         tenant = _tenant(request)
-        body = request.data if isinstance(request.data, dict) else {}
         try:
-            result = service.end_conversation(
-                tenant, str(body.get("lot_ref", "")), actor=_actor(request)
-            )
+            result = service.reset_session(tenant, actor=_actor(request))
         except AgentUnavailable as exc:
             return _unavailable(exc)
         return Response(result)
+
+
+class AskEndView(ChatResetView):
+    """POST /ai/ask/end — legacy alias of /ai/session/reset (DEC-L28).
+
+    One chat per tenant+user means there is no per-thread teardown anymore:
+    this clears the user's whole chat history, exactly like the settings button.
+    """

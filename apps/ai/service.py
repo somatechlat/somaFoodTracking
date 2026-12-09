@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
-"""SOMA AI services — the platform's intelligence, delivered by the real Agent Zero
-agent (agente.soma.lat, ADR-SFT-006).
+"""SOMA AI service — capabilities over one persistent chat per tenant+user.
 
-Design rules:
-- The agent is a full Agent Zero agent (tools, internet, memory). Its guidance is
-  embedded in the message; it may use its own tools to look facts up.
-- Conversations continue via Agent Zero `context_id`: one durable context per
-  (capability, subject, actor) is reused until its `lifetime_hours` TTL expires
-  (never shared between actors — architect F-14).
-- **No invented output, ever**: if the agent cannot be reached the caller gets an
-  honest `AgentUnavailable` and the UI shows a real error state.
+DEC-L28 (owner, 2026-12-08): TENANT + USER, one open chat per pair. Every turn
+of every capability reuses the user's single Agent Zero conversation, so the
+agent accumulates all information and help given to that user. The ONLY way the
+chat is cleared is the user pressing "Clear chat history" (agent settings) —
+`reset_session`, mirrored by the legacy `end_conversation`. Nothing here deletes
+a chat after a reply and nothing expires silently.
+
+Honesty rules (unchanged, ADR-SFT-006): the agent is real (agente.soma.lat);
+unreachable => `AgentUnavailable`, never fabricated output. Each call carries
+the dedicated `somafoodtracking` agent profile.
 """
 from __future__ import annotations
 
@@ -18,9 +19,10 @@ import logging
 import time
 
 from django.conf import settings
+from django.db import transaction
 
 from apps.ai.adapters import AgentUnavailable, get_agent_client
-from apps.ai.models import AIInteraction
+from apps.ai.models import AIChatSession, AIInteraction
 from apps.core.models import Tenant
 
 logger = logging.getLogger(__name__)
@@ -37,22 +39,37 @@ GUIDANCE = (
 )
 
 
-def _last_context(tenant: Tenant, capability: str, subject: str, actor: str = "") -> str:
-    # Scoped per actor (architect F-14): two users asking about the same subject
-    # must never share one agent chat history.
-    row = (
-        AIInteraction.objects.filter(
-            tenant=tenant,
-            capability=capability,
-            subject=subject,
-            actor=actor,
-            context_id__gt="",
-            ok=True,
-        )
-        .order_by("-created_at")
+# --- the user's single chat window (DEC-L28) ---------------------------------
+def _locked_open_session(tenant: Tenant, actor: str) -> AIChatSession:
+    """The (only) open chat for this tenant+user, created on first use.
+
+    Row-locked so concurrent turns for the same user serialize into the window
+    in order — one conversation, never interleaved duplicates.
+    """
+    session = (
+        AIChatSession.objects.select_for_update()
+        .filter(tenant=tenant, actor=actor, status=AIChatSession.OPEN)
         .first()
     )
-    return row.context_id if row else ""
+    return session or AIChatSession.objects.create(tenant=tenant, actor=actor)
+
+
+def _flush_pending_terminations(client) -> None:
+    """Retry agent-side deletions that failed at 'Clear chat history' time.
+
+    Honest recovery, never silent loss: the chat was already cleared locally;
+    this completes the remote half as soon as the agent is reachable again.
+    """
+    pending = AIChatSession.objects.filter(
+        remote_cleanup_pending=True, status=AIChatSession.CLOSED
+    ).exclude(context_id="")
+    for session in pending:
+        try:
+            client.terminate_chat(session.context_id)
+        except AgentUnavailable:
+            continue  # still unreachable — stays pending, retried next time
+        session.remote_cleanup_pending = False
+        session.save(update_fields=["remote_cleanup_pending"])
 
 
 def _engage(
@@ -62,33 +79,40 @@ def _engage(
     actor: str,
     task: str,
     lifetime_hours: float = DEFAULT_LIFETIME_HOURS,
-    keep_chat: bool = False,
 ) -> dict:
-    """One real conversation turn with the SOMA AI agent. Returns an honest result dict.
+    """One real conversation turn inside the user's persistent chat window.
 
-    Chat hygiene (perfect interaction management): one-shot capabilities delete
-    their agent chat right after the reply (`keep_chat=False`) so the agent's
-    history stays clean; only multi-turn conversations keep a context, and the
-    caller must close them via `end_conversation` when done.
+    The window is reused across turns and capabilities (DEC-L28). The agent's
+    returned `context_id` is always persisted — if the agent rotates or forgets
+    the window, we follow it honestly instead of assuming.
     """
     client = get_agent_client()
-    context_id = _last_context(tenant, capability, subject, actor) if keep_chat else ""
+    _flush_pending_terminations(client)
     message = f"{GUIDANCE}\n\n---\nTask ({capability}): {task}"
     started = time.monotonic()
+    session: AIChatSession | None = None
     try:
-        reply = client.send_message(
-            message,
-            context_id=context_id,
-            lifetime_hours=lifetime_hours,
-            project_name=settings.SOMA.get("AI_PROJECT_NAME", "somafoodtracking"),
-            agent_profile=AGENT_PROFILE,
-        )
-        ok = True
-        response = reply.response
-        new_context = reply.context_id
+        with transaction.atomic():
+            session = _locked_open_session(tenant, actor)
+            reply = client.send_message(
+                message,
+                context_id=session.context_id,
+                lifetime_hours=lifetime_hours,
+                project_name=settings.SOMA.get("AI_PROJECT_NAME", "somafoodtracking"),
+                agent_profile=AGENT_PROFILE,
+            )
+            session.context_id = reply.context_id  # rotation/expiry handled
+            session.turn_count += 1
+            session.save(update_fields=["context_id", "turn_count", "last_used_at"])
+            response = reply.response
+            new_context = reply.context_id
     except AgentUnavailable:
         latency_ms = int((time.monotonic() - started) * 1000)
-        _audit(tenant, capability, subject, actor, message, context_id, False, latency_ms)
+        if session is not None and not AIChatSession.objects.filter(pk=session.pk).exists():
+            # The failed turn rolled back the window it had just opened — the
+            # audit must never reference a session that never committed.
+            session = None
+        _audit(tenant, capability, subject, actor, message, "", False, latency_ms, session)
         raise
     latency_ms = int((time.monotonic() - started) * 1000)
     _audit(
@@ -97,24 +121,77 @@ def _engage(
         subject,
         actor,
         message,
-        new_context if keep_chat else "",
-        ok,
+        new_context,
+        True,
         latency_ms,
+        session,
     )
-    if not keep_chat:
-        # One-shot: the chat is not needed anymore — delete it from the agent.
-        try:
-            client.terminate_chat(new_context)
-        except AgentUnavailable:
-            logger.warning("Could not delete one-shot chat %s (agent busy)", new_context)
-        new_context = ""
     return {
         "status": "ok",
         "capability": capability,
         "subject": subject,
         "response": response,
         "context_id": new_context,
+        "session_id": session.id,
     }
+
+
+def reset_session(tenant: Tenant, actor: str) -> dict:
+    """'Clear chat history' (the agent-settings button) — the ONLY clear path.
+
+    Removes the user's whole conversation: locally (window closed) and on the
+    agent (chat terminated). If the agent is unreachable at that moment, the
+    local clear still happens (the user's intent is binding) and the remote
+    deletion is honestly reported as pending — retried on the next turn.
+    """
+    try:
+        client = get_agent_client()
+    except AgentUnavailable:
+        client = None  # no key configured — the LOCAL clear still honours intent
+    with transaction.atomic():
+        session = (
+            AIChatSession.objects.select_for_update()
+            .filter(tenant=tenant, actor=actor, status=AIChatSession.OPEN)
+            .first()
+        )
+        if session is None:
+            return {"status": "no_conversation", "actor": actor}
+        previous_context = session.context_id
+        session.status = AIChatSession.CLOSED
+        if not previous_context:
+            # No agent-side chat exists (window opened but never reached the
+            # agent) — there is nothing to delete remotely.
+            session.save(update_fields=["status", "last_used_at"])
+            return {
+                "status": "deleted",
+                "actor": actor,
+                "previous_context_id": previous_context,
+            }
+        try:
+            if client is None:
+                raise AgentUnavailable("no agent client configured")
+            client.terminate_chat(previous_context)
+        except AgentUnavailable:
+            session.remote_cleanup_pending = True
+            session.save(update_fields=["status", "remote_cleanup_pending", "last_used_at"])
+            return {
+                "status": "closed_remote_pending",
+                "actor": actor,
+                "previous_context_id": previous_context,
+                "detail": "Chat cleared locally; agent-side deletion is pending and will be "
+                "retried automatically.",
+            }
+        session.save(update_fields=["status", "last_used_at"])
+    return {"status": "deleted", "actor": actor, "previous_context_id": previous_context}
+
+
+def end_conversation(tenant: Tenant, lot_ref: str = "", actor: str = "") -> dict:
+    """Legacy API shape — now exactly `reset_session` (DEC-L28).
+
+    One chat per tenant+user means there is no per-thread teardown anymore:
+    this clears the user's whole chat history, same as the settings button.
+    """
+    return reset_session(tenant, actor)
 
 
 def _audit(
@@ -126,9 +203,11 @@ def _audit(
     context_id: str,
     ok: bool,
     latency_ms: int,
+    session: AIChatSession | None = None,
 ) -> None:
     AIInteraction.objects.create(
         tenant=tenant,
+        session=session,
         capability=capability,
         subject=subject,
         actor=actor,
@@ -212,26 +291,6 @@ def ask(tenant: Tenant, question: str, lot_ref: str = "", actor: str = "") -> di
     task = f"Answer this traceability question: {question}"
     if lot_ref:
         task += f" (Context lot: {lot_ref} — you may use your tools to inspect its journey.)"
-    # Multi-turn: the chat is kept for follow-ups — close it with end_conversation().
-    return _engage(tenant, "ask", subject, actor, task, keep_chat=True)
-
-
-def end_conversation(tenant: Tenant, lot_ref: str = "", actor: str = "") -> dict:
-    """Delete the ask conversation from the agent — call when the Q&A is over.
-
-    Perfect interaction management (ADR-SFT-006): no unneeded chats are left in
-    the agent's history.
-    """
-    subject = lot_ref or "general"
-    context_id = _last_context(tenant, "ask", subject, actor)
-    if not context_id:
-        return {"status": "no_conversation", "subject": subject}
-    get_agent_client().terminate_chat(context_id)
-    AIInteraction.objects.filter(
-        tenant=tenant,
-        capability="ask",
-        subject=subject,
-        actor=actor,
-        context_id=context_id,
-    ).update(context_id="")
-    return {"status": "deleted", "subject": subject}
+    # The chat is the user's persistent window (DEC-L28): follow-ups naturally
+    # continue here; only "Clear chat history" starts a new conversation.
+    return _engage(tenant, "ask", subject, actor, task)
