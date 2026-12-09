@@ -239,10 +239,10 @@ def test_dispatcher_marks_published_on_broker_ack(db, tenant):
     # headers, partition derived from the tenant/RUC partition key.
     topic = str(settings.SOMA_EVENTS["KAFKA_EVENTS_TOPIC"])
     msg = _consume_matching(bootstrap, topic, message_key(event))
-    headers = {k: v.decode("utf-8") for k, v in (msg.headers() or [])}
+    headers = {k: _header_text(v) for k, v in (msg.headers() or [])}
     assert headers["event_type"] == "farm.harvest.recorded"
     assert headers["event_id"] == str(event.id)
-    envelope = json.loads(msg.value())
+    envelope = json.loads(_message_body(msg))
     assert envelope["event_id"] == str(event.id)
     assert envelope["payload"] == {"kg": 12.5}
     assert msg.partition() == partition_for(
@@ -313,6 +313,18 @@ def test_dead_letter_after_max_attempts_keeps_the_record(db, tenant):
 # --- dead-letter flow against the REAL broker -----------------------------
 
 
+def _header_text(value: str | bytes | None) -> str:
+    if isinstance(value, bytes):
+        return value.decode("utf-8")
+    return value or ""
+
+
+def _message_body(msg) -> bytes:
+    body = msg.value()
+    assert body is not None
+    return body
+
+
 def test_dead_letter_message_lands_on_dlq_topic(db, tenant):
     """Real broker rejection (message over the broker's max size) -> dead -> DLQ."""
     bootstrap = _require_broker()
@@ -327,7 +339,7 @@ def test_dead_letter_message_lands_on_dlq_topic(db, tenant):
     msg = _consume_matching(
         bootstrap, str(settings.SOMA_EVENTS["KAFKA_DLQ_TOPIC"]), message_key(event)
     )
-    envelope = json.loads(msg.value())
+    envelope = json.loads(_message_body(msg))
     assert envelope["event_id"] == str(event.id)
     assert envelope["event_type"] == "farm.harvest.recorded"
     assert envelope["partition_key"] == row.partition_key

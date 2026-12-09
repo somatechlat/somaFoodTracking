@@ -36,6 +36,12 @@ class Tenant(models.Model):
     overlay = models.CharField(
         max_length=32, choices=OVERLAY_CHOICES, default=OVERLAY_NONE, blank=True
     )
+    # Company identity (wizard, docs/31 §1.6): the tenant-creation wizard records
+    # the primary industry vertical + 0..N secondaries (module set = union).
+    primary_vertical = models.CharField(max_length=64, blank=True)
+    secondary_verticals = models.JSONField(
+        default=list, blank=True, help_text="Secondary industry vertical keys (docs/31 §1.2)"
+    )
     odoo_database = models.CharField(
         max_length=100, blank=True, help_text="Odoo DB name (= tenant anchor)"
     )
@@ -124,3 +130,48 @@ class OutboxEntry(models.Model):
 
     def __str__(self) -> str:
         return f"{self.event_type} [{self.status}]"
+
+
+def _gen_feat_id() -> str:
+    return prefixed_id("feat")
+
+
+class TenantFeature(models.Model):
+    """Per-tenant feature toggle store (docs/32 §1.3 — `feature.pos`, .logistics,
+    .labs, .cannabis, .market).
+
+    Toggle semantics (normative): evaluated at the command layer for writes and
+    at the UI layer for display (hidden, never shown-disabled); toggling OFF
+    never deletes data or history — it hides entry points and blocks new
+    writes. A missing row means the feature is OFF (fail-closed)."""
+
+    FEATURE_POS = "pos"
+    FEATURE_LOGISTICS = "logistics"
+    FEATURE_LABS = "labs"
+    FEATURE_CANNABIS = "cannabis"
+    FEATURE_MARKET = "market"
+    FEATURE_CHOICES = [
+        (FEATURE_POS, "POS (farm-gate point of sale)"),
+        (FEATURE_LOGISTICS, "Logistics (dispatch, guia 06, POD)"),
+        (FEATURE_LABS, "Labs (LIMS: sampling, COA, release gates)"),
+        (FEATURE_CANNABIS, "Cannabis overlay (license gates, THC, seed-to-sale)"),
+        (FEATURE_MARKET, "Soma Market listing"),
+    ]
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_feat_id, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="features")
+    # Django creates the FK attname at runtime; declared for type checkers.
+    tenant_id: str | None
+    feature = models.CharField(max_length=32, choices=FEATURE_CHOICES)
+    enabled = models.BooleanField(default=False)
+    updated_by = models.CharField(max_length=200, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["feature"]
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "feature"], name="uniq_tenant_feature")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.feature}={'on' if self.enabled else 'off'}"

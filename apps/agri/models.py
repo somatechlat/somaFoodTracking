@@ -116,3 +116,78 @@ class CropStageRecord(models.Model):
 
     def __str__(self) -> str:
         return f"{self.stage_key} [{self.status}]"
+
+
+def _gen_tcrop_id() -> str:
+    return prefixed_id("tcrop")
+
+
+def _gen_thc_id() -> str:
+    return prefixed_id("thc")
+
+
+class TenantCrop(models.Model):
+    """One crop system selected for a tenant (multi-crop, docs/31 §10.1).
+
+    Data-driven many-to-many between tenants and the crop-system registry
+    (`apps.agri.crop_packs.CROP_SYSTEMS`): each selected row provisions its
+    process pack keys. Removal is soft (is_active=False) + audited — crop
+    systems are never hard-deleted, history is never retro-deleted."""
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_tcrop_id, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="tenant_crops")
+    # Django creates the FK attname at runtime; declared for type checkers.
+    tenant_id: str | None
+    crop_key = models.CharField(
+        max_length=64, help_text="Crop-system key (registry, never renamed)"
+    )
+    crop_name = models.CharField(max_length=200, blank=True)
+    segment = models.CharField(
+        max_length=32,
+        blank=True,
+        help_text="Cannabis segment (hemp / medicinal / adult_use) — empty for food crops",
+    )
+    pack_keys = models.JSONField(
+        default=list, blank=True, help_text="Provisioned process-pack keys (frozen stage keys)"
+    )
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["crop_key", "segment"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "crop_key", "segment"], name="uniq_tenant_crop_system"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.crop_key}" + (f" ({self.segment})" if self.segment else "")
+
+
+class SegmentThcLimit(models.Model):
+    """Configurable THC limit per cannabis segment for one tenant (CAN-F5).
+
+    Defaults live in `apps.agri.thc.DEFAULT_THC_LIMITS`; a row here is an
+    audited per-tenant override, validated against the Ecuador boundary."""
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_thc_id, editable=False)
+    tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="thc_limits")
+    # Django creates the FK attname at runtime; declared for type checkers.
+    tenant_id: str | None
+    segment = models.CharField(max_length=32, help_text="hemp / medicinal / adult_use")
+    limit = models.DecimalField(
+        max_digits=5, decimal_places=3, help_text="Conforms iff value < limit (strict)"
+    )
+    updated_by = models.CharField(max_length=200, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["segment"]
+        constraints = [
+            models.UniqueConstraint(fields=["tenant", "segment"], name="uniq_tenant_thc_segment")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.segment} < {self.limit}"

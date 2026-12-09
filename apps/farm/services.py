@@ -83,6 +83,21 @@ def create_crop(
     if responsible.organization_id != organization.id or not responsible.is_active:
         raise FarmPermissionError("Responsible person must be active on this farm")
 
+    # Capability gate (docs/31 §10.2 rule 1): planting/sowing is a gated
+    # operation under the cannabis scope (Lic. 2/3/4, AM 003-2025). Enforced
+    # HERE at the command layer — refused with an explicit "license required
+    # (Lic. N)" reason and an audited refusal BEFORE anything is written.
+    # Non-cannabis crops have no requirements at all (docs/31 §10.1).
+    from apps.directory.capability import require_capability
+
+    gate_decision = require_capability(
+        tenant,
+        "planting_sowing",
+        crop_key=crop_type,
+        organization=organization,
+        actor=f"user:{getattr(user, 'username', '')}",
+    )
+
     lot, _ = Lot.objects.get_or_create(
         tenant=tenant,
         lot_ref=lot_ref,
@@ -103,18 +118,23 @@ def create_crop(
         created_by=user,
         responsible=responsible,
     )
+    planting_kdes = {
+        "farm_location": organization.name,
+        "crop_type": crop_type,
+        "crop_variety": variety,
+        "field_id": facility.code or facility.name,
+        "planting_date": planting_date.isoformat(),
+    }
+    if gate_decision.license_refs:
+        # Rule 5: every gated event carries the license reference that
+        # unlocked it (docs/31 §10.2).
+        planting_kdes["license_ref"] = ",".join(gate_decision.license_refs)
     record_event(
         EventEnvelope(
             tenant_slug=tenant.slug,
             cte_type="planting",
             occurred_at=_iso(planting_date),
-            kdes={
-                "farm_location": organization.name,
-                "crop_type": crop_type,
-                "crop_variety": variety,
-                "field_id": facility.code or facility.name,
-                "planting_date": planting_date.isoformat(),
-            },
+            kdes=planting_kdes,
             outputs=({"lot_ref": lot_ref, "qty": 1, "uom": "unit"},),
             source={"system": "farm_console"},
         ),

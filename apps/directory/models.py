@@ -43,6 +43,8 @@ class Organization(models.Model):
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_org_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="organizations")
+    # Django creates the FK attname at runtime; declared for type checkers.
+    tenant_id: str | None
     name = models.CharField(max_length=200)
     kind = models.CharField(max_length=20, choices=KIND_CHOICES)
     description = models.TextField(blank=True)
@@ -165,14 +167,23 @@ class License(models.Model):
     organization = models.ForeignKey(
         Organization, on_delete=models.CASCADE, related_name="licenses"
     )
+    # Django creates the FK attname at runtime; declared for type checkers.
+    tenant_id: str | None
     number = models.CharField(max_length=100)
     license_type = models.CharField(max_length=100)
+    issuer = models.CharField(
+        max_length=200, blank=True, help_text="Issuing authority (e.g. MAG, ARCSA)"
+    )
     jurisdiction = models.CharField(max_length=100, blank=True)
     issued_on = models.DateField(null=True, blank=True)
     expires_on = models.DateField(null=True, blank=True)
     document_hash = models.CharField(
         max_length=64, blank=True, help_text="SHA-256 of the stored certificate (FR-SFT-28)"
     )
+    # License selection is editable after creation (docs/31 §10.2 rule 4): a
+    # removed license is soft-deactivated + audited, never deleted — history
+    # stays, the gate stops honoring it for NEW events.
+    is_active = models.BooleanField(default=True)
 
     class Meta:
         ordering = ["expires_on"]
@@ -184,6 +195,72 @@ class License(models.Model):
 
     def __str__(self) -> str:
         return f"{self.number} ({self.license_type})"
+
+
+def _gen_lty_id() -> str:
+    return prefixed_id("lty")
+
+
+def _gen_lrq_id() -> str:
+    return prefixed_id("lrq")
+
+
+class LicenseType(models.Model):
+    """AM 003-2025 license-type catalog — the EXACT seven types (docs/31 §10.2).
+
+    Seeded from `apps.directory.license_catalog.LICENSE_TYPES` (frozen data,
+    verified names). There is NO transport license under AM 003-2025 — one may
+    never be added here."""
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_lty_id, editable=False)
+    code = models.CharField(max_length=32, unique=True, help_text="lic_1 … lic_7")
+    number = models.PositiveSmallIntegerField(help_text='"Lic. N" as printed in AM 003-2025')
+    name = models.CharField(max_length=200, help_text="Verified name (AM 003-2025)")
+    unlocks = models.TextField(blank=True)
+    blocked_without = models.TextField(blank=True)
+    conditions = models.CharField(
+        max_length=200, blank=True, help_text="Min-area / form conditions (recorded attributes)"
+    )
+    legal_ref = models.CharField(max_length=64, default="AM 003-2025")
+
+    class Meta:
+        ordering = ["number"]
+        verbose_name_plural = "license types"
+
+    def __str__(self) -> str:
+        return f"Lic. {self.number} — {self.name}"
+
+
+class LicenseRequirement(models.Model):
+    """Capability gate row: this operation needs ANY-OF these license types.
+
+    Data-driven matrix (docs/31 §10.2), seeded from
+    `apps.directory.license_catalog.GATE_MATRIX` and editable as data. Scope is
+    strictly `cannabis` — non-cannabis crops have no requirements at all
+    (docs/31 §10.1)."""
+
+    id = models.CharField(primary_key=True, max_length=40, default=_gen_lrq_id, editable=False)
+    operation = models.CharField(max_length=64, help_text="Capability operation key")
+    license_type = models.ForeignKey(
+        LicenseType, on_delete=models.CASCADE, related_name="requirements"
+    )
+    # Django creates the FK attname at runtime; declared for type checkers.
+    license_type_id: str | None
+    crop_scope = models.CharField(max_length=32, default="cannabis")
+    gate_mode = models.CharField(
+        max_length=16, default="any_of", help_text="any_of: one of the rows unlocks the operation"
+    )
+
+    class Meta:
+        ordering = ["operation", "license_type__number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["operation", "license_type", "crop_scope"], name="uniq_gate_row"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.operation} <- {self.license_type_id} ({self.crop_scope})"
 
 
 def _gen_sec_id() -> str:
@@ -257,6 +334,8 @@ class Personnel(models.Model):
 
     id = models.CharField(primary_key=True, max_length=40, default=_gen_per_id, editable=False)
     tenant = models.ForeignKey(Tenant, on_delete=models.CASCADE, related_name="personnel")
+    # Django creates the FK attname at runtime; declared for type checkers.
+    tenant_id: str | None
     organization = models.ForeignKey(
         Organization, on_delete=models.CASCADE, related_name="personnel"
     )

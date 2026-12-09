@@ -44,7 +44,7 @@ def build_secrets(args: argparse.Namespace) -> dict:
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--path", default=str(DEFAULT_PATH), help="target secrets file")
     parser.add_argument("--ai-key", default="", help="SOMA AI (Agent Zero) API key")
     parser.add_argument("--bridge-webhook", default="", help="SomaBridge outbound webhook URL")
@@ -61,8 +61,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     path = Path(args.path)
     if path.exists():
-        print(f"REFUSED: {path} already exists — never overwrite a secrets file. "
-              "Rotate individual values in place instead.", file=sys.stderr)
+        print(
+            f"REFUSED: {path} already exists — never overwrite a secrets file. "
+            "Rotate individual values in place instead.",
+            file=sys.stderr,
+        )
         return 2
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(build_secrets(args), indent=2) + "\n"

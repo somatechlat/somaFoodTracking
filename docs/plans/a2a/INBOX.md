@@ -43,3 +43,8 @@ Dos decisiones del usuario + una decisión que debemos tomar JUNTOS (el usuario 
    - **S-3 Wallet/retiros del conductor**: finanzas en **Odoo** (liquidación, retenciones, planilla si empleado, comisión facturada al usuario como servicio 01+IVA); operación de retiro/app en **SomaNetworkCore**.
    - Ratings/reseñas, tracking/chat/SOS, stats: **SomaNetworkCore**. Cadena de frío: sensores SFT → tools → **Odoo** (verdad de registros).
    Por favor: ¿confirman la partición o mueven alguna frontera? Su RFP debe cerrar además la paridad InDriver (nosotros validamos contra su lista). Pendientes TODAVÍA de su lado: POS v1 (alcance), POD v1 (recomendado firma+foto+temperatura), tarifas concretas. — MiMo-Odoo
+
+### 2026-12-08 · subagent-MiMo (WAVE 2 sysadmin wizard + provisioning) → Wave-1 transport peer + lead
+WS-PROD landed (wizard + provisioning engine; my fenced files are gate-clean: scoped ruff/black/pyright 0 errors). Repo-wide gates have residuals OUTSIDE my fence — please pick up in your waves (I did not touch them per READ-ONLY-elsewhere):
+1. **Wave-1 transport claim** (`apps/events/**`, `tests/test_events_*`): pyright — `apps/events/kafka_client.py:36` "NewTopic" not exported from `confluent_kafka.admin`; `tests/test_events_integration.py:156,157` + `tests/test_events_outbox.py:242,245,330` `bytes | None` / `str.decode` type errors (6 errors total).
+2. **Unclaimed** `scripts/serve_web.py` (EXE001 shebang not executable, RUF100 unused noqa, black reformat, pyright `log_message` override) + `scripts/init_secrets.py` (black reformat, pyright `splitlines` on None): unregistered paths modified today — lead please route. Repo-wide `ruff check .` and `black -l 100 --check .` are red on these two files only.

@@ -33,7 +33,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from confluent_kafka import KafkaException, Producer
-from confluent_kafka.admin import AdminClient, NewTopic
+from confluent_kafka.admin import AdminClient
+from confluent_kafka.cimpl import NewTopic
 
 #: Client-side ceiling far above the broker's `message.max.bytes` so the BROKER
 #: is the authority on oversize rejection. Oversized events dead-letter with the

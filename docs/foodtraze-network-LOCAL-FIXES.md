@@ -66,3 +66,34 @@ re-check these spots when re-pinning.
 - `peer`, `configtxgen`, `cryptogen`, `fabric-ca-client` all report darwin/amd64 and run.
 - After fixes: 5 CA orgs enroll cleanly; genesis block, `foodtraze-channel`, and `traze`
   chaincode deployment proceed (see README "Runtime workspace" for status).
+
+## 7. §6 BLOCKER RESOLVED (2026-12-08, R-SFT-013) — root cause: Docker API version negotiation, not xattrs/broken pipe
+
+- **Root cause (captured verbatim through a logging relay, `foodtraze-network/tools/docker-sock-relay.py`):**
+  `peer lifecycle chaincode install` failed with
+
+  ```
+  Error: chaincode install failed with status: 500 - failed to invoke backing implementation of
+  'InstallChaincode': could not build chaincode: docker build failed: docker image build failed:
+  API error (400): client version 1.25 is too old. Minimum supported API version is 1.40, please
+  upgrade your client to a newer version
+  ```
+
+  The 2020-era `hyperledger/fabric-peer:2.2` image embeds a Docker client that negotiates engine
+  API **1.25**; the current Docker Desktop engine (29.x) refuses anything below **1.40** with
+  HTTP 400. Fabric 2.2's ancient client aborts the request body mid-stream and reports the
+  misleading `write unix @->/run/host-services/docker.proxy.sock: write: broken pipe` with empty
+  build output. (The macOS `com.apple.provenance` xattr-tar hypothesis was disproven: the shipped
+  `traze.tar.gz` package contains zero xattr PAX headers, and clean/xattr tars both build fine
+  through the socket when the client version matches.)
+- **Fix:** align the runtime images with the repo's pinned Fabric **2.5.16** CLI toolchain
+  (`foodtraze-network/bin`) — `docker-compose-test-net.yaml` now uses
+  `hyperledger/fabric-peer:2.5.16` / `hyperledger/fabric-orderer:2.5.16` /
+  `hyperledger/fabric-tools:2.5.16`, `docker-compose-ca.yaml` pins `hyperledger/fabric-ca:1.5.22`.
+  Fabric 2.5.x clients negotiate API ≥ 1.40.
+- **Result (2026-12-08):** full bring-up green — `./startNetwork.sh go` EXIT=0; chaincode `traze`
+  installed on all 4 peers (package `traze_1.0:d26656b0…`), definition committed on
+  `foodtraze-channel` (4/4 approvals, VALID commits), and a real `CreateTraze` invoke +
+  `ReadTrazeById` query round-trip committed (txid `650a9f45…`).
+- **Relay left in repo:** `foodtraze-network/tools/docker-sock-relay.py` (diagnostic, documented;
+  not used at runtime).

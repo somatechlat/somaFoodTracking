@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from django.core.management.base import BaseCommand
 
-from apps.agri.crop_packs import CROP_PACKS
+from apps.agri.crop_packs import get_pack
 from apps.agri.models import CropStageSchedule
 from apps.agri.services import instantiate_pack
 from apps.core.models import Tenant
@@ -37,7 +37,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         # 1. Catalogue integrity = the ISO document's acceptance reference.
         for crop_key, expected in EXPECTED_COUNTS.items():
-            pack = CROP_PACKS.get(crop_key)
+            pack = get_pack(crop_key)
             if pack is None or len(pack.stages) != expected:
                 raise SystemExit(
                     f"pack '{crop_key}' broken: expected {expected} stages, "
@@ -56,7 +56,7 @@ class Command(BaseCommand):
         made = 0
         for tenant in tenants:
             for crop in Crop.objects.filter(tenant=tenant, is_active=True):
-                if crop.crop_type not in CROP_PACKS:
+                if get_pack(crop.crop_type) is None:
                     continue
                 if CropStageSchedule.objects.filter(crop=crop).exists():
                     continue

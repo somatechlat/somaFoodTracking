@@ -1,0 +1,207 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% extends "farm/base_app.html" %}
+{% block title %}SYS ADMIN · Company wizard{% endblock %}
+{% block content %}
+
+<div class="topbar">
+  <div class="hello">
+    <div class="date">SYS ADMIN · tenant wizard (WS-PROD) · docs/31 §1.6 · docs/32 SCR-SFT-16</div>
+    <h1>Create / re-open a company</h1>
+    <p class="soft">Flow: RUC + company data (live SRI lookup) → industry → vertical details
+      (multi-crop · cannabis licenses · THC) → modules + features → users → save (provisioning
+      runs). <strong>Everything below is editable after creation</strong>: reopening this wizard
+      shows the CURRENT values and saving re-provisions idempotently — changes are audited and
+      history is never retro-deleted.</p>
+  </div>
+</div>
+
+{% if error %}
+<div class="card" style="border-color:#c62828;margin-bottom:12px;">⚠️ {{ error }}
+  <span class="soft">Nothing was provisioned — every typed value is preserved below.</span>
+</div>
+{% endif %}
+
+{% if report %}
+<div class="card" style="border-color:#2e7d32;margin-bottom:12px;">
+  <h2>✅ {{ report.title }} — {{ report.legal_name }} (RUC {{ report.ruc }})</h2>
+  <p class="soft">Tenant: {{ report.tenant }}
+    {% if report.owner %} · First user (owner): {{ report.owner }}{% endif %}</p>
+  <ul>
+    {% for change in report.changes %}<li class="mono">{{ change }}</li>{% endfor %}
+  </ul>
+  <p class="honest">Invite delivery ({{ report.invite_mode }}): {{ report.invite_detail }}</p>
+  {% if report.invite_error %}
+  <p class="honest">Delivery FAILED (fail closed — never faked): {{ report.invite_error }}
+    No credential was handed over; re-send the invite once the SMTP relay is reachable.</p>
+  {% endif %}
+  <p class="soft">{{ report.delivery_policy }}</p>
+</div>
+{% endif %}
+
+{% if lookup_message %}
+<div class="card" style="margin-bottom:12px;">🔎 {{ lookup_message }}</div>
+{% endif %}
+{% if lookup_facts %}
+<div class="card" style="margin-bottom:12px;">
+  <h2>SRI — live-verified facts</h2>
+  <table class="data">
+    {% for label, value in lookup_facts %}
+    <tr><td class="soft">{{ label }}</td><td class="mono">{{ value }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="goto" value="{{ goto }}">
+
+  {# --- 1. Company ------------------------------------------------------ #}
+  <div class="card" id="company">
+    <h2>1 · Company — RUC + legal identity</h2>
+    <p class="soft">The RUC is the tenant anchor: <strong>one RUC = one tenant</strong>. The SRI
+      lookup is LIVE — when it cannot answer, nothing is invented: the typed values stand and the
+      lookup says so.</p>
+    <div class="grid split-2-1">
+      <div>
+        <label class="soft">RUC (13 digits)</label>
+        <input name="ruc" value="{{ state.ruc }}" maxlength="13" inputmode="numeric">
+      </div>
+      <div>
+        <label class="soft"> </label>
+        <button class="btn ghost" type="submit" name="action" value="lookup_ruc">🔎 Lookup in SRI</button>
+      </div>
+    </div>
+    <label class="soft">Legal name (razón social — as typed or as verified by the SRI)</label>
+    <input name="legal_name" value="{{ state.legal_name }}">
+    <label class="soft">Odoo partner ref (erp_ref)</label>
+    <input name="erp_ref" value="{{ state.erp_ref }}">
+    {% if state.sri_status or state.taxpayer_type %}
+    <p class="soft">SRI-verified: status <span class="mono">{{ state.sri_status }}</span> ·
+      taxpayer type <span class="mono">{{ state.taxpayer_type }}</span></p>
+    {% endif %}
+
+    <h2>Industry</h2>
+    <label class="soft">Primary vertical (SRI-aligned catalog, docs/31 §1.2)</label>
+    <select name="industry">
+      {% for v in verticals %}
+      <option value="{{ v.key }}"{% if v.key == state.industry %} selected{% endif %}>{{ v.name }}{% if v.code %} ({{ v.code }}){% endif %}</option>
+      {% endfor %}
+    </select>
+    <label class="soft">Secondary verticals (0..N — module set is the union)</label>
+    <div>
+      {% for v in verticals %}
+      <label class="chip"><input type="hidden" name="secondary_verticals" value="">
+        <input type="checkbox" name="secondary_verticals" value="{{ v.key }}"{% if v.key in state.secondary_verticals %} checked{% endif %}> {{ v.name }}</label>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# --- 2. Vertical details --------------------------------------------- #}
+  <div class="card" id="verticals">
+    <h2>2 · Vertical details — crops, cannabis licenses, THC</h2>
+    <p class="soft">Multi-crop (docs/31 §10.1): select every crop system this company runs — each
+      one provisions its own process pack into the SAME tenant event chain.
+      <strong>Non-cannabis crops require no licenses at all</strong> — license gating exists only
+      under the cannabis overlay.</p>
+    <label class="soft">Crop systems</label>
+    <div>
+      {% for c in crop_options %}
+      <label class="chip"><input type="hidden" name="crops" value="">
+        <input type="checkbox" name="crops" value="{{ c.key }}"{% if c.key in state.crops %} checked{% endif %}> {{ c.name }}</label>
+      {% endfor %}
+    </div>
+
+    <h2>Cannabis segments</h2>
+    <p class="soft">Segments select the active chains (docs/31 §10.3). AM 003-2025 defines exactly
+      <strong>seven license types (Lic. 1-7) — there is NO transport license</strong>; none is
+      modeled and none may be invented. A cannabis selection REQUIRES at least one license type
+      below: a license is selected by filling its real number.</p>
+    <div>
+      {% for s in segment_options %}
+      <label class="chip"><input type="hidden" name="segments" value="">
+        <input type="checkbox" name="segments" value="{{ s.key }}"{% if s.checked %} checked{% endif %}> {{ s.label }}</label>
+      {% endfor %}
+    </div>
+
+    <h2>License types (AM 003-2025)</h2>
+    <table class="data">
+      <tr><th>License</th><th>Number</th><th>Issuer</th><th>Issued</th><th>Expires</th></tr>
+      {% for row in license_rows %}
+      <tr>
+        <td><span class="chip">{{ row.label }}</span> {{ row.name }}
+          {% if row.conditions %}<span class="soft">— {{ row.conditions }}</span>{% endif %}</td>
+        <td><input name="{{ row.code }}_number" value="{{ row.number }}" placeholder="real license number"></td>
+        <td><input name="{{ row.code }}_issuer" value="{{ row.issuer }}" placeholder="MAG / ARCSA"></td>
+        <td><input name="{{ row.code }}_issued_on" value="{{ row.issued_on }}" placeholder="YYYY-MM-DD"></td>
+        <td><input name="{{ row.code }}_expires_on" value="{{ row.expires_on }}" placeholder="YYYY-MM-DD"></td>
+      </tr>
+      {% endfor %}
+    </table>
+
+    <h2>THC thresholds (per segment)</h2>
+    <p class="soft">Configurable parameters, never hard-coded (docs/31 §10.2 rule 2). A lab result
+      conforms <strong>iff value < limit</strong> — strict (equal to the limit does NOT
+      conform), frozen LAB contract. Ecuador boundary: non-psychoactive material is THC < 1 %
+      dry weight, so no threshold above 1.0 is accepted.</p>
+    {% for t in thc_rows %}
+    <label class="soft">{{ t.label }} — threshold (% dry weight)</label>
+    <input name="thc_{{ t.segment }}" value="{{ t.value }}" placeholder="default {{ t.default }}">
+    {% endfor %}
+  </div>
+
+  {# --- 3. Modules + features ------------------------------------------- #}
+  <div class="card" id="modules">
+    <h2>3 · Modules + features</h2>
+    <p class="soft">Five per-tenant feature toggles (docs/32 §1.3). Toggles are
+      <strong>audited settings changes, never re-provisioning</strong>: they change what screens
+      and sections are exposed (hidden, never shown-disabled) and block new writes when off —
+      turning a feature off never deletes data or history.</p>
+    {% for f in feature_rows %}
+    <label class="chip"><input type="hidden" name="feature_{{ f.key }}" value="">
+      <input type="checkbox" name="feature_{{ f.key }}" value="feature_{{ f.key }}"{% if f.enabled %} checked{% endif %}>
+      <strong>{{ f.name }}</strong> — {{ f.meaning }}</label>
+    {% endfor %}
+  </div>
+
+  {# --- 4. Users -------------------------------------------------------- #}
+  <div class="card" id="users">
+    <h2>4 · Users — first user (owner role)</h2>
+    <p class="soft">The first user gets the <strong>owner</strong> role on this company. The
+      temporary credential is delivered over <strong>real SMTP</strong> when
+      <span class="mono">SOMA_SMTP_*</span> is configured; when SMTP is not configured the invite
+      is printed to the <strong>console</strong> for the operator to hand over (documented
+      fallback, OI-1); a configured-but-failing relay FAILS CLOSED — success is never faked and
+      the credential never lands in the audit trail (SEC-SFT-05).</p>
+    <label class="soft">Username</label>
+    <input name="owner_username" value="{{ state.owner_username }}">
+    <label class="soft">Email (invite destination)</label>
+    <input name="owner_email" value="{{ state.owner_email }}">
+  </div>
+
+  <div class="card">
+    <h2>Save — provisioning runs</h2>
+    <p class="soft">Saving is idempotent: re-saving the same company never duplicates rows; adding
+      or removing crops/licenses re-provisions the difference (audited, soft-remove — history is
+      never retro-deleted).</p>
+    <button class="btn" type="submit" name="save" value="1">💾 Save & provision</button>
+    <button class="btn ghost" type="submit" name="goto" value="{{ goto }}">Cancel / keep editing</button>
+  </div>
+</form>
+
+{# --- capability matrix (data-driven preview, docs/31 §10.2) ------------- #}
+<div class="card">
+  <h2>Capability matrix — cannabis scope (docs/31 §10.2, AM 003-2025)</h2>
+  <p class="soft">Gates are enforced at the command/domain layer (API, console, mobile and AI
+    actions alike) — the UI only hides entry points. Every gated event carries the license
+    reference that unlocked it; refusals are audited with the RUC scope.</p>
+  <table class="data">
+    <tr><th>Operation</th><th>Required license (any-of)</th></tr>
+    {% for row in capability_rows %}
+    <tr><td class="mono">{{ row.operation }}</td>
+      <td>{% for label in row.labels %}<span class="chip">{{ label }}</span> {% endfor %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+{% endblock %}

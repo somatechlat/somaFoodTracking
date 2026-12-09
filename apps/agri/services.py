@@ -42,6 +42,12 @@ CTE_CODE_TYPES = {
     "S": "shipment_dispatch",
     "T": "processing",
     "R": "product_receiving",
+    # Cannabis chains (research 2026-12-08): REC/DEST classes land on
+    # `reconciliation` — the CTE catalog has no `destruction` type yet
+    # (CAN-F3 gap-to-build ⏳, docs/31 §10.2 rule 6): destruction records fall
+    # back to reconciliation events + witness evidence until it is added.
+    "REC": "reconciliation",
+    "DEST": "reconciliation",
 }
 
 
@@ -196,6 +202,22 @@ def record_stage(
     except KeyError:
         raise ValueError(f"stage '{stage_key}' is not in pack {pack.crop_key}") from None
 
+    # Capability gate (docs/31 §10.2 rule 1): gated stages are enforced at THIS
+    # command layer — API/console/mobile/AI all land here; the UI hiding is a
+    # courtesy, never the control. Stages without an `operation` are ungated,
+    # and non-cannabis crops have no requirements at all (docs/31 §10.1).
+    gate_decision = None
+    if stage.operation:
+        from apps.directory.capability import require_capability
+
+        gate_decision = require_capability(
+            schedule.tenant,
+            stage.operation,
+            crop_key=schedule.crop.crop_type,
+            organization=schedule.crop.organization,
+            actor=f"user:{getattr(user, 'username', '')}",
+        )
+
     kdes, cte_type = _resolve_kdes(
         stage=stage,
         schedule=schedule,
@@ -203,6 +225,10 @@ def record_stage(
         occurred_on=occurred_on,
         observations=observations,
     )
+    if gate_decision is not None and gate_decision.license_refs:
+        # Rule 5: every gated event carries the license reference that
+        # unlocked it — auditors reconstruct "which license permitted this".
+        kdes["license_ref"] = ",".join(gate_decision.license_refs)
 
     record, _ = CropStageRecord.objects.get_or_create(
         schedule=schedule,

@@ -17,6 +17,7 @@ urlpatterns = [
         name="farm-sensor-readings",
     ),
     path("farm/crops", views.crops_index, name="farm-crops"),
+    path("farm/sysadmin/wizard", views.sysadmin_wizard, name="farm-sysadmin-wizard"),
     path("farm/parcels", views.parcels, name="farm-parcels"),
     path("farm/inputs", views.inputs_catalog, name="farm-inputs"),
     path("farm/farms", views.farms_registry, name="farm-farms"),

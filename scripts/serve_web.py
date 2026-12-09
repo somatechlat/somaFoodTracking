@@ -17,20 +17,23 @@ from pathlib import Path
 
 
 class SpaHandler(SimpleHTTPRequestHandler):
-    def do_GET(self):  # noqa: N802
+    def do_GET(self):
         path = self.translate_path(self.path)
         if not Path(path).exists() and not self.path.startswith(("/assets/", "/icons/")):
             self.path = "/index.html"
         return super().do_GET()
 
-    def log_message(self, fmt, *args):  # quieter logs
-        sys.stderr.write("web-pwa: %s\n" % (fmt % args))
+    def log_message(self, format, *args):  # quieter logs
+        sys.stderr.write("web-pwa: %s\n" % (format % args))
 
 
 def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8080
-    root = sys.argv[2] if len(sys.argv) > 2 else str(
-        Path(__file__).resolve().parent.parent / "soma-ts" / "apps" / "web" / "dist")
+    root = (
+        sys.argv[2]
+        if len(sys.argv) > 2
+        else str(Path(__file__).resolve().parent.parent / "soma-ts" / "apps" / "web" / "dist")
+    )
     if not (Path(root) / "index.html").exists():
         sys.exit(f"No web build at {root} — run: cd soma-ts && npm run build")
     handler = partial(SpaHandler, directory=root)

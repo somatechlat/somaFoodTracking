@@ -153,8 +153,8 @@ def test_kafka_produce_consume_round_trip():
 
     msg = _consume_matching(bootstrap, topic, key)
     assert msg.key() == key
-    assert json.loads(msg.value()) == body
-    headers = {k: v.decode("utf-8") for k, v in (msg.headers() or [])}
+    assert json.loads(_message_body(msg)) == body
+    headers = {k: _header_text(v) for k, v in (msg.headers() or [])}
     assert headers["event_type"] == "test.round_trip"
     assert headers["event_id"] == key.decode("utf-8")
     assert msg.partition() == sent.partition  # tenant/RUC ordering placement
@@ -252,6 +252,18 @@ def test_storage_fail_closed_on_unreachable_store():
 def test_vault_fail_closed_without_configuration():
     with pytest.raises(VaultConfigurationError):
         VaultClient(addr="", token="")
+
+
+def _header_text(value: str | bytes | None) -> str:
+    if isinstance(value, bytes):
+        return value.decode("utf-8")
+    return value or ""
+
+
+def _message_body(msg) -> bytes:
+    body = msg.value()
+    assert body is not None
+    return body
 
 
 def test_vault_fail_closed_when_unreachable():

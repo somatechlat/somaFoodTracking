@@ -20,6 +20,7 @@ ISO 31000:2018 (open-risk tracking)
 
 | Version | Date | Author | Change |
 |---|---|---|---|
+| 1.4 | 2026-12-08 | SomaFoodTracking project team | **§6 rows 7/8/9 CLOSED — WS-PROD wizard/provisioning wave (gaps 7/8/9).** (7) DEC-L5 credential-delivery wording now lives in code + operator UI: real SMTP seam `SOMA_SMTP_*` (`apps/core/mailer.py` — sent / console fallback / fail-closed failure, never faked; credential never in the audit trail) surfaced in the SYS ADMIN wizard users step, the provisioning report and the `provision_company` CLI. (8) DEC-L6 "everything editable after creation" implemented + tested: the wizard reopens with CURRENT values and re-provisions idempotently (multi-crop soft-remove/reactivate, license add/remove, feature toggles as audited settings changes, history never retro-deleted — `apps/core/provisioning.py`, `apps/farm/wizard.py`, `tests/test_wizard_flows.py`, `tests/test_provision_company.py`). (9) DEC-L22 CANNACHAIN S.A.S. RUC 1793125212001 now stated in the wave's real-tenant fixtures (provisioned as a real multi-crop tenant through the same domain engine). Also landed in the wave: AM 003-2025 seven-license catalog + capability gate matrix as DATA (`apps/directory/license_catalog.py` + seeded rows, gate enforced at the command layer, audited refusals, license refs on gated events), multi-crop process packs incl. cannabis (can_*) + hemp (hmp_*) chains and configurable per-segment THC thresholds (strict `value < limit`, Ecuador ≤ 1.0 cap) |
 | 1.0 | 2026-12-08 | SomaFoodTracking project team | Initial issue — the authoritative, complete record of every owner ruling of the project conversation: decision register DEC-L1…DEC-L24 (reality rule, no dead-end forms, TDD + quality gates, Odoo/Soma truth split, multi-company by RUC, tenant wizard order, multi-vertical tenants, SomaNetworkCore kernel + vertical products, enterprise-scale rules, locked stack, failsafe/replication, SOMA MARKET, membership monetization (hybrid — DEC-16), restaurants/logistics economics, soma.lat network model, Yachaq AI, Voyant predictions, 28-vertical SRI catalog, multi-agent execution, documentation-first process, scope freeze 2026-12-08, first real targets, open-items register, client platform migration to TypeScript); documented-rulings mapping (§4); cross-reference map (§5); honest-gaps register (§6); open-items register (§7); ISO approval block (§8) |
 | 1.1 | 2026-12-08 | SomaFoodTracking project team | **Three new owner decisions (DEC-L25…DEC-L27) appended to the register.** DEC-L25 API framework policy (DRF + drf-spectacular kept for existing console/portal/interop APIs; Django Ninja for the new SomaNetworkCore public API + Yachaq AI tool boundary; OpenAPI → TypeScript codegen via openapi-typescript into soma-ts; one auth stack). DEC-L26 Rust seam policy (Rust as a scalpel: hash-chain/Merkle verification engine behind PyO3/maturin with conformance tests, measured Kafka hot paths, edge firmware; Fabric chaincode is Go/TS; everything else Python/TypeScript). DEC-L27 algorithms live in Voyant (all algorithms — pricing, proximity/matching, demand/price prediction, economic-equilibrium calibration, sensor aggregation — managed in Voyant as versioned artifacts; SomaNetworkCore consumes and enforces, records applied rate version on every transaction; governance values never touched by Voyant; last-published-version fallback; "Voyant computes · Soma decides & records · Odoo charges · Fabric proves"). §4 mapping extended; §6 honest-gaps register annotated: gaps 1–13 marked **closure in flight** via the concurrent `docs/31` re-land (v1.3–v1.8 content) and `docs/35_MODULE_WORK_REGISTRATION.md` |
 | 1.3 | 2026-12-08 | SomaFoodTracking project team | **§6 gap register re-verified against disk (evidence-based closure).** After the SFT-31 v1.8 re-land, SFT-35 creation, the OI-12 sweep and the SFT-31 micro-sweep (5 stale Flutter mentions → TypeScript): gaps 1–6, 10, 13 CLOSED with on-disk evidence; gaps 7, 8, 9, 11 remain OPEN (closure expected with WS-PROD wizard wave and WS-CORE quality/CI); gap 12 = genuinely open DEC-L23 questions tracked in §7. Honest history note: an earlier agent report claiming SFT-31 at "v1.7 / 3,774 lines" was a false overclaim — disk was at v1.3; verified before and after every write since |
@@ -184,14 +185,25 @@ board creation and the OI-12 docs sweep. Each row closed only where grep evidenc
     (yield, harvest window, irrigation, pest/disease, quality, demand/price, delivery time).
  6. ✅ **CLOSED (2026-12-08)** **DEC-L16 detail** — the AI tool-registry convention: now in
     SFT-31 §8.5 (tool · module · SpiceDB permission · side effects · idempotency · audit).
- 7. **[OPEN — verified]** **DEC-L5 detail** — SMTP/console-fallback credential-delivery wording
-    exists only in this log; closure expected with the wizard/provisioning wave (WS-PROD).
- 8. **[OPEN — partially closed]** **DEC-L6 detail** — the feature-toggle matrix landed (SFT-32 §4),
-    but the explicit "everything editable after creation" guarantee belongs to the wizard spec;
-    closure expected with WS-PROD.
- 9. **[OPEN — verified]** **DEC-L22** — CANNACHAIN S.A.S. + RUC 1793125212001 is recorded in this
-    log but appears in no other issued doc (verified: 0 hits in SFT-31/32/33); to be stated in
-    the wizard/provisioning wave's real-tenant fixtures.
+ 7. ✅ **CLOSED (2026-12-08, WS-PROD)** **DEC-L5 detail** — SMTP/console-fallback
+    credential-delivery wording now exists in code AND in the operator UI: real SMTP seam
+    `SOMA_SMTP_*` in `apps/core/mailer.py` (sent / console / failed — a configured-but-failing
+    relay FAILS CLOSED, success is never faked), surfaced verbatim in the wizard's users step and
+    the provisioning report (`apps/farm/templates/farm/sysadmin_wizard.html`,
+    `apps/farm/wizard.py` + `apps/core/management/commands/provision_company.py` report the same
+    policy). The generated credential never enters the audit trail (SEC-SFT-05).
+ 8. ✅ **CLOSED (2026-12-08, WS-PROD)** **DEC-L6 detail** — the explicit **"everything editable
+    after creation"** guarantee is now implemented and tested: the wizard reopens with the
+    CURRENT provisioned values (`apps/farm/wizard.py::state_from_org`, `?org=<id>`) and saving
+    re-provisions idempotently (`apps/core/provisioning.py::provision_company` — multi-crop
+    soft-remove/reactivate, license add/remove, feature toggles as audited settings changes,
+    history never retro-deleted). Round-trip + idempotency covered by
+    `tests/test_wizard_flows.py` and `tests/test_provision_company.py`.
+ 9. ✅ **CLOSED (2026-12-08, WS-PROD)** **DEC-L22** — CANNACHAIN S.A.S. + RUC 1793125212001 is now
+    stated in the real-tenant fixtures of the wizard/provisioning wave:
+    `tests/test_provision_company.py` + `tests/test_wizard_flows.py` provision it as a REAL
+    tenant (multi-crop cannabis:hemp + cacao, Lic. 3, THC hemp 0.3) through the same domain
+    engine the wizard calls.
 10. ✅ **CLOSED (2026-12-08)** **DEC-L19** — the work registration board exists: SFT-35 (47
     workstreams, fenced paths, sequencing, shared-infra rules, 7-point Definition of Done).
 11. **[OPEN — partially closed]** **DEC-L3 detail** — the five quality gates are enforced in
