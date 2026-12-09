@@ -136,6 +136,8 @@ harness only.
 | `docs/12_ROADMAP.md` | SFT-12 | Phases P1..P6, milestones, dependencies |
 | `docs/13_GLOSSARY.md` | SFT-13 | Terms, acronyms, ID conventions |
 | `docs/adr/ADR-001-ledger-choice.md` | ADR-SFT-001 | Blockchain vs immutable audit trail (decision matrix, deferred decision) |
+| `docs/38_UI_UX_AND_I18N_STANDARD.md` | SFT-38 | UI/UX & i18n normative standard (zero hardcoded strings, es-LA default, centralized design) — BINDING |
+| `AGENTS.md` | — | Agent rules digest — binding for every agent |
 | `docs/adr/ADR-002-reuse-foodtraze.md` | ADR-SFT-002 | Reuse FoodTraze OSS network vs build own traceability engine — **SUPERSEDED** (FoodTraze removed, DEC-L33) |
 | `docs/adr/ADR-003-bridge-only-integration.md` | ADR-SFT-003 | All Odoo access funnels through SOMATECH-ODOO-BRIDGE |
 | `docs/adr/ADR-004-django-stack.md` | ADR-SFT-004 | Modern Django stack + design patterns; OpenTHC features re-implemented, not adopted as code |

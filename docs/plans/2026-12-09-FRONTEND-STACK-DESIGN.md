@@ -155,6 +155,16 @@ The two brand sites share one design system; its values **override** any placeho
 - **100% of user-visible strings go through i18n** — no hardcoded UI text anywhere (Django
   templates: gettext; Vue: catalogs). Translation completeness is a build gate
   (`i18n:check` parity + coverage report). Numbers/dates/currency via `Intl` with `es-EC` formats.
+- **CENTRALIZED CATALOGS — ZERO HARDCODED STRINGS (owner ruling 2026-12-09, binding for every
+  agent):** every label, title, placeholder, hint, message and button lives ONLY in a central
+  catalog — Django gettext (`locale/{en,es}/LC_MESSAGES/django.po`) for server-rendered
+  surfaces; `src/i18n/{en,es}.json` for each frontend package. Components and templates
+  reference keys; **inline string literals in code are forbidden**. Enforcement is automated:
+  `scripts/check_i18n_literals.py` scans templates and Vue/TS sources and
+  `tests/test_no_hardcoded_strings.py` enforces a ratchet against
+  `tests/i18n_literals_baseline.json` — any increase in hardcoded strings fails the suite;
+  the baseline only shrinks and the target is zero. A review that adds an inline UI string
+  fails CI; there is no appeal to "it's just one label".
 
 ### 2.4 Settings screen — normative
 
