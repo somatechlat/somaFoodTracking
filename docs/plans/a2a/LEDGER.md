@@ -86,3 +86,7 @@
 ### 2026-12-09 · MiMo-SFT (lead) · WAVE 3 START: frontend stack rebuild (DEC-L34 / SFT-38) · branch main
 - Owner-approved design: docs/plans/2026-12-09-FRONTEND-STACK-DESIGN.md (Vue 3 + Vite + Inertia over Django, soma-ui design system, EN/ES i18n day one, PWA first stores second).
 - Fences pre-claimed in CLAIMS.md (WAVE 3): A=soma-ui/, B=i18n backend+templates, C=soma-console/+soma-pwa/+Inertia wiring. Lead owns root package.json/tsconfig and docs.
+
+### 2026-12-09 · MiMo-SFT-A · LAND: soma-ui design system (WAVE 3, fence A) · branch main
+- Delivered soma-ui/ per SFT-38 §2 contract: 12 components (SCard, SButton, SField w/ auto-wired a11y context, SInput, STextarea, SSelect, SCombobox full keyboard/ARIA/async, STable, SDialog focus-trap, SToast+useToast, SBadge, SSkeleton), --sft-* tokens (dark default + data-theme=light, 8px grid, reduced-motion), Tailwind v4 bridge, vue-i18n component catalogs EN/ES + parity gate.
+- Verified: typecheck clean (strict, no any), 127 vitest tests green (15 files), i18n:check parity OK, lib build 27kB js + 29kB css. No stubs/TODOs. Fence respected (soma-ui/** only).
