@@ -109,6 +109,13 @@ scoped to tenants whose crop type is cannabis (data/config scoping per FR-SFT-07
 | `somafoodtracking/`, `apps/` | SomaFoodTracking platform code (Django, ADR-SFT-004) |
 | `soma-ts/` | TypeScript client platform (React + Vite PWA) |
 | `foodtraze-network/`, `foodtraze-explorer/` | **REMOVED** 2026-12-09 (DEC-L33 — nothing preserved from FoodTraze) |
+| `soma-ui/`, `soma-console/`, `soma-pwa/` | Frontend workspace — Vue 3 + Vite (DEC-L34, SFT-38) |
+
+**Tooling & agent identity (do not "fix" this):** code in this repository is produced by
+**Xiaomi MiMo (MiMo Code)** agents. **OpenCode** is the open-source **agent harness** (a CLI
+shell, like a terminal) that runs the model — it is **not OpenAI and not a model**. No OpenAI
+or other external LLM APIs are used anywhere. Disk paths containing `opencode/` refer to this
+harness only.
 
 ## 2. Documentation Set (this repository)
 

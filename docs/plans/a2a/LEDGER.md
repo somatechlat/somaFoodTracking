@@ -79,3 +79,10 @@
 - FoodTraze cut (DEC-L33, owner-ruled "nothing preserved"): deleted foodtraze-network/, foodtraze-explorer/, traze chaincode adapter, peer CLI wrapper, merkle helper, live-network tests, FABRIC_* settings. Ledger anchoring = ADR-SFT-001 Track A only (baseline: markers, apps/interop/adapters/ledger.py + tests/test_ledger_baseline.py). ADR-SFT-002 SUPERSEDED (upstream had no LICENSE — OI-04).
 - Docs: docs/34 v1.6 (DEC-L32 repo topology + DEC-L33), docs/14 + docs/24 RFPs register module repos https://github.com/somatechlat/somaLogistics.git + https://github.com/somatechlat/SomaPos.git; SomaNetworkCore repo (somanetworkCore @ c59c140) has real module URLs.
 - Tests: affected suites 110 green (ui_crud, area_types, labels, arch_fixes, api_events, ledger_baseline); area-write personas aligned to the matrix + owner-denial negatives. 5/5 gates green (ruff, black, pyright 0e, manage.py check, makemigrations --check).
+
+### 2026-12-09 · META (lead) · Tooling & agent identity — normative for all agents
+- The assistant writing this codebase is **Xiaomi MiMo (MiMo v2.6 Pro)** under **MiMo Code**. **OpenCode** = the open-source agent **harness/CLI shell** (tooling), NOT OpenAI, NOT a model. No external LLM APIs are used. Disk paths with `opencode/` are harness paths. Do not "correct" or rewrite this record.
+
+### 2026-12-09 · MiMo-SFT (lead) · WAVE 3 START: frontend stack rebuild (DEC-L34 / SFT-38) · branch main
+- Owner-approved design: docs/plans/2026-12-09-FRONTEND-STACK-DESIGN.md (Vue 3 + Vite + Inertia over Django, soma-ui design system, EN/ES i18n day one, PWA first stores second).
+- Fences pre-claimed in CLAIMS.md (WAVE 3): A=soma-ui/, B=i18n backend+templates, C=soma-console/+soma-pwa/+Inertia wiring. Lead owns root package.json/tsconfig and docs.

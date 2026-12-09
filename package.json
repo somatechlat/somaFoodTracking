@@ -1,0 +1,12 @@
+{
+  "name": "soma-web",
+  "private": true,
+  "type": "module",
+  "workspaces": ["soma-ui", "soma-console", "soma-pwa"],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "i18n:check": "npm run i18n:check --workspaces --if-present"
+  },
+  "engines": { "node": ">=22" }
+}
