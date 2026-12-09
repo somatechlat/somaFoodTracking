@@ -68,3 +68,8 @@
 ### 2026-12-09 · MiMo-SFT (lead) · LAND: Wave 1 transport foundation (Kafka/MinIO/Vault + outbox) · branch main
 - Reviewed + committed 0245bfd: compose infra (sft-kafka KRaft, sft-minio + WORM bootstrap sft-evidence COMPLIANCE, sft-vault KV v2) + apps/events (OutboxEvent.emit row-only write path, dispatcher skip_locked/publish-on-ack/DLQ, confluent-kafka + boto3 sha256 integrity + Vault fail-closed seams). 22/22 against the real containers; loud skip when down.
 - Review note: zero TODO/stub/fake markers in apps/events; scope matched the CLAIMS fence exactly.
+
+### 2026-12-09 · MiMo-SFT (lead) · LAND: DEC-L28 AI chat session model (TENANT+USER) · branch main
+- Committed 26897e2: one open AIChatSession per tenant+actor (DB constraint), reused across all capabilities; "Clear chat history" in /ai/settings is the only clear path (POST /api/v1/ai/session/reset + legacy /ai/ask/end); honest closed_remote_pending + automatic retry; per-visitor TrustQR identity (sft_visitor cookie); audit never references an uncommitted session.
+- Live proof on agente.soma.lat: in-window recall ✓, window reuse ✓, clear ✓, fresh window answers UNKNOWN ✓. Cross-chat persistence plugins (_memory, _promptinclude) disabled for the somafoodtracking profile+project ONLY (other systems untouched).
+- Gates: ruff/black/pyright 0 errors in fence; tests/test_ai.py 18 passed + 1 live-skipped (serialized on the shared test DB, never forced).
