@@ -4,8 +4,12 @@
 # NAMING CONVENTION — containers are sft-<role>, images sft/<role>, network
 # sft-net, volumes sft-*. Nothing of the system runs outside this cluster.
 #
-# Secrets (SEC-SFT-06): credentials live ONLY in somafoodtracking/secrets.json,
-# mounted read-only. No credentials are passed via environment anywhere.
+# Secrets (SEC-SFT-06): application credentials live ONLY in
+# somafoodtracking/secrets.json, mounted read-only. One deliberate exception:
+# the event-transport bootstrap (Kafka/MinIO/Vault credentials below) is passed
+# via environment as DEV-ONLY values — production replaces them with dynamic
+# secrets from Vault (docs/30 §3.1.4) and the Python clients fail closed when
+# they are missing.
 name: sft
 
 services:
@@ -56,12 +60,23 @@ services:
     environment:
       SOMA_ENV: dev            # staging/prod: switch here (one place)
       SOMA_ALLOWED_HOSTS: localhost,127.0.0.1,sft-edge
+      # Event transport (docs/30 §3) — dev bootstrap values, fail-closed clients.
+      SOMA_KAFKA_BOOTSTRAP: sft-kafka:29092
+      SOMA_S3_ENDPOINT: http://sft-minio:9000
+      SOMA_S3_KEY: ${SOMA_S3_KEY:-sftminio}
+      SOMA_S3_SECRET: ${SOMA_S3_SECRET:-sftminio-dev-secret}
+      SOMA_S3_EVIDENCE_BUCKET: ${SOMA_S3_EVIDENCE_BUCKET:-sft-evidence}
+      VAULT_ADDR: http://sft-vault:8200
+      VAULT_TOKEN: ${VAULT_TOKEN:-sft-vault-dev-root}
     volumes:
       - ./somafoodtracking/secrets.json:/app/somafoodtracking/secrets.json:ro
       - sft-static:/app/staticfiles
     depends_on:
       sft-postgres: { condition: service_healthy }
       sft-redis: { condition: service_healthy }
+      sft-kafka: { condition: service_healthy }
+      sft-minio: { condition: service_healthy }
+      sft-vault: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://localhost:8000/api/v1/health"]
       interval: 10s
@@ -81,10 +96,21 @@ services:
     command: celery -A somafoodtracking worker --loglevel=info
     environment:
       SOMA_ENV: dev
+      # Event transport (docs/30 §3) — dev bootstrap values, fail-closed clients.
+      SOMA_KAFKA_BOOTSTRAP: sft-kafka:29092
+      SOMA_S3_ENDPOINT: http://sft-minio:9000
+      SOMA_S3_KEY: ${SOMA_S3_KEY:-sftminio}
+      SOMA_S3_SECRET: ${SOMA_S3_SECRET:-sftminio-dev-secret}
+      SOMA_S3_EVIDENCE_BUCKET: ${SOMA_S3_EVIDENCE_BUCKET:-sft-evidence}
+      VAULT_ADDR: http://sft-vault:8200
+      VAULT_TOKEN: ${VAULT_TOKEN:-sft-vault-dev-root}
     volumes:
       - ./somafoodtracking/secrets.json:/app/somafoodtracking/secrets.json:ro
     depends_on:
       sft-api: { condition: service_healthy }
+      sft-kafka: { condition: service_healthy }
+      sft-minio: { condition: service_healthy }
+      sft-vault: { condition: service_healthy }
     networks: [sft-net]
 
   sft-beat:
@@ -96,10 +122,21 @@ services:
     command: celery -A somafoodtracking beat --loglevel=info
     environment:
       SOMA_ENV: dev
+      # Event transport (docs/30 §3) — dev bootstrap values, fail-closed clients.
+      SOMA_KAFKA_BOOTSTRAP: sft-kafka:29092
+      SOMA_S3_ENDPOINT: http://sft-minio:9000
+      SOMA_S3_KEY: ${SOMA_S3_KEY:-sftminio}
+      SOMA_S3_SECRET: ${SOMA_S3_SECRET:-sftminio-dev-secret}
+      SOMA_S3_EVIDENCE_BUCKET: ${SOMA_S3_EVIDENCE_BUCKET:-sft-evidence}
+      VAULT_ADDR: http://sft-vault:8200
+      VAULT_TOKEN: ${VAULT_TOKEN:-sft-vault-dev-root}
     volumes:
       - ./somafoodtracking/secrets.json:/app/somafoodtracking/secrets.json:ro
     depends_on:
       sft-api: { condition: service_healthy }
+      sft-kafka: { condition: service_healthy }
+      sft-minio: { condition: service_healthy }
+      sft-vault: { condition: service_healthy }
     networks: [sft-net]
 
   sft-web:
@@ -135,10 +172,123 @@ services:
       sft-web: { condition: service_healthy }
     networks: [sft-net]
 
+  # --- Event transport (docs/30 §3.1.1/§3.1.3/§3.1.4, Wave 1) --------------
+  # Replication is DATA-DRIVEN env, never prose: SOMA_KAFKA_RF /
+  # SOMA_KAFKA_MIN_ISR default to the dev topology (RF 1 / min-ISR 1) and are
+  # promoted to the production posture (RF 3 / min-ISR 2, unclean leader
+  # election OFF) by setting the same variables — config-only promotion.
+
+  sft-kafka:
+    image: apache/kafka:3.7.0
+    container_name: sft-kafka
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
+    environment:
+      CLUSTER_ID: U0ZUX0tBRkZBMDAwMDAwMQ
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: controller,broker
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@sft-kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # PLAINTEXT = in-cluster (containers use sft-kafka:29092);
+      # PLAINTEXT_HOST = host tooling/tests (127.0.0.1:9092).
+      KAFKA_LISTENERS: CONTROLLER://:9093,PLAINTEXT://:29092,PLAINTEXT_HOST://:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://sft-kafka:29092,PLAINTEXT_HOST://127.0.0.1:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      # RF / min-ISR from env (dev 1/1, prod 3/2 — docs/30 §3.1.1).
+      KAFKA_DEFAULT_REPLICATION_FACTOR: ${SOMA_KAFKA_RF:-1}
+      KAFKA_MIN_INSYNC_REPLICAS: ${SOMA_KAFKA_MIN_ISR:-1}
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: ${SOMA_KAFKA_RF:-1}
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: ${SOMA_KAFKA_RF:-1}
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: ${SOMA_KAFKA_MIN_ISR:-1}
+      KAFKA_NUM_PARTITIONS: ${SOMA_KAFKA_TOPIC_PARTITIONS:-3}
+      KAFKA_UNCLEAN_LEADER_ELECTION_ENABLE: "false"   # OFF in every topology
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"        # topics created explicitly
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xmx512m -Xms256m
+    ports:
+      - "127.0.0.1:9092:9092"   # host tooling only; cluster uses sft-kafka:29092
+    volumes:
+      - sft-kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:29092 --list >/dev/null 2>&1"]
+      interval: 30s
+      timeout: 60s   # real broker query (JVM CLI) — generous but honest budget
+      retries: 5
+      start_period: 20s
+    networks: [sft-net]
+
+  sft-minio:
+    image: minio/minio:RELEASE.2025-07-23T15-54-02Z
+    container_name: sft-minio
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${SOMA_S3_KEY:-sftminio}
+      MINIO_ROOT_PASSWORD: ${SOMA_S3_SECRET:-sftminio-dev-secret}
+    ports:
+      - "127.0.0.1:9000:9000"   # S3 API (host tooling; cluster uses sft-minio:9000)
+      - "127.0.0.1:9001:9001"   # console (dev convenience)
+    volumes:
+      - sft-minio-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [sft-net]
+
+  # One-shot bootstrap: bucket sft-evidence with versioning + object-lock in
+  # COMPLIANCE mode (WORM evidence store, docs/30 §3.1.3/§3.4).
+  sft-minio-init:
+    image: minio/mc:RELEASE.2025-07-21T05-28-08Z
+    container_name: sft-minio-init
+    restart: "no"   # one-shot job — a restart policy would loop it forever
+    entrypoint: ["/bin/sh", "/bootstrap/bootstrap-evidence.sh"]
+    environment:
+      MINIO_ENDPOINT: http://sft-minio:9000
+      SOMA_S3_KEY: ${SOMA_S3_KEY:-sftminio}
+      SOMA_S3_SECRET: ${SOMA_S3_SECRET:-sftminio-dev-secret}
+      SOMA_S3_EVIDENCE_BUCKET: ${SOMA_S3_EVIDENCE_BUCKET:-sft-evidence}
+      SOMA_OBJECT_LOCK_RETENTION: ${SOMA_OBJECT_LOCK_RETENTION:-30d}
+    volumes:
+      - ./deploy/minio/bootstrap-evidence.sh:/bootstrap/bootstrap-evidence.sh:ro
+    depends_on:
+      sft-minio: { condition: service_healthy }
+    networks: [sft-net]
+
+  sft-vault:
+    image: hashicorp/vault:1.18.2
+    container_name: sft-vault
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
+    # DEV MODE only: single node, in-memory, unsealed, root token from env.
+    # Production = HA Raft + KMS auto-unseal + seal-on-failure + audit device,
+    # never `server -dev` (docs/30 §3.1.4; reference config
+    # deploy/vault/vault-prod-raft.hcl).
+    command: server -dev -dev-root-token-id=${VAULT_TOKEN:-sft-vault-dev-root} -dev-listen-address=0.0.0.0:8200
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+    ports:
+      - "127.0.0.1:8200:8200"   # host tooling; cluster uses sft-vault:8200
+    healthcheck:
+      test: ["CMD-SHELL", "vault status >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks: [sft-net]
+
 volumes:
   somafoodtracking-pgdata:
     external: true             # original data volume, adopted (no data loss)
   sft-static:
+  sft-kafka-data:
+  sft-minio-data:
 
 networks:
   sft-net:

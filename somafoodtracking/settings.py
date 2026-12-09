@@ -62,6 +62,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.interop.tasks.dispatch_outbox",
         "schedule": 60.0,
     },
+    # Kafka outbox pump (docs/30 §3.1.6): drain OutboxEvent rows to Kafka every minute.
+    "dispatch-events-outbox": {
+        "task": "apps.events.tasks.dispatch_outbox",
+        "schedule": 60.0,
+    },
 }
 
 # --- Cache (login rate limiting, SFT-09 §5). Shared in staging/prod. ---
@@ -108,6 +113,8 @@ INSTALLED_APPS = [
     "apps.gs1",
     "apps.pos",
     "apps.agri",
+    # Event transport (docs/30 §3): transactional outbox -> Kafka + MinIO/Vault seams.
+    "apps.events",
 ]
 
 MIDDLEWARE = [
@@ -244,4 +251,37 @@ SOMA = {
         ).split(",")
         if o.strip()
     ],
+}
+
+# --- Event transport: Kafka + MinIO + Vault (docs/30 §3.1.1/§3.1.3/§3.1.4) ---
+# Topology and knobs only — every value is env-driven so the same code runs on
+# the dev machine and in production (docs/30 §3: config-only promotion). The
+# S3/Vault clients FAIL CLOSED: empty credentials or an unreachable endpoint
+# raise an explicit error — never a silent default. Transport credentials are
+# injected by docker-compose (dev) / the secret broker (prod); `secrets.json`
+# remains the source for application secrets (SEC-SFT-06).
+SOMA_EVENTS = {
+    # Kafka (partition key = tenant/RUC; RF/min-ISR data-driven, docs/30 §3.1.1).
+    "KAFKA_BOOTSTRAP": os.environ.get("SOMA_KAFKA_BOOTSTRAP", "127.0.0.1:9092"),
+    "KAFKA_EVENTS_TOPIC": os.environ.get("SOMA_KAFKA_EVENTS_TOPIC", "soma.events"),
+    "KAFKA_DLQ_TOPIC": os.environ.get("SOMA_KAFKA_DLQ_TOPIC", "soma.events.dlq"),
+    "KAFKA_TOPIC_PARTITIONS": int(os.environ.get("SOMA_KAFKA_TOPIC_PARTITIONS", "3")),
+    "KAFKA_RF": int(os.environ.get("SOMA_KAFKA_RF", "1")),  # prod: 3 (docs/30 §3.1.1)
+    "KAFKA_MIN_ISR": int(os.environ.get("SOMA_KAFKA_MIN_ISR", "1")),  # prod: 2
+    "KAFKA_MESSAGE_TIMEOUT_MS": int(os.environ.get("SOMA_KAFKA_MESSAGE_TIMEOUT_MS", "10000")),
+    # Outbox dispatcher (retry with exponential backoff, then dead-letter).
+    "OUTBOX_MAX_ATTEMPTS": int(os.environ.get("SOMA_OUTBOX_MAX_ATTEMPTS", "5")),
+    "OUTBOX_BACKOFF_BASE_S": float(os.environ.get("SOMA_OUTBOX_BACKOFF_BASE_S", "5")),
+    "OUTBOX_BATCH_SIZE": int(os.environ.get("SOMA_OUTBOX_BATCH_SIZE", "100")),
+    # MinIO evidence store (versioning + object-lock WORM, bucket sft-evidence).
+    "S3_ENDPOINT": os.environ.get("SOMA_S3_ENDPOINT", "http://127.0.0.1:9000"),
+    "S3_KEY": os.environ.get("SOMA_S3_KEY", ""),
+    "S3_SECRET": os.environ.get("SOMA_S3_SECRET", ""),
+    "S3_EVIDENCE_BUCKET": os.environ.get("SOMA_S3_EVIDENCE_BUCKET", "sft-evidence"),
+    "S3_REGION": os.environ.get("SOMA_S3_REGION", "us-east-1"),
+    # Vault KV v2 (dev-mode server in compose; prod = Raft + auto-unseal, docs/30).
+    "VAULT_ADDR": os.environ.get("VAULT_ADDR", ""),
+    "VAULT_TOKEN": os.environ.get("VAULT_TOKEN", ""),
+    "VAULT_KV_MOUNT": os.environ.get("SOMA_VAULT_KV_MOUNT", "secret"),
+    "VAULT_TIMEOUT_S": float(os.environ.get("SOMA_VAULT_TIMEOUT_S", "5")),
 }

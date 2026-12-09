@@ -16,6 +16,9 @@ dependencies = [
     "uvicorn>=0.34", # ASGI (NFR-SFT-07)
     "certifi>=2026.11.20",
     "openpyxl>=3.1.5",
+    # Event transport (docs/30 §3): Kafka producer/consumer + S3 (MinIO) client.
+    "confluent-kafka>=2.6", # librdkafka-based real client (idempotent producer, acks=all)
+    "boto3>=1.35", # S3 API — MinIO evidence store (versioning + object-lock WORM)
 ]
 
 [dependency-groups]
