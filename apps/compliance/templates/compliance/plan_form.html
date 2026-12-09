@@ -1,25 +1,25 @@
 {% extends "portal/base.html" %}
-{% block title %}Traceability plan · {{ org.name }}{% endblock %}
+{% load i18n l10n %}
+{% block title %}{% translate "Traceability plan" %} · {{ org.name }}{% endblock %}
 {% block content %}
 <div class="hero">
-  <h1>Traceability plan</h1>
-  <p>{{ org.name }} — FSMA 204 record (21 CFR 1.1315) · role: {{ membership.get_role_display|default:membership.role }}</p>
+  <h1>{% translate "Traceability plan" %}</h1>
+  <p>{{ org.name }} — {% translate "FSMA 204 record" %} ({% translate "21 CFR 1.1315" %}) · {% translate "role:" %} {{ membership.get_role_display|default:membership.role }}</p>
   <div class="mono">
     <a href="/farm/farm/{{ org.id }}" style="color:#fff;">← {{ org.name }}</a>
-    · plan updated {{ plan.updated_at|date:"Y-m-d H:i" }} UTC
+    · {% translate "plan updated" %} {{ plan.updated_at|date:"SHORT_DATETIME_FORMAT" }} {% translate "UTC" %}
   </div>
 </div>
 
 <div class="card">
-  <h2>FDA sortable spreadsheet <span class="chip">21 CFR 1.1455</span></h2>
-  <p style="color:var(--soma-text-soft);">Electronic sortable spreadsheet with one tab per CTE,
-     built from the live event chain (official FDA template columns). Ready for a data request.</p>
+  <h2>{% translate "FDA sortable spreadsheet" %} <span class="chip">{% translate "21 CFR 1.1455" %}</span></h2>
+  <p style="color:var(--soma-text-soft);">{% translate "Electronic sortable spreadsheet with one tab per CTE, built from the live event chain (official FDA template columns). Ready for a data request." %}</p>
   <a class="theme-toggle" style="background:var(--soma-primary);color:#fff;border:none;padding:10px 22px;display:inline-block;"
-     href="/compliance/plan/{{ org.id }}/fda-spreadsheet">Download .xlsx</a>
+     href="/compliance/plan/{{ org.id }}/fda-spreadsheet">{% translate "Download .xlsx" %}</a>
 </div>
 
 <div class="card">
-  <h2>Plan content</h2>
+  <h2>{% translate "Plan content" %}</h2>
   {% if error %}<p style="color:var(--soma-primary);font-weight:600;">{{ error }}</p>{% endif %}
   {% if membership.can_manage %}
   <form method="post">
@@ -30,27 +30,27 @@
       {% if field.help_text %}<small style="color:var(--soma-text-soft);">{{ field.help_text }}</small>{% endif %}
     </p>
     {% endfor %}
-    <button type="submit" class="theme-toggle" style="background:var(--soma-primary);color:#fff;border:none;padding:10px 22px;width:100%;cursor:pointer;">Save plan</button>
+    <button type="submit" class="theme-toggle" style="background:var(--soma-primary);color:#fff;border:none;padding:10px 22px;width:100%;cursor:pointer;">{% translate "Save plan" %}</button>
   </form>
   {% else %}
-  <p><b>FTL identification:</b> {{ plan.ftl_identification|default:"—" }}</p>
-  <p><b>Procedures:</b> {{ plan.procedures|default:"—" }}</p>
-  <p><b>TLC assignment method:</b> {{ plan.tlc_assignment_method|default:"—" }}</p>
-  <p><b>Farm map:</b> {{ plan.farm_map_description|default:"—" }}</p>
-  <p><b>Point of contact:</b> {{ plan.poc_name|default:"—" }} · {{ plan.poc_email }} · {{ plan.poc_phone }}</p>
+  <p><b>{% translate "FTL identification:" %}</b> {{ plan.ftl_identification|default:"—" }}</p>
+  <p><b>{% translate "Procedures:" %}</b> {{ plan.procedures|default:"—" }}</p>
+  <p><b>{% translate "TLC assignment method:" %}</b> {{ plan.tlc_assignment_method|default:"—" }}</p>
+  <p><b>{% translate "Farm map:" %}</b> {{ plan.farm_map_description|default:"—" }}</p>
+  <p><b>{% translate "Point of contact:" %}</b> {{ plan.poc_name|default:"—" }} · {{ plan.poc_email }} · {{ plan.poc_phone }}</p>
   {% endif %}
 </div>
 
 <div class="card">
-  <h2>Farm map <span class="chip">{{ fields|length }} field block{{ fields|pluralize }}</span></h2>
+  <h2>{% translate "Farm map" %} <span class="chip">{% if fields|length == 1 %}{{ fields|length |localize }} {% translate "field block" %}{% else %}{{ fields|length |localize }} {% translate "field blocks" %}{% endif %}</span></h2>
   <ul class="link-list">
     {% for f in fields %}
-    <li>{{ f.name }} <span class="chip">{{ f.code|default:"no code" }}</span>
+    <li>{{ f.name }} <span class="chip">{% translate "no code" as NO_CODE %}{{ f.code|default:NO_CODE }}</span>
       {% if f.latitude != None and f.longitude != None %}
-      <span class="mono">geo: {{ f.latitude }}, {{ f.longitude }}</span>
-      {% else %}<span class="chip">no geo coordinates</span>{% endif %}</li>
+      <span class="mono">{% translate "geo:" %} {{ f.latitude|unlocalize }}, {{ f.longitude|unlocalize }}</span>
+      {% else %}<span class="chip">{% translate "no geo coordinates" %}</span>{% endif %}</li>
     {% empty %}
-    <li>No field blocks registered.</li>
+    <li>{% translate "No field blocks registered." %}</li>
     {% endfor %}
   </ul>
 </div>

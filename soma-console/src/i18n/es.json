@@ -1,0 +1,320 @@
+{
+  "app": {
+    "title": "Consola SomaFoodTracking"
+  },
+  "shell": {
+    "product": "SomaNetworkCore",
+    "mainNavigation": "Navegación principal",
+    "language": "Idioma",
+    "languageEnglish": "English",
+    "languageSpanish": "Español",
+    "signedInAs": "Sesión iniciada como {name}",
+    "sysAdmin": "ADMIN DEL SISTEMA",
+    "platformScope": "Plataforma"
+  },
+  "nav": {
+    "overview": "Resumen",
+    "companies": "Empresas",
+    "wizard": "Nueva empresa (asistente)",
+    "settings": "Ajustes"
+  },
+  "overview": {
+    "title": "Resumen de la plataforma",
+    "subtitle": "Empresas, asignaciones de módulos y aprovisionamiento en la red.",
+    "companies": {
+      "title": "Empresas",
+      "total": "Empresas totales",
+      "active": "Activas",
+      "inactive": "Inactivas"
+    },
+    "modules": {
+      "title": "Asignaciones de módulos",
+      "active": "Asignaciones activas",
+      "suspended": "Suspendidas",
+      "usageTitle": "Asignaciones activas por módulo",
+      "usageEmpty": "Aún no hay asignaciones de módulos."
+    },
+    "pending": {
+      "title": "Aprovisionamiento pendiente",
+      "subtitle": "Empresas sin organización, responsable o asignaciones de módulos.",
+      "count": "{count} empresa pendiente | {count} empresas pendientes",
+      "none": "Todas las empresas tienen organización, responsable y asignaciones de módulos.",
+      "missingLabel": "Falta: {items}",
+      "missing": {
+        "organization": "organización",
+        "owner": "responsable",
+        "modules": "asignaciones de módulos"
+      }
+    }
+  },
+  "companies": {
+    "title": "Empresas",
+    "subtitle": "Identidad, organizaciones, módulos y usuarios de cada empresa.",
+    "kpi": {
+      "companies": "Empresas",
+      "active": "Activas",
+      "organizations": "Organizaciones",
+      "users": "Usuarios",
+      "moduleAssignments": "Asignaciones de módulos"
+    },
+    "table": {
+      "caption": "Empresas de la plataforma",
+      "name": "Empresa",
+      "slug": "Slug",
+      "ruc": "RUC",
+      "organizations": "Orgs",
+      "modules": "Módulos",
+      "users": "Usuarios",
+      "status": "Estado",
+      "createdAt": "Creada",
+      "statusActive": "Activa",
+      "statusInactive": "Inactiva",
+      "modulesEmpty": "ninguno"
+    }
+  },
+  "wizard": {
+    "hero": {
+      "eyebrow": "Aprovisionamiento · SomaNetworkCore",
+      "title": "Nueva empresa",
+      "lead": "Crea la empresa completa en un solo flujo: identidad RUC, industria, sistemas de cultivo, licencias cannabis (AM 003-2025), módulos y responsable. Todo se valida y se guarda con el servicio de aprovisionamiento."
+    },
+    "stepOf": "PASO {current} / {total}",
+    "stepper": {
+      "label": "Pasos del asistente"
+    },
+    "steps": {
+      "company": {
+        "title": "Empresa",
+        "lead": "Identidad legal: RUC con verificación en vivo del SRI."
+      },
+      "industry": {
+        "title": "Industria",
+        "lead": "La vertical principal del catálogo SRI y sus verticales secundarias."
+      },
+      "verticals": {
+        "title": "Detalles de vertical",
+        "lead": "Sistemas de cultivo, segmentos cannabis, licencias AM 003-2025 y límites de THC."
+      },
+      "modules": {
+        "title": "Módulos",
+        "lead": "Módulos del producto primero (DEC-L30): el producto se centra en ellos."
+      },
+      "users": {
+        "title": "Usuarios",
+        "lead": "El primer usuario (responsable) y la entrega de credenciales."
+      },
+      "review": {
+        "title": "Revisión y guardado",
+        "lead": "Revisa la especificación completa y guarda con el servicio de aprovisionamiento."
+      }
+    },
+    "nav": {
+      "back": "Atrás",
+      "next": "Siguiente"
+    },
+    "company": {
+      "rucLabel": "RUC",
+      "rucHint": "13 dígitos — se verifica en vivo contra el SRI.",
+      "rucPlaceholder": "1793125212001",
+      "lookup": "Consultar SRI",
+      "legalNameLabel": "Razón social",
+      "legalNamePlaceholder": "Nombre legal de la empresa",
+      "erpLabel": "Referencia ERP",
+      "erpHint": "Opcional — referencia del sistema ERP interno.",
+      "erpPlaceholder": "ERP-0001"
+    },
+    "sri": {
+      "ok": "Verificado en vivo con el SRI",
+      "invalid": "RUC estructuralmente inválido",
+      "unavailable": "Consulta SRI no disponible",
+      "facts": {
+        "legalName": "Razón social (SRI)",
+        "taxpayerStatus": "Estado del contribuyente",
+        "taxpayerType": "Tipo de contribuyente",
+        "economicActivity": "Actividad económica",
+        "address": "Dirección"
+      }
+    },
+    "industry": {
+      "primaryLabel": "Industria principal",
+      "primaryHint": "Vertical del catálogo SRI (docs/31 §1.2).",
+      "primaryPlaceholder": "Selecciona la industria",
+      "secondaryLabel": "Verticales secundarias",
+      "secondaryHint": "Opcional — todas las verticales adicionales de la empresa."
+    },
+    "verticals": {
+      "cropsLabel": "Sistemas de cultivo",
+      "cropsHint": "Multi-cultivo: selecciona todos los que apliquen.",
+      "segmentsLabel": "Segmentos cannabis",
+      "segmentsHint": "Cadenas por segmento (hmp_* / can_*) según AM 003-2025.",
+      "thcLabel": "Límites de THC por segmento",
+      "thcHint": "Umbral regulatorio sugerido: {value}.",
+      "licensesLabel": "Licencias AM 003-2025",
+      "licensesHint": "Exactamente siete tipos — completa solo las que la empresa posee (el número real nunca se inventa).",
+      "licenseNumber": "Número de licencia",
+      "licenseIssuer": "Emisor",
+      "licenseIssuedOn": "Fecha de emisión",
+      "licenseExpiresOn": "Fecha de vencimiento",
+      "dateHint": "Formato AAAA-MM-DD.",
+      "datePlaceholder": "aaaa-mm-dd",
+      "capabilitiesLabel": "Puertas de capacidad (cannabis)"
+    },
+    "crops": {
+      "banana": "Banano",
+      "coffee": "Café",
+      "cacao": "Cacao",
+      "cannabis": "Cannabis"
+    },
+    "segments": {
+      "hemp": "Cáñamo — fibras / granos / cadenas CBD (hmp_*)",
+      "medicinal": "Medicinal — ambiente controlado (can_*)",
+      "adult_use": "Uso adulto — ambiente controlado (can_*)"
+    },
+    "license": {
+      "label": "Lic. {n}"
+    },
+    "modules": {
+      "lead": "Los módulos del producto se asignan primero (DEC-L30). Puedes cambiarlos después sin re-aprovisionar."
+    },
+    "features": {
+      "pos": {
+        "name": "Punto de venta (SomaPos)",
+        "hint": "Módulo POS en puerta de finca."
+      },
+      "logistics": {
+        "name": "Logística",
+        "hint": "Despacho, guía 06, POD y rutas de entrega."
+      },
+      "labs": {
+        "name": "Laboratorios",
+        "hint": "LIMS: muestreo, cadena de custodia, analitos, COA y puertas de liberación."
+      },
+      "cannabis": {
+        "name": "Cannabis",
+        "hint": "Vertical cannabis: puertas de licencia (AM 003-2025 Lic. 1-7), THC y seed-to-sale."
+      },
+      "market": {
+        "name": "Mercado",
+        "hint": "Publicación de productos en Soma Market."
+      }
+    },
+    "users": {
+      "lead": "El primer usuario recibe el rol de responsable. La entrega de credenciales es real: SMTP configurado o consola como respaldo (nunca se simula).",
+      "usernameLabel": "Usuario responsable",
+      "usernameHint": "Opcional — sin responsable no se crea usuario ni se entregan credenciales.",
+      "usernamePlaceholder": "propietario",
+      "emailLabel": "Correo del responsable",
+      "emailHint": "Destinatario de la entrega de credenciales.",
+      "emailPlaceholder": "propietario{'@'}empresa.com"
+    },
+    "review": {
+      "save": "Guardar y aprovisionar",
+      "empty": "—"
+    },
+    "errors": {
+      "rucRequired": "El RUC es obligatorio.",
+      "rucFormat": "El RUC debe tener 13 dígitos.",
+      "legalNameRequired": "La razón social es obligatoria.",
+      "industryRequired": "Selecciona la industria principal.",
+      "cannabisSegment": "Selecciona al menos un segmento cannabis.",
+      "thcNumeric": "El límite de THC de {segment} debe ser numérico.",
+      "licenseNumberRequired": "Ingresa el número real de la licencia {code} (nunca se inventa).",
+      "dateIso": "Las fechas de la licencia {code} deben tener formato AAAA-MM-DD.",
+      "ownerUsernameRequired": "Ingresa el usuario del responsable.",
+      "ownerEmailRequired": "Ingresa el correo del responsable.",
+      "ownerEmailInvalid": "El correo del responsable no es válido.",
+      "domain": "No se pudo guardar: {detail}",
+      "transport": "No se pudo conectar con el servidor. Intenta de nuevo."
+    },
+    "report": {
+      "label": "Reporte de aprovisionamiento",
+      "created": "EMPRESA CREADA",
+      "reprovisioned": "RE-APROVISIONADA (idempotente)",
+      "subtitle": "{tenant} quedó lista en la red.",
+      "legalName": "Razón social",
+      "ruc": "RUC",
+      "owner": "Responsable",
+      "ownerNone": "sin responsable",
+      "changes": "Cambios aplicados",
+      "deliveryPolicy": "Entrega de credenciales: SMTP real cuando SOMA_SMTP_* está configurado; consola como respaldo si no (OI-1); un relay configurado pero fallido FALLA CERRADO — el éxito nunca se simula.",
+      "startOver": "Crear otra empresa",
+      "toastSuccess": "Empresa guardada.",
+      "toastError": "No se pudo guardar la empresa.",
+      "invite": {
+        "sent": "Credenciales enviadas",
+        "console": "Credenciales en consola",
+        "failed": "Entrega fallida"
+      }
+    }
+  },
+  "settings": {
+    "hero": {
+      "eyebrow": "Preferencias · SomaNetworkCore",
+      "title": "Ajustes",
+      "lead": "Tu perfil, idioma, tema y credenciales de la consola. Los datos de la empresa son de solo lectura."
+    },
+    "profile": {
+      "title": "Perfil",
+      "lead": "Identidad de la cuenta en la consola.",
+      "username": "Usuario",
+      "displayName": "Nombre para mostrar",
+      "email": "Correo electrónico",
+      "role": "Rol",
+      "save": "Guardar cambios",
+      "toastSaved": "Perfil actualizado.",
+      "errors": {
+        "emailInvalid": "El correo electrónico no es válido.",
+        "displayNameTooLong": "El nombre no puede superar los 200 caracteres."
+      },
+      "roles": {
+        "tenant_admin": "Administrador de la empresa",
+        "logistics_operator": "Operador logístico",
+        "process_operator": "Operador de proceso",
+        "quality_inspector": "Inspector de calidad",
+        "field_operator": "Operador de campo",
+        "auditor": "Auditor (solo lectura)"
+      }
+    },
+    "language": {
+      "title": "Idioma",
+      "lead": "Se guarda en tu perfil y se aplica a toda la consola (Español es el predeterminado)."
+    },
+    "theme": {
+      "title": "Tema",
+      "lead": "Apariencia de la consola: oscuro, claro o el del sistema.",
+      "picker": "Tema de la interfaz",
+      "followSystem": "Seguir el sistema",
+      "followSystemHint": "Usar el tema claro u oscuro del sistema operativo."
+    },
+    "password": {
+      "title": "Contraseña",
+      "lead": "Solo las cuentas con contraseña local pueden cambiarla aquí (OIDC es la identidad principal — SEC-SFT-01).",
+      "current": "Contraseña actual",
+      "new": "Nueva contraseña",
+      "confirm": "Confirmar nueva contraseña",
+      "submit": "Cambiar contraseña",
+      "toastSaved": "Contraseña actualizada.",
+      "errors": {
+        "currentInvalid": "La contraseña actual no es correcta.",
+        "confirmMismatch": "Las contraseñas nuevas no coinciden.",
+        "policy": "La contraseña no cumple la política: {detail}"
+      }
+    },
+    "tenant": {
+      "title": "Empresa",
+      "readOnly": "Solo lectura",
+      "name": "Nombre",
+      "slug": "Slug",
+      "status": "Estado",
+      "organizations": "Organizaciones",
+      "orgName": "Organización",
+      "orgRuc": "RUC",
+      "none": "Sin empresa asignada — alcance de plataforma."
+    },
+    "errors": {
+      "requestFailed": "No se pudo procesar la solicitud. Intenta de nuevo.",
+      "transport": "No se pudo contactar al servidor. Intenta de nuevo.",
+      "toastError": "No se pudo completar la operación."
+    }
+  }
+}

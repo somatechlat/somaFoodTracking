@@ -236,7 +236,7 @@ class TestSensorConsole:
         res = console["client"].get(f"/farm/sensors?org={console['org'].id}")
         assert res.status_code == 200
         content = res.content.decode()
-        assert "Sensor registry" in content
+        assert "Registro de sensores" in content
         assert "Device ID (hardware EUI)" in content  # explicit label rendered
         assert "Metric it measures" in content
 
@@ -297,6 +297,6 @@ class TestSensorConsole:
         res = console["client"].get(f"/farm/land?org={console['org'].id}")
         assert res.status_code == 200
         content = res.content.decode()
-        assert "Show sensors" in content
+        assert "Mostrar sensores" in content
         assert "sensor-geo-data" in content
         assert "Map probe" in content  # real sensor rendered into the map layer

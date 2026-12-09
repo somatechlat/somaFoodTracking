@@ -1,12 +1,14 @@
 {# SPDX-License-Identifier: Apache-2.0 #}
 {% load static %}
+{% load i18n %}
+{% get_current_language as CURRENT_LANGUAGE %}
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="{{ CURRENT_LANGUAGE }}" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token }}">
-  <title>{% block title %}SomaNetworkCore{% endblock %} · platform kernel</title>
+  <title>{% block title %}{% translate "SomaNetworkCore" %}{% endblock %} · {% translate "platform kernel" %}</title>
   <script>
     // Theme pre-paint (DARK/LIGHT toggle, SFT-03) — never flash.
     try {
@@ -15,24 +17,41 @@
     } catch (e) {}
   </script>
   <link rel="stylesheet" href="{% static 'farm/soma-ui.css' %}">
+  <style>
+    /* Compact EN | ES language switcher (SFT-38 i18n). */
+    .lang-switch { display: inline-flex; align-items: center; gap: 4px; margin: 6px 0; }
+    .lang-btn {
+      border: 1px solid transparent; background: transparent; color: var(--muted, #9a9a9a);
+      border-radius: 999px; padding: 5px 8px; font-size: .8rem; cursor: pointer; line-height: 1;
+    }
+    .lang-btn:hover, .lang-btn.active { border-color: var(--accent); color: var(--accent); }
+    .lang-sep { color: var(--muted, #9a9a9a); font-size: .8rem; }
+  </style>
 </head>
 <body>
 <div class="shell">
   <nav class="side">
-    <div class="brand"><span class="dot"></span> Soma<span style="color:var(--accent)">NetworkCore</span></div>
+    <div class="brand"><span class="dot"></span> {% translate "Soma" %}<span style="color:var(--accent)">{% translate "NetworkCore" %}</span></div>
     {% for item in soma_menu_kernel %}
-    <a class="nav {% if nav == item.id %}active{% endif %}" href="{% url item.url_name %}">{{ item.icon }} {{ item.label }}</a>
+    <a class="nav {% if nav == item.id %}active{% endif %}" href="{% url item.url_name %}">{{ item.icon }} {% translate item.label %}</a>
     {% endfor %}
     <div class="spacer"></div>
-    <button class="theme-toggle" id="theme-btn" type="button">☀️ LIGHT</button>
+    <form class="lang-switch" action="{% url 'set_language' %}" method="post">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" name="language" value="en" class="lang-btn {% if CURRENT_LANGUAGE|slice:':2' == 'en' %}active{% endif %}" aria-label="{% translate 'English' as tval %}{{ tval }}">{% translate "EN" %}</button>
+      <span class="lang-sep" aria-hidden="true">|</span>
+      <button type="submit" name="language" value="es" class="lang-btn {% if CURRENT_LANGUAGE|slice:':2' == 'es' %}active{% endif %}" aria-label="{% translate 'Español' as tval %}{{ tval }}">{% translate "ES" %}</button>
+    </form>
+    <button class="theme-toggle" id="theme-btn" type="button">☀️ {% translate "Light" %}</button>
     <div class="who">
       <div class="av">{{ user.display_name|default:user.username|slice:":2"|upper }}</div>
       <div>
         <div style="font-weight:650;font-size:13px;">{{ user.display_name|default:user.username }}</div>
-        <div class="soft" style="font-size:11.5px;">SYS ADMIN · platform kernel</div>
+        <div class="soft" style="font-size:11.5px;">{% translate "SYS ADMIN · platform kernel" %}</div>
       </div>
     </div>
-    <a class="nav" href="{% url 'farm-logout' %}">← Sign out</a>
+    <a class="nav" href="{% url 'farm-logout' %}">← {% translate "Sign out" %}</a>
   </nav>
 
   <main class="main">
@@ -45,7 +64,7 @@
     var btn = document.getElementById("theme-btn");
     function label() {
       var dark = document.documentElement.dataset.theme !== "light";
-      btn.textContent = dark ? "☀️ LIGHT" : "🌙 DARK";
+      btn.textContent = dark ? "☀️ {% translate 'Light' %}" : "🌙 {% translate 'Dark' %}";
     }
     btn.addEventListener("click", function () {
       var next = document.documentElement.dataset.theme === "light" ? "dark" : "light";

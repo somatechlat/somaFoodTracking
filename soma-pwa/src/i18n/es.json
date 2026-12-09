@@ -1,0 +1,15 @@
+{
+  "app": {
+    "title": "SomaFoodTracking",
+    "eyebrow": "Aplicación de campo",
+    "lead": "Registro agroalimentario en campo: instalable en el dispositivo y con trabajo sin conexión."
+  },
+  "status": {
+    "title": "Conexión",
+    "label": "Estado de la red",
+    "online": "En línea",
+    "offline": "Sin conexión",
+    "onlineHint": "Conectado al servidor: la aplicación puede intercambiar datos.",
+    "offlineHint": "Sin conexión: el navegador usa los recursos guardados por el service worker."
+  }
+}

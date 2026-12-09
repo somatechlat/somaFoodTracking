@@ -1,0 +1,61 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% load i18n l10n %}
+    <div class="card">
+      <h2>{% translate "Sectors" %}</h2>
+      <div class="seg-list">
+        {% for s in sectors %}
+        <div class="seg-row"><span class="name mono">{{ s.code|default:"—" }}</span>
+          <span style="flex:1;">{{ s.name }}</span>
+          <span class="val">{{ s.facilities.count |localize }} p</span>
+          {% if 'tenant.area.edit' in soma_perms %}
+          <a class="btn sm ghost" href="?org={{ org.id }}&edit_sector={{ s.id }}">✏️</a>
+          <a class="btn sm ghost" href="?org={{ org.id }}&delete_sector={{ s.id }}">🗑</a>
+          {% endif %}
+        </div>
+        {% empty %}
+        <div class="honest">{% translate "No sectors yet — a parcel must sit in a sector before crops can use it." %}</div>
+        {% endfor %}
+      </div>
+      {% if edit_sector and 'tenant.area.edit' in soma_perms %}
+      <h3 style="margin-top:12px;">{% translate "Edit sector" %} · {{ edit_sector.name }}</h3>
+      <form method="post" style="margin-top:12px;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sector_update">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <input type="hidden" name="id" value="{{ edit_sector.id }}">
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ sector_edit_form.name.label_tag }}{{ sector_edit_form.name }}</div>
+          <div>{{ sector_edit_form.code.label_tag }}{{ sector_edit_form.code }}</div>
+        </div>
+        {{ sector_edit_form.description.label_tag }}{{ sector_edit_form.description }}
+        <button class="btn sm" type="submit" style="margin-top:8px;">{% translate "Save sector" %}</button>
+        <a class="btn sm ghost" href="?org={{ org.id }}">{% translate "Cancel" %}</a>
+      </form>
+      {% elif delete_sector and 'tenant.area.edit' in soma_perms %}
+      <h3 style="margin-top:12px;">{% translate "Delete sector" %} · {{ delete_sector.name }}</h3>
+      <p class="soft">{% translate "Deactivates the sector — kept in history and the audit trail, never erased." %}</p>
+      <form method="post" style="margin-top:12px;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sector_delete">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <input type="hidden" name="id" value="{{ delete_sector.id }}">
+        <label for="id_reason_sector">{% translate "Reason" %}</label>
+        <input id="id_reason_sector" name="reason" maxlength="200" required
+               placeholder="{% translate 'e.g. merged into South' as tval %}{{ tval }}">
+        <button class="btn sm" type="submit" style="margin-top:8px;">{% translate "Deactivate sector" %}</button>
+        <a class="btn sm ghost" href="?org={{ org.id }}">{% translate "Cancel" %}</a>
+      </form>
+      {% elif 'tenant.area.register' in soma_perms %}
+      <form method="post" style="margin-top:12px;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="sector_create">
+        <input type="hidden" name="org" value="{{ org.id }}">
+        <div class="grid cols-2" style="margin:0 0 8px;">
+          <div>{{ sector_form.name.label_tag }}{{ sector_form.name }}</div>
+          <div>{{ sector_form.code.label_tag }}{{ sector_form.code }}</div>
+        </div>
+        {{ sector_form.description.label_tag }}{{ sector_form.description }}
+        <button class="btn sm" type="submit" style="margin-top:8px;">{% translate "Add sector" %}</button>
+      </form>
+      {% endif %}
+    </div>

@@ -1,23 +1,22 @@
 {# SPDX-License-Identifier: Apache-2.0 #}
 {% extends "networkcore/base_core.html" %}
-{% block title %}Modules{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Modules" %}{% endblock %}
 {% block content %}
 
 <div class="topbar">
   <div class="hello">
-    <div class="date">SomaNetworkCore · module assignment hub (DEC-L30)</div>
-    <h1>Modules per company</h1>
-    <p class="soft">A module is subscribed per company (<span class="mono">Tenant × Module</span>).
-      Unassigned modules are hidden from that company's console — hidden, never shown-disabled.
-      Assignment is an audited settings change: it never re-provisions and never deletes history.</p>
+    <div class="date">{% translate "SomaNetworkCore · module assignment hub (DEC-L30)" %}</div>
+    <h1>{% translate "Modules per company" %}</h1>
+    <p class="soft">{% translate "A module is subscribed per company (" %}<span class="mono">{% translate "Tenant × Module" %}</span>{% translate "). Unassigned modules are hidden from that company's console — hidden, never shown-disabled. Assignment is an audited settings change: it never re-provisions and never deletes history." %}</p>
   </div>
 </div>
 
 <div class="card">
-  <h2>Assignment grid</h2>
+  <h2>{% translate "Assignment grid" %}</h2>
   <table>
     <tr>
-      <th>Company</th>
+      <th>{% translate "Company" %}</th>
       {% for m in manifests %}<th class="mono">{{ m.key }}</th>{% endfor %}
       <th></th>
     </tr>
@@ -26,30 +25,30 @@
       <td><strong>{{ row.tenant.name }}</strong></td>
       {% for cell in row.cells %}
       <td>
-        {% if cell and cell.status == 'active' %}<span class="chip ok">active</span>
+        {% if cell and cell.status == 'active' %}<span class="chip ok">{% translate "active" %}</span>
         {% elif cell %}<span class="chip">{{ cell.status }}</span>
         {% else %}<span class="soft">—</span>{% endif %}
       </td>
       {% endfor %}
-      <td><a class="btn secondary sm" href="{% url 'core-company-modules' row.tenant.id %}">Assign…</a></td>
+      <td><a class="btn secondary sm" href="{% url 'core-company-modules' row.tenant.id %}">{% translate "Assign…" %}</a></td>
     </tr>
     {% empty %}
-    <tr><td colspan="{{ manifests|length|add:2 }}" class="soft">No companies yet.</td></tr>
+    <tr><td colspan="{{ manifests|length|add:2 }}" class="soft">{% translate "No companies yet." %}</td></tr>
     {% endfor %}
   </table>
 </div>
 
 <div class="card">
-  <h2>Module catalog (code is the source of truth)</h2>
+  <h2>{% translate "Module catalog (code is the source of truth)" %}</h2>
   <table>
-    <tr><th>Key</th><th>Product</th><th>Features inside</th><th>Configuration surface</th></tr>
+    <tr><th>{% translate "Key" %}</th><th>{% translate "Product" %}</th><th>{% translate "Features inside" %}</th><th>{% translate "Configuration surface" %}</th></tr>
     {% for m in manifests %}
     <tr>
       <td class="mono">{{ m.key }}</td>
       <td><strong>{{ m.product }}</strong><div class="soft">{{ m.name }}</div></td>
       <td>
         {% for f in m.features %}<span class="chip">{{ f.key }}</span>
-        {% empty %}<span class="soft">module-level only</span>{% endfor %}
+        {% empty %}<span class="soft">{% translate "module-level only" %}</span>{% endfor %}
       </td>
       <td class="soft">{{ m.config_surface }}</td>
     </tr>

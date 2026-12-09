@@ -1,0 +1,30 @@
+/*
+ * Self-hosted brand typefaces (SFT-38 §2.2 — Geist display, Inter body,
+ * JetBrains Mono data/labels).
+ *
+ * All three faces are bundled from node_modules and emitted as local assets,
+ * so the design system (and the PWA that ships it) renders identically
+ * offline — no font CDN, no external request, no FOUT from a third party.
+ *
+ *   Geist                  — variable 100..900 (display / hero / numerals)
+ *   Inter Variable         — variable 100..900 (body)
+ *   JetBrains Mono Variable — variable 100..800 (data, micro labels)
+ *
+ * Family names must match `--sft-font-display/sans/mono` in tokens.css.
+ */
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+
+/*
+ * Geist is vendored from the `geist` npm package (pinned in package.json as
+ * its provenance): the package's `exports` map hides the font files from
+ * bundler resolution, so a copy lives in `src/fonts/` and ships with the
+ * library. SIL Open Font License 1.1.
+ */
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/Geist-Variable.woff2') format('woff2-variations');
+}

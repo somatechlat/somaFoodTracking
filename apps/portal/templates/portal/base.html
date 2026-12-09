@@ -1,5 +1,7 @@
+{% load i18n %}
+{% get_current_language as CURRENT_LANGUAGE %}
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="{{ CURRENT_LANGUAGE }}" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -101,6 +103,17 @@
       border-top: 1px solid var(--soma-border);
     }
     footer .accent { color: var(--soma-primary); font-weight: 700; }
+    /* Compact EN | ES language switcher (SFT-38 i18n). */
+    .lang-switch { display: inline-flex; align-items: center; gap: 4px; }
+    .lang-switch form { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+    .lang-btn {
+      border: 1px solid transparent; background: transparent; color: var(--soma-text-soft);
+      border-radius: 999px; padding: 5px 8px; font-size: .8rem; cursor: pointer;
+      font-family: var(--soma-mono); line-height: 1;
+    }
+    .lang-btn:hover { border-color: var(--soma-primary); color: var(--soma-primary); }
+    .lang-btn.active { border-color: var(--soma-primary); color: var(--soma-primary); font-weight: 700; }
+    .lang-sep { color: var(--soma-text-soft); font-size: .8rem; }
   </style>
   <script>
     // Dark-first with persisted toggle (personalization stays data-driven).
@@ -125,13 +138,20 @@
     {% if branding.tagline %}<div class="tag">{{ branding.tagline }}</div>{% endif %}
   </div>
   <div class="spacer"></div>
-  <button class="theme-toggle" onclick="somaToggleTheme()">◐ Light / Dark</button>
+  <form class="lang-switch" action="{% url 'set_language' %}" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" name="language" value="en" class="lang-btn {% if CURRENT_LANGUAGE|slice:':2' == 'en' %}active{% endif %}" aria-label="{% translate 'English' as tval %}{{ tval }}">{% translate "EN" %}</button>
+    <span class="lang-sep" aria-hidden="true">|</span>
+    <button type="submit" name="language" value="es" class="lang-btn {% if CURRENT_LANGUAGE|slice:':2' == 'es' %}active{% endif %}" aria-label="{% translate 'Español' as tval %}{{ tval }}">{% translate "ES" %}</button>
+  </form>
+  <button class="theme-toggle" onclick="somaToggleTheme()">◐ {% translate "Light / Dark" %}</button>
 </header>
 <main>
   {% block content %}{% endblock %}
 </main>
 <footer>
-  Powered by <span class="accent">Soma</span>FoodTracking · farm to fork, verified
+  {% translate "Powered by" %} <span class="accent">{% translate "Soma" %}</span>{% translate "FoodTracking" %} · {% translate "farm to fork, verified" %}
 </footer>
 </body>
 </html>

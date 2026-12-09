@@ -51,8 +51,8 @@ class CropForm(forms.ModelForm):
             "responsible",
         ]
         widgets = {
-            "planting_date": forms.DateInput(attrs={"type": "date"}),
-            "expected_harvest_date": forms.DateInput(attrs={"type": "date"}),
+            "planting_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "expected_harvest_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
         labels = {
             "facility": "Section (planting area)",
@@ -75,7 +75,9 @@ class CropForm(forms.ModelForm):
 
 class ActivityForm(forms.Form):
     kind = forms.ChoiceField(choices=ACTIVITY_CHOICES, label="Activity")
-    when = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}), label="Date")
+    when = forms.DateField(
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), label="Date"
+    )
     product_name = forms.CharField(
         max_length=200,
         required=False,
@@ -242,10 +244,10 @@ class CropEditForm(forms.Form):
     crop_type = forms.CharField(max_length=64, label="Crop type")
     variety = forms.CharField(max_length=100, required=False, label="Variety")
     planting_date = forms.DateField(
-        widget=forms.DateInput(attrs={"type": "date"}), label="Planting date"
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), label="Planting date"
     )
     expected_harvest_date = forms.DateField(
-        widget=forms.DateInput(attrs={"type": "date"}),
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         required=False,
         label="Expected harvest date",
     )

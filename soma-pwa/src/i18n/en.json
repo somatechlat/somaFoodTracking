@@ -1,0 +1,15 @@
+{
+  "app": {
+    "title": "SomaFoodTracking",
+    "eyebrow": "Field application",
+    "lead": "Field food tracking: installable on the device and working without a connection."
+  },
+  "status": {
+    "title": "Connection",
+    "label": "Network status",
+    "online": "Online",
+    "offline": "Offline",
+    "onlineHint": "Connected to the server: the application can exchange data.",
+    "offlineHint": "Offline: the browser serves the resources saved by the service worker."
+  }
+}

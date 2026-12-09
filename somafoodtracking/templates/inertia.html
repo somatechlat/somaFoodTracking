@@ -1,0 +1,25 @@
+{% load i18n sft_vite %}
+<!doctype html>
+<!--
+  Inertia root template (SFT-38 §1) — mounts the soma-console Vue app.
+
+  Rendered by the inertia-django adapter on the first (non-X-Inertia) load with
+  the page object as `page`. The template intentionally shadows the adapter's
+  own `inertia/templates/inertia.html` shim (project template dirs are searched
+  first): it renders the full document itself — the JSON page object, the Vue
+  mount point and the Vite entry — instead of extending INERTIA_LAYOUT. See the
+  settings inertia block (INERTIA_LAYOUT).
+-->
+<html lang="{{ html_lang|default:'en' }}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>{% trans "SomaFoodTracking" %}</title>
+    {% sft_vite "src/main.ts" %}
+  </head>
+  <body>
+    <script data-page="app" type="application/json">{{ page|safe }}</script>
+    <div id="app"></div>
+  </body>
+</html>

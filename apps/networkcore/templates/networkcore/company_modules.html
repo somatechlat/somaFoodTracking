@@ -1,16 +1,14 @@
 {# SPDX-License-Identifier: Apache-2.0 #}
 {% extends "networkcore/base_core.html" %}
-{% block title %}{{ tenant.name }} · modules{% endblock %}
+{% load i18n %}
+{% block title %}{{ tenant.name }} · {% translate "modules" %}{% endblock %}
 {% block content %}
 
 <div class="topbar">
   <div class="hello">
-    <div class="date">SomaNetworkCore · per-company module configuration (DEC-L30)</div>
-    <h1>{{ tenant.name }} — modules &amp; features</h1>
-    <p class="soft">Assign the systems this company uses first, then configure each module below.
-      Everything here is an audited settings change — no data or history is ever deleted.
-      Unchecking a module suspends it: its screens disappear from the company's console
-      (hidden, never shown-disabled).</p>
+    <div class="date">{% translate "SomaNetworkCore · per-company module configuration (DEC-L30)" %}</div>
+    <h1>{{ tenant.name }} — {% translate "modules & features" %}</h1>
+    <p class="soft">{% translate "Assign the systems this company uses first, then configure each module below. Everything here is an audited settings change — no data or history is ever deleted. Unchecking a module suspends it: its screens disappear from the company's console (hidden, never shown-disabled)." %}</p>
   </div>
 </div>
 
@@ -28,10 +26,10 @@
         {{ p.manifest.product }} <span class="soft">— {{ p.manifest.name }}</span>
       </label>
     </h2>
-    <p class="soft">Configuration surface: {{ p.manifest.config_surface }}</p>
+    <p class="soft">{% translate "Configuration surface:" %} {{ p.manifest.config_surface }}</p>
     {% if p.features %}
     <div style="margin-top:8px;">
-      <div class="soft" style="margin-bottom:4px;">Features inside this module:</div>
+      <div class="soft" style="margin-bottom:4px;">{% translate "Features inside this module:" %}</div>
       {% for f in p.features %}
       <label style="display:inline-block;margin-right:18px;">
         <input type="checkbox" name="feature:{{ f.key }}" {% if f.enabled %}checked{% endif %}>
@@ -40,13 +38,13 @@
       {% endfor %}
     </div>
     {% endif %}
-    {% if p.row %}<p class="soft">Subscribed {{ p.row.created_at|date:"Y-m-d" }}
-      by <span class="mono">{{ p.row.assigned_by|default:"—" }}</span> · status {{ p.row.status }}</p>{% endif %}
+    {% if p.row %}<p class="soft">{% translate "Subscribed" %} {{ p.row.created_at|date:"SHORT_DATE_FORMAT" }}
+      {% translate "by" %} <span class="mono">{{ p.row.assigned_by|default:"—" }}</span> · {% translate "status" %} {{ p.row.status }}</p>{% endif %}
   </div>
   {% endfor %}
   <div class="card">
-    <button class="btn" type="submit">💾 Save module assignment</button>
-    <a class="btn secondary" href="{% url 'core-companies' %}">← Back to companies</a>
+    <button class="btn" type="submit">💾 {% translate "Save module assignment" %}</button>
+    <a class="btn secondary" href="{% url 'core-companies' %}">← {% translate "Back to companies" %}</a>
   </div>
 </form>
 

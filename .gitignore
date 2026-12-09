@@ -39,3 +39,7 @@ backups/
 
 # generated DB bootstrap (contains DB credentials) — never commit
 deploy/postgres-init.sql
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo

@@ -54,6 +54,7 @@ verification method (V). "Catalog" means a centralized message catalog: Django g
 | REQ-QUAL-01 | Every change keep the Python gates green: `ruff check`, `black -l 100 --check`, `pyright` (0 errors), `manage.py check`, `makemigrations --check`, full pytest (serialized on the shared DB — wait/retry, never force). | gate commands |
 | REQ-QUAL-02 | Every frontend change keep `npm run typecheck`, `npm run test`, `npm run i18n:check` green. | gate commands |
 | REQ-QUAL-03 | No hardcoded-string regression: violations per file must never exceed `tests/i18n_literals_baseline.json`; the baseline only shrinks toward zero. | ratchet test |
+| REQ-QUAL-04 | No source file exceed **650 lines** (py/ts/vue/html). Oversized files are split into correctly patterned modules (views packages, template partials + static assets, per-domain modules, test modules) — never truncated or padded. | `tests/test_file_limits.py` (hard fail) |
 
 ## 4. Conformance
 

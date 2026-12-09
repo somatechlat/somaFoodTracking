@@ -1,0 +1,28 @@
+{
+  "name": "soma-pwa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SomaFoodTracking field/scanner PWA — installable Vite scaffold on the shared soma-ui design system (SFT-38).",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "i18n:check": "node scripts/i18n-check.mjs"
+  },
+  "dependencies": {
+    "soma-ui": "*",
+    "vue": "^3.5.47",
+    "vue-i18n": "^11.4.27"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.2",
+    "vue-tsc": "^3.4.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

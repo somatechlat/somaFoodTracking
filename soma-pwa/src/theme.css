@@ -1,0 +1,12 @@
+/*
+ * soma-pwa theme entry (SFT-38 §2.5): the soma-ui design system theme — fonts,
+ * tokens and the token utilities — plus explicit source scanning so the
+ * utility classes used in the app's own markup are generated.
+ *
+ * NO local overrides live here (REQ-UI-01): every visual value comes from the
+ * soma-ui tokens. Screens are composed from soma-ui components + the token
+ * utilities; anything missing is routed to soma-ui (agent A), never styled
+ * around.
+ */
+@import "soma-ui/style.css";
+@source "../src";

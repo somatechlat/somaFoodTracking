@@ -1,5 +1,6 @@
 {# SPDX-License-Identifier: Apache-2.0 #}
 {% extends "farm/base_app.html" %}
+{% load i18n l10n %}
 {% block title %}{{ crop.crop_type }} · {{ crop.lot_ref }}{% endblock %}
 {% block content %}
 
@@ -7,21 +8,21 @@
   <div class="eyebrow">{% if profile %}{{ profile.display_name }} · {{ profile.botanical_family }}{% else %}{{ crop.crop_type|title }}{% endif %}</div>
   <h1>{{ crop.crop_type|title }} · {{ crop.variety|default:"—" }}</h1>
   <div class="sub">
-    {{ crop.organization.name }} — {{ crop.facility.name }} — planted {{ crop.planting_date }} ·
-    <span class="mono">lot {{ crop.lot_ref }}</span> ·
-    <a href="/t/{{ crop.lot_ref }}">consumer journey ↗</a>
+    {{ crop.organization.name }} — {{ crop.facility.name }} — {% translate "planted" %} {{ crop.planting_date|date:"SHORT_DATE_FORMAT" }} ·
+    <span class="mono">{% translate "lot" %} {{ crop.lot_ref }}</span> ·
+    <a href="/t/{{ crop.lot_ref }}">{% translate "consumer journey ↗" %}</a>
   </div>
 </div>
 
 {% if stages %}
 <div class="card" style="margin-top:16px;">
-  <h2>Lifecycle <span class="right soft">stage progress derived from recorded CTE events</span></h2>
+  <h2>{% translate "Lifecycle" %} <span class="right soft">{% translate "stage progress derived from recorded CTE events" %}</span></h2>
   <div class="stepper">
     {% for st in stages %}
     <div class="step {{ st.state }}">
       <div class="s-idx">{% if st.state == "done" %}✓{% else %}{{ st.order|add:1 }}{% endif %}</div>
       <div class="s-name">{{ st.label }}</div>
-      <div class="s-cta">{% if st.state == "current" %}← now · {{ st.cta }}{% elif st.state == "done" %}recorded{% else %}upcoming{% endif %}</div>
+      <div class="s-cta">{% if st.state == "current" %}← {% translate "now" %} · {{ st.cta }}{% elif st.state == "done" %}{% translate "recorded" %}{% else %}{% translate "upcoming" %}{% endif %}</div>
     </div>
     {% endfor %}
   </div>
@@ -30,8 +31,8 @@
 
 <div class="grid split-2-1">
   <div class="card">
-    <h2>{% if stage %}At <span style="color:var(--accent)">{{ stage.label }}</span>{% else %}Suggested work{% endif %}
-      <span class="right soft">from the crop profile</span></h2>
+    <h2>{% if stage %}{% translate "At" %} <span style="color:var(--accent)">{{ stage.label }}</span>{% else %}{% translate "Suggested work" %}{% endif %}
+      <span class="right soft">{% translate "from the crop profile" %}</span></h2>
     {% if stage_activities %}
     <div class="timeline" style="margin-top:6px;">
       {% for act in stage_activities %}
@@ -42,7 +43,7 @@
       {% endfor %}
     </div>
     {% else %}
-    <div class="honest">No stage suggestions for this crop yet.</div>
+    <div class="honest">{% translate "No stage suggestions for this crop yet." %}</div>
     {% endif %}
 
     {% if profile %}
@@ -51,7 +52,7 @@
   </div>
 
   <div class="card">
-    <h2>Fitted inputs</h2>
+    <h2>{% translate "Fitted inputs" %}</h2>
     {% if stage_inputs %}
     {% for m in stage_inputs %}
     <div class="input-card" style="margin-bottom:10px;">
@@ -61,41 +62,39 @@
     </div>
     {% endfor %}
     {% else %}
-    <div class="honest">{% if stage and stage.key == "harvest" %}Harvest stage — no inputs prescribed.{% else %}No inputs fitted for this stage.{% endif %}</div>
+    <div class="honest">{% if stage and stage.key == "harvest" %}{% translate "Harvest stage — no inputs prescribed." %}{% else %}{% translate "No inputs fitted for this stage." %}{% endif %}</div>
     {% endif %}
   </div>
 </div>
 
 {% if profile.category == "cannabis" %}
 <div class="card" style="border:1px solid rgba(155,107,201,.5);">
-  <h2>🌿 Cannabis seed-to-sale overlay <span class="right soft">SFT-06 — cannabis tenants only</span></h2>
+  <h2>🌿 {% translate "Cannabis seed-to-sale overlay" %} <span class="right soft">{% translate "SFT-06 — cannabis tenants only" %}</span></h2>
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">
-    <span class="chip accent">Compliance plant tag</span>
-    <span class="chip accent">Chemotype (Type I / II / III)</span>
-    <span class="chip accent">THC / CBD lab result</span>
-    <span class="chip">Dry + cure stages past harvest</span>
-    <span class="chip">Photoperiod 12/12 at flower</span>
+    <span class="chip accent">{% translate "Compliance plant tag" %}</span>
+    <span class="chip accent">{% translate "Chemotype (Type I / II / III)" %}</span>
+    <span class="chip accent">{% translate "THC / CBD lab result" %}</span>
+    <span class="chip">{% translate "Dry + cure stages past harvest" %}</span>
+    <span class="chip">{% translate "Photoperiod 12/12 at flower" %}</span>
   </div>
-  <p class="soft" style="font-size:12.8px;margin-top:10px;">These records attach to the lot and flow
-    into the compliance chain. The lifecycle above extends through dry and cure —
-    unlike food crops, the traceability does not stop at harvest.</p>
+  <p class="soft" style="font-size:12.8px;margin-top:10px;">{% translate "These records attach to the lot and flow into the compliance chain. The lifecycle above extends through dry and cure — unlike food crops, the traceability does not stop at harvest." %}</p>
 </div>
 {% endif %}
 
 <div class="card">
-  <h2>Season counters</h2>
+  <h2>{% translate "Season counters" %}</h2>
   <div style="display:flex;flex-wrap:wrap;gap:8px;">
-    <span class="chip">Fertilized: <b>{{ counts.fertilized }}×</b></span>
-    <span class="chip">Irrigated: <b>{{ counts.irrigated }}×</b></span>
-    <span class="chip">Sprayed: <b>{{ counts.sprayed }}×</b></span>
-    <span class="chip">Harvests: <b>{{ counts.harvested }}</b></span>
-    <span class="chip">Total events: <b>{{ events|length }}</b></span>
+    <span class="chip">{% translate "Fertilized:" %} <b>{{ counts.fertilized }}×</b></span>
+    <span class="chip">{% translate "Irrigated:" %} <b>{{ counts.irrigated }}×</b></span>
+    <span class="chip">{% translate "Sprayed:" %} <b>{{ counts.sprayed }}×</b></span>
+    <span class="chip">{% translate "Harvests:" %} <b>{{ counts.harvested |localize }}</b></span>
+    <span class="chip">{% translate "Total events:" %} <b>{{ events|length |localize }}</b></span>
   </div>
 </div>
 
 {% if membership.can_log %}
 <div class="card">
-  <h2>Log an activity</h2>
+  <h2>{% translate "Log an activity" %}</h2>
   {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
   <form method="post" class="grid cols-2" style="margin:10px 0 0;">
     {% csrf_token %}
@@ -109,18 +108,17 @@
     </div>
     {% endfor %}
     <div style="grid-column:1 / -1;">
-      <button type="submit" class="btn">Record activity</button>
+      <button type="submit" class="btn">{% translate "Record activity" %}</button>
     </div>
   </form>
   <p class="soft" style="font-size:12.5px;margin-top:10px;">
-    Each activity is recorded as a verifiable traceability event (CTE/KDE) and
-    appears on the consumer journey — <a href="/t/{{ crop.lot_ref }}">preview /t/{{ crop.lot_ref }}</a>.
+    {% translate "Each activity is recorded as a verifiable traceability event (CTE/KDE) and appears on the consumer journey —" %} <a href="/t/{{ crop.lot_ref }}">{% translate "preview /t/" %}{{ crop.lot_ref }}</a>.
   </p>
 </div>
 {% endif %}
 
 <div class="card">
-  <h2>Timeline <span class="right soft">{{ events|length }} CTE event{{ events|length|pluralize }}</span></h2>
+  <h2>{% translate "Timeline" %} <span class="right soft">{% if events|length == 1 %}{{ events|length |localize }} {% translate "CTE event" %}{% else %}{{ events|length |localize }} {% translate "CTE events" %}{% endif %}</span></h2>
   <div class="timeline">
     {% for event in events %}
     <div class="t-row" style="grid-template-columns:34px 150px 1fr 90px;">
@@ -131,13 +129,13 @@
         <span class="chip" style="font-size:10.5px;">{{ key|cut:"_"|title }}: <b>{{ value }}</b></span>
         {% endfor %}
       </div>
-      <div class="t-date">{{ event.occurred_at|date:"d M Y" }}</div>
+      <div class="t-date">{{ event.occurred_at|date:"DATE_FORMAT" }}</div>
     </div>
     {% empty %}
-    <div class="honest">No activities recorded yet.</div>
+    <div class="honest">{% translate "No activities recorded yet." %}</div>
     {% endfor %}
   </div>
 </div>
 
-<div class="card"><a href="{% url 'farm-crops' %}">← back to crops</a></div>
+<div class="card"><a href="{% url 'farm-crops' %}">{% translate "← back to crops" %}</a></div>
 {% endblock %}

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="SomaFoodTracking">
+  <!-- Maskable variant (SFT-38): full-bleed brand surface, mark scaled into the
+       safe zone so platform masks never clip the field rows. -->
+  <rect width="128" height="128" fill="#5b8def" />
+  <g fill="#0b1220" transform="translate(64 64) scale(0.78) translate(-64 -64)">
+    <rect x="28" y="40" width="72" height="12" rx="6" />
+    <rect x="28" y="58" width="52" height="12" rx="6" />
+    <rect x="28" y="76" width="62" height="12" rx="6" />
+  </g>
+</svg>

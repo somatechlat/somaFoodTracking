@@ -22,9 +22,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {"node_modules", ".git", ".venv", "dist", "build", "locale", "migrations", "backups"}
 SKIP_FILE_PARTS = (".spec.", ".test.", "i18n/", "en.json", "es.json", "baseline")
 
-DJANGO_TAG = re.compile(r"\{%.*?%\}|\{\{.*?\}\}|\{#.*?#\}", re.S)
-SCRIPT_BLOCK = re.compile(r"<script\b[^>]*>.*?</script>", re.S | re.I)
-STYLE_BLOCK = re.compile(r"<style\b[^>]*>.*?</style>", re.S | re.I)
+DJANGO_TAG = re.compile(r"\{%.*?%\}|\{\{.*?\}\}|\{#.*?#\}", re.DOTALL)
+SCRIPT_BLOCK = re.compile(r"<script\b[^>]*>.*?</script>", re.DOTALL | re.IGNORECASE)
+STYLE_BLOCK = re.compile(r"<style\b[^>]*>.*?</style>", re.DOTALL | re.IGNORECASE)
 TEXT_NODE = re.compile(r">([^<>]*)<")
 ATTR = re.compile(r"""\b(placeholder|title|aria-label|alt)\s*=\s*(["'])(.*?)\2""")
 UI_KEY_LITERAL = re.compile(
@@ -67,7 +67,7 @@ def scan_template(path: Path) -> list[str]:
 def scan_vue_ts(path: Path) -> list[str]:
     raw = path.read_text(encoding="utf-8")
     hits: list[str] = []
-    tmpl = re.search(r"<template>(.*)</template>", raw, re.S)
+    tmpl = re.search(r"<template>(.*)</template>", raw, re.DOTALL)
     if tmpl:
         hits.extend(f"vue-template {h}" for h in scan_template_text(tmpl.group(1)))
     for m in UI_KEY_LITERAL.finditer(raw):

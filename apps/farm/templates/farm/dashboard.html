@@ -1,17 +1,19 @@
 {# SPDX-License-Identifier: Apache-2.0 #}
 {% extends "farm/base_app.html" %}
-{% block title %}Overview{% endblock %}
+{% load i18n l10n %}
+{% block title %}{% translate "Overview" %}{% endblock %}
 {% block content %}
 
 {% if not farms %}
-<div class="honest" style="margin-bottom:14px;">You are not a member of any farm yet.</div>
+<div class="honest" style="margin-bottom:14px;">{% translate "You are not a member of any farm yet." %}</div>
 {% endif %}
 
 <div class="hero">
-  <div class="eyebrow">Farm overview</div>
-  <h1>Good {{ greeting }}, {{ user.display_name|default:user.username }}</h1>
-  <div class="sub">{{ stats.3.num }} activit{{ stats.3.num|pluralize:"y,ies" }} in the last 30 days ·
-    {{ stats.0.num }} active crop{{ stats.0.num|pluralize }} across {{ farms|length }} farm{{ farms|length|pluralize }}</div>
+  <div class="eyebrow">{% translate "Farm overview" %}</div>
+  <h1>{% if greeting == "morning" %}{% translate "Good morning," %} {{ user.display_name|default:user.username }}{% elif greeting == "afternoon" %}{% translate "Good afternoon," %} {{ user.display_name|default:user.username }}{% else %}{% translate "Good evening," %} {{ user.display_name|default:user.username }}{% endif %}</h1>
+  <div class="sub">{% if stats.3.num == 1 %}{{ stats.3.num |localize }} {% translate "activity in the last 30 days" %}{% else %}{{ stats.3.num |localize }} {% translate "activities in the last 30 days" %}{% endif %} ·
+    {% if stats.0.num == 1 %}{{ stats.0.num |localize }} {% translate "active crop" %}{% else %}{{ stats.0.num |localize }} {% translate "active crops" %}{% endif %}
+    {% if farms|length == 1 %}{% translate "across" %} {{ farms|length |localize }} {% translate "farm" %}{% else %}{% translate "across" %} {{ farms|length |localize }} {% translate "farms" %}{% endif %}</div>
 </div>
 
 <div class="grid cols-4">
@@ -19,9 +21,9 @@
   <div class="stat">
     <div class="ic">{{ s.ic }}</div>
     <div>
-      <div class="num">{{ s.num }}</div>
-      <div class="lbl">{{ s.lbl }}</div>
-      <div class="meta">{{ s.meta }}</div>
+      <div class="num">{{ s.num |localize }}</div>
+      <div class="lbl">{% translate s.lbl %}</div>
+      <div class="meta">{% translate s.meta %}</div>
     </div>
   </div>
   {% endfor %}
@@ -29,7 +31,7 @@
 
 <div class="grid split-3-2">
   <div class="card">
-    <h2>Next actions <span class="right soft">from your crop profiles</span></h2>
+    <h2>{% translate "Next actions" %} <span class="right soft">{% translate "from your crop profiles" %}</span></h2>
     <div class="grid cols-2" style="margin:12px 0 0;">
       {% for a in actions %}
       <div class="action-card">
@@ -38,34 +40,33 @@
           <span class="soft" style="font-size:12px;">{{ a.crop.crop_type }} · {{ a.crop.facility.code|default:a.crop.facility.name }}</span>
         </div>
         <div class="ac-title">{{ a.action }}</div>
-        <div class="ac-body">Lot <b class="mono">{{ a.crop.lot_ref }}</b>
-          {% if a.inputs %}· suggested input: {% for code in a.inputs %}<span class="mono">{{ code }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
+        <div class="ac-body">{% translate "Lot" %} <b class="mono">{{ a.crop.lot_ref }}</b>
+          {% if a.inputs %}· {% translate "suggested input:" %} {% for code in a.inputs %}<span class="mono">{{ code }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}
         </div>
         <div class="ac-ctas">
-          <a class="btn sm" href="/farm/crop/{{ a.crop.id }}">Open crop</a>
+          <a class="btn sm" href="/farm/crop/{{ a.crop.id }}">{% translate "Open crop" %}</a>
         </div>
       </div>
       {% empty %}
-      <div class="honest">No suggestions right now — create a crop and the crop profile
-        (tomato, lettuce, blueberry, cannabis…) will drive stage-by-stage guidance here.</div>
+      <div class="honest">{% translate "No suggestions right now — create a crop and the crop profile (tomato, lettuce, blueberry, cannabis…) will drive stage-by-stage guidance here." %}</div>
       {% endfor %}
     </div>
   </div>
 
   <div class="card">
-    <h2>Crop distribution</h2>
+    <h2>{% translate "Crop distribution" %}</h2>
     <div class="seg-bar">
-      {% for d in distribution %}<div class="seg" style="width:{{ d.share }}%;background:{{ d.color }}"></div>{% endfor %}
+      {% for d in distribution %}<div class="seg" style="width:{{ d.share |localize }}%;background:{{ d.color }}"></div>{% endfor %}
     </div>
     <div class="seg-list">
       {% for d in distribution %}
       <div class="seg-row">
         <span class="name">{{ d.name }}</span>
-        <span class="track"><i style="width:{{ d.share }}%;background:{{ d.color }}"></i></span>
-        <span class="val">{{ d.count }} · {{ d.share }}%</span>
+        <span class="track"><i style="width:{{ d.share |localize }}%;background:{{ d.color }}"></i></span>
+        <span class="val">{{ d.count |localize }} · {{ d.share |localize }}%</span>
       </div>
       {% empty %}
-      <div class="honest">No crops yet.</div>
+      <div class="honest">{% translate "No crops yet." %}</div>
       {% endfor %}
     </div>
   </div>
@@ -73,24 +74,24 @@
 
 <div class="grid split-2-1">
   <div class="card">
-    <h2>Activity rhythm <span class="right soft">CTE events per week · last 8 weeks</span></h2>
+    <h2>{% translate "Activity rhythm" %} <span class="right soft">{% translate "CTE events per week · last 8 weeks" %}</span></h2>
     <div class="chart-box"><canvas id="activity-chart"></canvas></div>
   </div>
 
   <div class="card">
-    <h2>Recent activity</h2>
+    <h2>{% translate "Recent activity" %}</h2>
     <div class="timeline">
       {% for e in recent %}
       <div class="t-row" style="grid-template-columns:34px 1fr 84px;">
         <div class="t-ic">{% if e.cte_type == "harvest" %}🧺{% elif e.cte_type == "irrigation" %}💧{% elif e.cte_type == "input_application" %}🧪{% elif e.cte_type == "planting" %}🌱{% else %}📓{% endif %}</div>
         <div>
           <div class="t-op">{{ e.cte_type|cut:"_"|title }}</div>
-          <div class="t-meta">Lot <span class="mono">{{ e.kdes.batch_id|default:"—" }}</span></div>
+          <div class="t-meta">{% translate "Lot" %} <span class="mono">{{ e.kdes.batch_id|default:"—" }}</span></div>
         </div>
-        <div class="t-date">{{ e.occurred_at|date:"d M" }}</div>
+        <div class="t-date">{{ e.occurred_at|date:"MONTH_DAY_FORMAT" }}</div>
       </div>
       {% empty %}
-      <div class="honest">Nothing recorded yet — log an activity on a crop card.</div>
+      <div class="honest">{% translate "Nothing recorded yet — log an activity on a crop card." %}</div>
       {% endfor %}
     </div>
   </div>

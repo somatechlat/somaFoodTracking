@@ -125,6 +125,9 @@ MIDDLEWARE = [
     "apps.core.security_middleware.SecurityHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # i18n (SFT-38): resolve language from cookie/Accept-Language before URL
+    # handling — the one documented single-line insertion outside the i18n block.
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
@@ -284,3 +287,89 @@ SOMA_EVENTS = {
     "VAULT_KV_MOUNT": os.environ.get("SOMA_VAULT_KV_MOUNT", "secret"),
     "VAULT_TIMEOUT_S": float(os.environ.get("SOMA_VAULT_TIMEOUT_S", "5")),
 }
+
+# --- i18n (SFT-38) ---
+# Agent-B block (WAVE 3 fence: EN/ES backend). Nothing outside this block is
+# touched by this agent — other waves append their own blocks below/above.
+# Language policy per owner ruling (design §2.3): DEFAULT IS SPANISH (Latin
+# American); English is secondary. LANGUAGE_CODE is re-declared here (later
+# assignment wins) so the whole i18n policy lives in this block.
+LANGUAGE_CODE = "es"
+LANGUAGES = [
+    ("es", "Español (Latinoamérica)"),
+    ("en", "English"),
+]
+# Project-wide gettext catalogs (locale/es/LC_MESSAGES/django.po + .mo).
+LOCALE_PATHS = [BASE_DIR / "locale"]
+# Cookie set by the EN | ES switcher (Django's built-in set_language view).
+LANGUAGE_COOKIE_NAME = "django_language"
+# Locale-formatted numbers (REQ-I18N-04): thousands grouping via {% load l10n %}
+# / |localize — es-EC "12.345", en "12,345".
+USE_THOUSAND_SEPARATOR = True
+# Per-user preference + request language resolution (user preference →
+# django_language cookie → Accept-Language), apps/core/i18n.py. Appended LAST so
+# it runs after AuthenticationMiddleware and re-activates the fully resolved
+# language before views/templates render; it also persists switcher choices on
+# the signed-in SomaUser. LocaleMiddleware itself sits after SessionMiddleware
+# (one-line insertion documented above).
+MIDDLEWARE = MIDDLEWARE + ["apps.core.i18n.LanguagePreferenceMiddleware"]
+
+# --- inertia (SFT-38) ---
+# Agent-C block (WAVE 3 fence: Inertia server wiring + soma-console). Nothing
+# outside this block is written by this agent; the additions below use the
+# "extend a list / append" pattern and change no existing literal.
+#
+# Server adapter: official inertiajs/inertia-django 2.0 (see pyproject.toml) —
+# it serves the Inertia protocol (X-Inertia JSON responses, asset-version 409s,
+# PUT/PATCH/DELETE -> 303 redirect conversion, root-template rendering).
+INSTALLED_APPS = INSTALLED_APPS + [
+    # The adapter's `inertia` app ships its own inertia.html shim; it is
+    # shadowed by the project root template (somafoodtracking/templates/
+    # inertia.html) which renders the full shell. See INERTIA_LAYOUT below.
+    "inertia",
+]
+MIDDLEWARE = MIDDLEWARE + [
+    # Adapter protocol middleware (CSRF cookie for XHR, stale-asset 409, PRG
+    # 303 conversion). Appended LAST so MessageMiddleware (above) drains
+    # messages on the way out and the security-headers response phase still
+    # runs last (its headers win).
+    "inertia.middleware.InertiaMiddleware",
+]
+
+# The Inertia root template lives at somafoodtracking/templates/inertia.html
+# (the designed location, SFT-38 §1) and must win the "inertia.html" lookup
+# over the adapter's app-dir shim — directory loaders run before app loaders.
+# One list extension (append pattern): the existing DIRS literal is untouched.
+TEMPLATES[0]["DIRS"] = [*TEMPLATES[0]["DIRS"], BASE_DIR / "somafoodtracking" / "templates"]
+
+# soma-console Vite build (SFT-38 §1). The manifest fingerprints the build;
+# in DEBUG, assets come from the Vite dev server (HMR).
+SOMA_VITE_MANIFEST = Path(
+    os.environ.get(
+        "SOMA_VITE_MANIFEST", BASE_DIR / "soma-console" / "dist" / ".vite" / "manifest.json"
+    )
+)
+SOMA_VITE_DEV_URL = os.environ.get("SOMA_VITE_DEV_URL", "http://localhost:5173").rstrip("/")
+
+
+def _inertia_asset_version() -> str:
+    """Fingerprint of the soma-console build (Inertia asset version).
+
+    A deploy that ships new JS changes the manifest hash, so the adapter's
+    version check (409 -> full reload) picks up the fresh assets. A plain
+    string on purpose: inertia-django 2.0 compares INERTIA_VERSION raw (a
+    callable is never resolved). Unbuilt checkout -> "dev".
+    """
+    import hashlib
+
+    try:
+        return hashlib.sha256(SOMA_VITE_MANIFEST.read_bytes()).hexdigest()[:16]
+    except OSError:
+        return "dev"
+
+
+INERTIA_VERSION = _inertia_asset_version()
+# Root template of the Inertia first load. Required by the adapter and reused
+# as its INERTIA_TEMPLATE name ("inertia.html"), which the project root
+# template shadows to render the whole document + page object + Vue mount.
+INERTIA_LAYOUT = "inertia.html"

@@ -6,6 +6,9 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # i18n (SFT-38): Django's built-in set_language view for the EN | ES switcher
+    # (one documented single-line addition — the rest of this file is not agent-B scope).
+    path("i18n/", include("django.conf.urls.i18n")),
     path("api/v1/", include("apps.traceability.api.urls")),
     path("api/v1/", include("apps.interop.api.urls")),
     path("api/v1/", include("apps.portal.api.urls")),

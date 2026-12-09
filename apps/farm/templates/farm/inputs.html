@@ -1,15 +1,14 @@
 {# SPDX-License-Identifier: Apache-2.0 #}
 {% extends "farm/base_app.html" %}
-{% block title %}Inputs{% endblock %}
+{% load i18n l10n %}
+{% block title %}{% translate "Inputs" %}{% endblock %}
 {% block content %}
 
 <div class="topbar">
   <div class="hello">
-    <div class="date">Agronomy catalogs</div>
-    <h1>Inputs — JADAM & permaculture</h1>
-    <p class="soft">Built-in input catalog: real materials and methods (JADAM Organic
-      Farming; permaculture practice). Application <b>rates</b> are intentionally not
-      prescribed — they follow label / local agronomic guidance.</p>
+    <div class="date">{% translate "Agronomy catalogs" %}</div>
+    <h1>{% translate "Inputs — JADAM & permaculture" %}</h1>
+    <p class="soft">{% translate "Built-in input catalog: real materials and methods (JADAM Organic Farming; permaculture practice). Application" %} <b>{% translate "rates" %}</b> {% translate "are intentionally not prescribed — they follow label / local agronomic guidance." %}</p>
   </div>
   <div>
     {% for f in farms %}
@@ -19,36 +18,32 @@
 </div>
 
 {% if detour_back %}
-<p class="soft"><a class="btn sm ghost" href="{% url 'farm-detour-back' org.id %}">↩ Back to the form I was filling</a>
-  — your typed input is preserved.</p>
+<p class="soft"><a class="btn sm ghost" href="{% url 'farm-detour-back' org.id %}">↩ {% translate "Back to the form I was filling" %}</a>
+  {% translate "— your typed input is preserved." %}</p>
 {% endif %}
 
 <div class="grid split-2-1">
   <div class="card">
-    <h2>Input applications <span class="right soft">logged per week · last 8 weeks</span></h2>
+    <h2>{% translate "Input applications" %} <span class="right soft">{% translate "logged per week · last 8 weeks" %}</span></h2>
     <div class="chart-box"><canvas id="usage-chart"></canvas></div>
   </div>
   <div class="card">
-    <h2>How to use</h2>
-    <div class="note">Pick inputs from the crop's own lifecycle — on a crop page the
-      current stage suggests which of these fit (e.g. JMS/JLF/FPJ at vegetative for
-      cannabis, green manure at post-harvest for blueberry).</div>
-    <div class="honest">"Logged" counts come from your real <span class="mono">input_application</span>
-      CTE events matching the input by name — zero means not yet used, not an error.</div>
-    <div class="honest" style="margin-top:8px;">The catalog below is <b>global, built-in
-      master data</b> — the same agronomy reference for every farm, maintained by
-      admins. Your farm's editable records are the <b>input stock</b> rows underneath.</div>
+    <h2>{% translate "How to use" %}</h2>
+    <div class="note">{% translate "Pick inputs from the crop's own lifecycle — on a crop page the current stage suggests which of these fit (e.g. JMS/JLF/FPJ at vegetative for cannabis, green manure at post-harvest for blueberry)." %}</div>
+    <div class="honest">{% translate '"Logged" counts come from your real' %} <span class="mono">{% translate "input_application" %}</span>
+      {% translate "CTE events matching the input by name — zero means not yet used, not an error." %}</div>
+    <div class="honest" style="margin-top:8px;">{% translate "The catalog below is" %} <b>{% translate "global, built-in master data" %}</b> {% translate "— the same agronomy reference for every farm, maintained by admins. Your farm's editable records are the" %} <b>{% translate "input stock" %}</b> {% translate "rows underneath." %}</div>
   </div>
 </div>
 
 <div class="section-head">
-  <h2>Input stock · {{ org.name }}</h2>
-  <span class="soft" style="font-size:12.5px;">{{ stock|length }} stock record{{ stock|length|pluralize }} — catalog materials held at this farm</span>
+  <h2>{% translate "Input stock" %} · {{ org.name }}</h2>
+  <span class="soft" style="font-size:12.5px;">{% if stock|length == 1 %}{{ stock|length|localize }} {% translate "stock record" %}{% else %}{{ stock|length|localize }} {% translate "stock records" %}{% endif %} — {% translate "catalog materials held at this farm" %}</span>
 </div>
 <div class="grid split-2-1">
   <div class="card">
     <table class="data">
-      <thead><tr><th>Code</th><th>Material</th><th>Stored at</th><th>Quantity</th><th>Unit</th><th></th></tr></thead>
+      <thead><tr><th>{% translate "Code" %}</th><th>{% translate "Material" %}</th><th>{% translate "Stored at" %}</th><th>{% translate "Quantity" %}</th><th>{% translate "Unit" %}</th><th></th></tr></thead>
       <tbody>
         {% for s in stock %}
         <tr>
@@ -58,12 +53,12 @@
           <td class="mono">{{ s.quantity }}</td>
           <td class="mono">{{ s.uom }}</td>
           <td style="white-space:nowrap;">
-            <a class="btn sm ghost" href="?org={{ org.id }}&edit={{ s.id }}">✏️ Edit</a>
-            <a class="btn sm ghost" href="?org={{ org.id }}&delete={{ s.id }}">🗑 Delete</a>
+            <a class="btn sm ghost" href="?org={{ org.id }}&edit={{ s.id }}">✏️ {% translate "Edit" %}</a>
+            <a class="btn sm ghost" href="?org={{ org.id }}&delete={{ s.id }}">🗑 {% translate "Delete" %}</a>
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="soft">No stock on record yet — register what the farm holds.</td></tr>
+        <tr><td colspan="6" class="soft">{% translate "No stock on record yet — register what the farm holds." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -72,7 +67,7 @@
   <div class="card">
     {% if pick_notice %}<p style="color:var(--soma-primary);font-weight:600;">{{ pick_notice }}</p>{% endif %}
     {% if edit_obj %}
-    <h2>Edit input stock · {{ edit_obj.material.code }}</h2>
+    <h2>{% translate "Edit input stock" %} · {{ edit_obj.material.code }}</h2>
     {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
     <form method="post">
       {% csrf_token %}
@@ -82,42 +77,41 @@
       <input type="hidden" name="detour_to" value="{% url 'farm-inputs' %}?edit={{ edit_obj.id }}">
       <div style="margin-bottom:8px;">{{ edit_form.material.label_tag }}{{ edit_form.material }}
         <span style="display:block;margin-top:4px;">
-          <button class="btn secondary sm" type="submit" name="detour" value="new_material" formaction="{% url 'farm-detour' org.id %}">➕ Add new material…</button>
-          <button class="btn secondary sm" type="submit" name="detour" value="edit_material" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="new_material" formaction="{% url 'farm-detour' org.id %}">{% translate "➕ Add new material…" %}</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_material" formaction="{% url 'farm-detour' org.id %}">✏️ {% translate "Edit selected…" %}</button>
         </span>
       </div>
       <div style="margin-bottom:8px;">{{ edit_form.facility.label_tag }}{{ edit_form.facility }}
         <span style="display:block;margin-top:4px;">
-          <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ Add new area…</button>
-          <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ {% translate "Add new area…" %}</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ {% translate "Edit selected…" %}</button>
         </span>
       </div>
       <div class="grid cols-2" style="margin:0 0 8px;">
         <div>{{ edit_form.quantity.label_tag }}{{ edit_form.quantity }}</div>
         <div>{{ edit_form.uom.label_tag }}{{ edit_form.uom }}</div>
       </div>
-      <button class="btn sm" type="submit">Save stock</button>
-      <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+      <button class="btn sm" type="submit">{% translate "Save stock" %}</button>
+      <a class="btn sm ghost" href="?org={{ org.id }}">{% translate "Cancel" %}</a>
     </form>
     {% elif delete_obj %}
-    <h2>Delete input stock · {{ delete_obj.material.code }}</h2>
-    <p class="soft">This deactivates the stock record — it stays in history and the
-      audit trail, it is never erased.</p>
+    <h2>{% translate "Delete input stock" %} · {{ delete_obj.material.code }}</h2>
+    <p class="soft">{% translate "This deactivates the stock record — it stays in history and the audit trail, it is never erased." %}</p>
     <form method="post">
       {% csrf_token %}
       <input type="hidden" name="action" value="input_stock_delete">
       <input type="hidden" name="org" value="{{ org.id }}">
       <input type="hidden" name="id" value="{{ delete_obj.id }}">
       <div style="margin-bottom:8px;">
-        <label for="id_reason">Reason</label>
+        <label for="id_reason">{% translate "Reason" %}</label>
         <input id="id_reason" name="reason" maxlength="200" required
-               placeholder="e.g. used up">
+               placeholder="{% translate 'e.g. used up' as tval %}{{ tval }}">
       </div>
-      <button class="btn sm" type="submit">Deactivate stock</button>
-      <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+      <button class="btn sm" type="submit">{% translate "Deactivate stock" %}</button>
+      <a class="btn sm ghost" href="?org={{ org.id }}">{% translate "Cancel" %}</a>
     </form>
     {% else %}
-    <h2>Add input stock</h2>
+    <h2>{% translate "Add input stock" %}</h2>
     {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
     <form method="post">
       {% csrf_token %}
@@ -126,34 +120,34 @@
       <input type="hidden" name="detour_to" value="{% url 'farm-inputs' %}">
       <div style="margin-bottom:8px;">{{ form.material.label_tag }}{{ form.material }}
         <span style="display:block;margin-top:4px;">
-          <button class="btn secondary sm" type="submit" name="detour" value="new_material" formaction="{% url 'farm-detour' org.id %}">➕ Add new material…</button>
-          <button class="btn secondary sm" type="submit" name="detour" value="edit_material" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="new_material" formaction="{% url 'farm-detour' org.id %}">{% translate "➕ Add new material…" %}</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_material" formaction="{% url 'farm-detour' org.id %}">✏️ {% translate "Edit selected…" %}</button>
         </span>
       </div>
       <div style="margin-bottom:8px;">{{ form.facility.label_tag }}{{ form.facility }}
         <span style="display:block;margin-top:4px;">
-          <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ Add new area…</button>
-          <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ {% translate "Add new area…" %}</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ {% translate "Edit selected…" %}</button>
         </span>
       </div>
       <div class="grid cols-2" style="margin:0 0 8px;">
         <div>{{ form.quantity.label_tag }}{{ form.quantity }}</div>
         <div>{{ form.uom.label_tag }}{{ form.uom }}</div>
       </div>
-      <button class="btn sm" type="submit">Register stock</button>
+      <button class="btn sm" type="submit">{% translate "Register stock" %}</button>
     </form>
     {% endif %}
   </div>
 </div>
 
 <div class="section-head">
-  <h2>Material catalog · manage</h2>
-  <span class="soft" style="font-size:12.5px;">the global agronomy catalog is editable here — create, edit, delete</span>
+  <h2>{% translate "Material catalog · manage" %}</h2>
+  <span class="soft" style="font-size:12.5px;">{% translate "the global agronomy catalog is editable here — create, edit, delete" %}</span>
 </div>
 <div class="grid split-2-1">
   <div class="card">
     <table class="data">
-      <thead><tr><th>Code</th><th>Material</th><th>System</th><th>Role</th><th></th></tr></thead>
+      <thead><tr><th>{% translate "Code" %}</th><th>{% translate "Material" %}</th><th>{% translate "System" %}</th><th>{% translate "Role" %}</th><th></th></tr></thead>
       <tbody>
         {% for system, materials in systems.items %}
         {% for item in materials %}
@@ -163,8 +157,8 @@
           <td>{{ system }}</td>
           <td><span class="chip accent">{{ item.m.role }}</span></td>
           <td style="white-space:nowrap;">
-            <a class="btn sm ghost" href="?org={{ org.id }}&edit_material={{ item.m.id }}">✏️ Edit</a>
-            <a class="btn sm ghost" href="?org={{ org.id }}&delete_material={{ item.m.id }}">🗑 Delete</a>
+            <a class="btn sm ghost" href="?org={{ org.id }}&edit_material={{ item.m.id }}">✏️ {% translate "Edit" %}</a>
+            <a class="btn sm ghost" href="?org={{ org.id }}&delete_material={{ item.m.id }}">🗑 {% translate "Delete" %}</a>
           </td>
         </tr>
         {% endfor %}
@@ -174,7 +168,7 @@
   </div>
   <div class="card">
     {% if material_edit %}
-    <h2>Edit material · {{ material_edit.name }}</h2>
+    <h2>{% translate "Edit material" %} · {{ material_edit.name }}</h2>
     {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
     <form method="post">
       {% csrf_token %}
@@ -195,23 +189,22 @@
         <div>{{ material_form.uom.label_tag }}{{ material_form.uom }}</div>
         <div>{{ material_form.source.label_tag }}{{ material_form.source }}</div>
       </div>
-      <button class="btn sm" type="submit">Save material</button>
-      <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+      <button class="btn sm" type="submit">{% translate "Save material" %}</button>
+      <a class="btn sm ghost" href="?org={{ org.id }}">{% translate "Cancel" %}</a>
     </form>
     {% elif material_delete_obj %}
-    <h2>Delete material · {{ material_delete_obj.name }}</h2>
-    <p class="soft">This removes the catalog entry. Materials referenced by stock records
-      cannot be removed.</p>
+    <h2>{% translate "Delete material" %} · {{ material_delete_obj.name }}</h2>
+    <p class="soft">{% translate "This removes the catalog entry. Materials referenced by stock records cannot be removed." %}</p>
     <form method="post">
       {% csrf_token %}
       <input type="hidden" name="action" value="material_delete">
       <input type="hidden" name="org" value="{{ org.id }}">
       <input type="hidden" name="id" value="{{ material_delete_obj.id }}">
-      <button class="btn sm" type="submit">Delete material</button>
-      <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+      <button class="btn sm" type="submit">{% translate "Delete material" %}</button>
+      <a class="btn sm ghost" href="?org={{ org.id }}">{% translate "Cancel" %}</a>
     </form>
     {% else %}
-    <h2>Add material</h2>
+    <h2>{% translate "Add material" %}</h2>
     {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
     <form method="post">
       {% csrf_token %}
@@ -231,7 +224,7 @@
         <div>{{ material_form.uom.label_tag }}{{ material_form.uom }}</div>
         <div>{{ material_form.source.label_tag }}{{ material_form.source }}</div>
       </div>
-      <button class="btn sm" type="submit">Create material</button>
+      <button class="btn sm" type="submit">{% translate "Create material" %}</button>
     </form>
     {% endif %}
   </div>
@@ -240,7 +233,7 @@
 {% for system, materials in systems.items %}
 <div class="section-head">
   <h2>{{ system }}</h2>
-  <span class="soft" style="font-size:12.5px;">{{ materials|length }} input{{ materials|length|pluralize }}</span>
+  <span class="soft" style="font-size:12.5px;">{% if materials|length == 1 %}{{ materials|length|localize }} {% translate "input" %}{% else %}{{ materials|length|localize }} {% translate "inputs" %}{% endif %}</span>
 </div>
 <div class="grid cols-3">
   {% for item in materials %}
@@ -248,20 +241,20 @@
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <span class="code">{{ item.m.code }}</span>
       {% if item.logged %}
-      <span class="chip ok">logged ×{{ item.logged }}</span>
+      <span class="chip ok">{% translate "logged ×" %}{{ item.logged }}</span>
       {% else %}
-      <span class="chip">not yet logged</span>
+      <span class="chip">{% translate "not yet logged" %}</span>
       {% endif %}
     </div>
     <div class="name">{{ item.m.name }}</div>
-    <div class="mats"><b>Materials:</b> {{ item.m.materials }}</div>
-    <div class="appl"><b>Application:</b> {{ item.m.application }}</div>
+    <div class="mats"><b>{% translate "Materials:" %}</b> {{ item.m.materials }}</div>
+    <div class="appl"><b>{% translate "Application:" %}</b> {{ item.m.application }}</div>
     <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;">
       <span class="chip accent">{{ item.m.role }}</span>
       {% if item.m.uom %}<span class="chip mono">{{ item.m.uom }}</span>{% endif %}
       {% for stage in item.m.suitable_stages %}<span class="chip" style="font-size:10.5px;">{{ stage }}</span>{% endfor %}
     </div>
-    {% if item.m.source %}<div class="soft" style="font-size:11px;margin-top:7px;">source: {{ item.m.source }}</div>{% endif %}
+    {% if item.m.source %}<div class="soft" style="font-size:11px;margin-top:7px;">{% translate "source:" %} {{ item.m.source }}</div>{% endif %}
   </div>
   {% endfor %}
 </div>

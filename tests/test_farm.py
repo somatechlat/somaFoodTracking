@@ -116,7 +116,9 @@ class TestMultiUserAccess:
         login(client, outsider.username)
         res = client.get("/farm/")
         assert res.status_code == 200
-        assert b"not a member of any farm" in res.content
+        # es-LA is the default locale (DEC-L35): the empty state renders in Spanish
+        assert "Aún no eres miembro de ninguna finca." in res.content.decode()
+        assert b"not a member of any farm" not in res.content
 
     def test_cross_farm_isolation(self, farm_world, tenant):
         """A member of Farm B cannot see Farm A's crop pages."""

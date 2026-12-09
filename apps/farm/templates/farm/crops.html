@@ -1,36 +1,36 @@
 {# SPDX-License-Identifier: Apache-2.0 #}
 {% extends "farm/base_app.html" %}
-{% block title %}Crops{% endblock %}
+{% load i18n l10n %}
+{% block title %}{% translate "Crops" %}{% endblock %}
 {% block content %}
 
 <div class="topbar">
   <div class="hello">
-    <div class="date">Crop portfolio</div>
-    <h1>My crops</h1>
-    <p class="soft">Each crop card is personalized by its crop profile — lifecycle,
-      fitted inputs and activities come from the built-in agronomy catalogs.</p>
+    <div class="date">{% translate "Crop portfolio" %}</div>
+    <h1>{% translate "My crops" %}</h1>
+    <p class="soft">{% translate "Each crop card is personalized by its crop profile — lifecycle, fitted inputs and activities come from the built-in agronomy catalogs." %}</p>
   </div>
   {% if org and 'farm.crop.manage' in soma_perms %}
-  <a class="btn" href="/farm/farm/{{ org.id }}/crops/new" style="align-self:center;">➕ New crop</a>
+  <a class="btn" href="/farm/farm/{{ org.id }}/crops/new" style="align-self:center;">➕ {% translate "New crop" %}</a>
   {% endif %}
 </div>
 
 {% if edit_obj %}
 <div class="card">
-  <h2>Edit crop · {{ edit_obj.crop_type|title }} <span class="soft" style="font-weight:500;">· lot <span class="mono">{{ edit_obj.lot_ref }}</span></span></h2>
-  {% if error %}<p style="color:var(--alert);font-weight:600;">{{ error }}</p>{% endif %}
+  <h2>{% translate "Edit crop" %} · {{ edit_obj.crop_type|title }} <span class="soft" style="font-weight:500;">· {% translate "lot" %} <span class="mono">{{ edit_obj.lot_ref }}</span></span></h2>
+  {% if error %}<p style="color:var(--alert);font-weight:600;">{% translate error %}</p>{% endif %}
   <form method="post">
     {% csrf_token %}
     <input type="hidden" name="action" value="crop_update">
     <input type="hidden" name="org" value="{{ org.id }}">
     <input type="hidden" name="id" value="{{ edit_obj.id }}">
     <input type="hidden" name="detour_to" value="{% url 'farm-crops' %}?edit={{ edit_obj.id }}">
-    {% if pick_notice %}<p style="color:var(--soma-primary);font-weight:600;">{{ pick_notice }}</p>{% endif %}
+    {% if pick_notice %}<p style="color:var(--soma-primary);font-weight:600;">{% translate pick_notice %}</p>{% endif %}
     <div class="grid cols-2" style="margin:0 0 8px;">
       <div>{{ edit_form.facility.label_tag }}{{ edit_form.facility }}
         <span style="display:block;margin-top:4px;">
-          <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ Add new area…</button>
-          <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}">➕ {% translate "Add new area…" %}</button>
+          <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}">✏️ {% translate "Edit selected…" %}</button>
         </span>
       </div>
       <div>{{ edit_form.crop_type.label_tag }}{{ edit_form.crop_type }}</div>
@@ -49,33 +49,32 @@
     </div>
     <div style="margin-bottom:8px;">{{ edit_form.responsible.label_tag }}{{ edit_form.responsible }}
       <span style="display:block;margin-top:4px;">
-        <button class="btn secondary sm" type="submit" name="detour" value="new_person" formaction="{% url 'farm-detour' org.id %}">➕ Add new person…</button>
-        <button class="btn secondary sm" type="submit" name="detour" value="edit_person" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
+        <button class="btn secondary sm" type="submit" name="detour" value="new_person" formaction="{% url 'farm-detour' org.id %}">➕ {% translate "Add new person…" %}</button>
+        <button class="btn secondary sm" type="submit" name="detour" value="edit_person" formaction="{% url 'farm-detour' org.id %}">✏️ {% translate "Edit selected…" %}</button>
       </span>
     </div>
-    <div class="honest" style="margin-bottom:8px;">Lot reference <span class="mono">{{ edit_obj.lot_ref }}</span>
-      is the traceability identity of this season — it never changes.</div>
-    <button class="btn sm" type="submit">Save crop</button>
-    <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+    <div class="honest" style="margin-bottom:8px;">{% translate "Lot reference" %} <span class="mono">{{ edit_obj.lot_ref }}</span>
+      {% translate "is the traceability identity of this season" %} — {% translate "it never changes." %}</div>
+    <button class="btn sm" type="submit">{% translate "Save crop" %}</button>
+    <a class="btn sm ghost" href="?org={{ org.id }}">{% translate "Cancel" %}</a>
   </form>
 </div>
 {% elif delete_obj %}
 <div class="card">
-  <h2>Delete crop · {{ delete_obj.crop_type|title }} <span class="soft" style="font-weight:500;">· lot <span class="mono">{{ delete_obj.lot_ref }}</span></span></h2>
-  <p class="soft">This deactivates the crop season — the record and its CTE history stay
-    in the audit trail, it is never erased.</p>
+  <h2>{% translate "Delete crop" %} · {{ delete_obj.crop_type|title }} <span class="soft" style="font-weight:500;">· {% translate "lot" %} <span class="mono">{{ delete_obj.lot_ref }}</span></span></h2>
+  <p class="soft">{% translate "This deactivates the crop season — the record and its CTE history stay in the audit trail, it is never erased." %}</p>
   <form method="post">
     {% csrf_token %}
     <input type="hidden" name="action" value="crop_delete">
     <input type="hidden" name="org" value="{{ org.id }}">
     <input type="hidden" name="id" value="{{ delete_obj.id }}">
     <div style="margin-bottom:8px;">
-      <label for="id_reason">Reason</label>
+      <label for="id_reason">{% translate "Reason" %}</label>
       <input id="id_reason" name="reason" maxlength="200" required
-             placeholder="e.g. season closed early">
+             placeholder="{% translate 'e.g. season closed early' as tval %}{{ tval }}">
     </div>
-    <button class="btn sm" type="submit">Deactivate crop</button>
-    <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
+    <button class="btn sm" type="submit">{% translate "Deactivate crop" %}</button>
+    <a class="btn sm ghost" href="?org={{ org.id }}">{% translate "Cancel" %}</a>
   </form>
 </div>
 {% else %}
@@ -91,7 +90,7 @@
         </h2>
         <div class="soft" style="font-size:13px;">
           {{ e.crop.facility.code|default:e.crop.facility.name }} ·
-          <span class="mono">lot {{ e.crop.lot_ref }}</span> ·
+          <span class="mono">{% translate "lot" %} {{ e.crop.lot_ref }}</span> ·
           {{ e.crop.get_status_display|default:e.crop.status }}
         </div>
       </div>
@@ -110,20 +109,18 @@
       {% endfor %}
     </div>
     {% else %}
-    <div class="honest" style="margin-top:12px;">No lifecycle profile for
-      <span class="mono">{{ e.crop.crop_type }}</span> — pick a catalog crop type to
-      unlock stage guidance.</div>
+    <div class="honest" style="margin-top:12px;">{% translate "No lifecycle profile for" %} <span class="mono">{{ e.crop.crop_type }}</span> — {% translate "pick a catalog crop type to unlock stage guidance." %}</div>
     {% endif %}
 
     <div style="margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <a class="btn sm" href="/farm/crop/{{ e.crop.id }}">Open crop</a>
-      <a class="btn sm ghost" href="?org={{ e.crop.organization.id }}&edit={{ e.crop.id }}">✏️ Edit</a>
-      <a class="btn sm ghost" href="?org={{ e.crop.organization.id }}&delete={{ e.crop.id }}">🗑 Delete</a>
-      <span class="soft" style="font-size:12.5px;">{{ e.events|length }} CTE event{{ e.events|length|pluralize }}</span>
+      <a class="btn sm" href="/farm/crop/{{ e.crop.id }}">{% translate "Open crop" %}</a>
+      <a class="btn sm ghost" href="?org={{ e.crop.organization.id }}&edit={{ e.crop.id }}">✏️ {% translate "Edit" %}</a>
+      <a class="btn sm ghost" href="?org={{ e.crop.organization.id }}&delete={{ e.crop.id }}">🗑 {% translate "Delete" %}</a>
+      <span class="soft" style="font-size:12.5px;">{% if e.events|length == 1 %}{{ e.events|length |localize }} {% translate "CTE event" %}{% else %}{{ e.events|length |localize }} {% translate "CTE events" %}{% endif %}</span>
     </div>
   </div>
   {% empty %}
-  <div class="honest">No crops yet — managers can create one from a farm page.</div>
+  <div class="honest">{% translate "No crops yet — managers can create one from a farm page." %}</div>
   {% endfor %}
 </div>
 

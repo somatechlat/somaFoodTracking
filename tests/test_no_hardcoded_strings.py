@@ -44,8 +44,9 @@ def test_no_new_hardcoded_strings():
 
 def test_scanner_itself_detects_violations():
     """The gate must be non-vacuous: a hardcoded label it misses is a broken gate."""
-    from scripts.check_i18n_literals import scan_template
     import tempfile
+
+    from scripts.check_i18n_literals import scan_template
 
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False) as fh:
         fh.write("<button>Save changes</button><input placeholder='Type a name'>")

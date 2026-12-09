@@ -1,0 +1,320 @@
+{
+  "app": {
+    "title": "SomaFoodTracking console"
+  },
+  "shell": {
+    "product": "SomaNetworkCore",
+    "mainNavigation": "Main navigation",
+    "language": "Language",
+    "languageEnglish": "English",
+    "languageSpanish": "Español",
+    "signedInAs": "Signed in as {name}",
+    "sysAdmin": "SYS ADMIN",
+    "platformScope": "Platform"
+  },
+  "nav": {
+    "overview": "Overview",
+    "companies": "Companies",
+    "wizard": "New company (wizard)",
+    "settings": "Settings"
+  },
+  "overview": {
+    "title": "Platform overview",
+    "subtitle": "Companies, module assignments and provisioning across the network.",
+    "companies": {
+      "title": "Companies",
+      "total": "Total companies",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "modules": {
+      "title": "Module assignments",
+      "active": "Active assignments",
+      "suspended": "Suspended",
+      "usageTitle": "Active assignments per module",
+      "usageEmpty": "No module assignments yet."
+    },
+    "pending": {
+      "title": "Pending provisioning",
+      "subtitle": "Companies without an organization, owner or module assignments.",
+      "count": "{count} pending company | {count} pending companies",
+      "none": "Every company has an organization, an owner and module assignments.",
+      "missingLabel": "Missing: {items}",
+      "missing": {
+        "organization": "organization",
+        "owner": "owner",
+        "modules": "module assignments"
+      }
+    }
+  },
+  "companies": {
+    "title": "Companies",
+    "subtitle": "Identity, organizations, modules and users of every company.",
+    "kpi": {
+      "companies": "Companies",
+      "active": "Active",
+      "organizations": "Organizations",
+      "users": "Users",
+      "moduleAssignments": "Module assignments"
+    },
+    "table": {
+      "caption": "Platform companies",
+      "name": "Company",
+      "slug": "Slug",
+      "ruc": "RUC",
+      "organizations": "Orgs",
+      "modules": "Modules",
+      "users": "Users",
+      "status": "Status",
+      "createdAt": "Created",
+      "statusActive": "Active",
+      "statusInactive": "Inactive",
+      "modulesEmpty": "none"
+    }
+  },
+  "wizard": {
+    "hero": {
+      "eyebrow": "Provisioning · SomaNetworkCore",
+      "title": "New company",
+      "lead": "Create the whole company in one flow: RUC identity, industry, crop systems, cannabis licenses (AM 003-2025), modules and owner. Everything is validated and saved through the provisioning service."
+    },
+    "stepOf": "STEP {current} / {total}",
+    "stepper": {
+      "label": "Wizard steps"
+    },
+    "steps": {
+      "company": {
+        "title": "Company",
+        "lead": "Legal identity: RUC with a live SRI verification."
+      },
+      "industry": {
+        "title": "Industry",
+        "lead": "The primary SRI-catalog vertical and its secondary verticals."
+      },
+      "verticals": {
+        "title": "Vertical details",
+        "lead": "Crop systems, cannabis segments, AM 003-2025 licenses and THC thresholds."
+      },
+      "modules": {
+        "title": "Modules",
+        "lead": "Product modules first (DEC-L30): the product centers on them."
+      },
+      "users": {
+        "title": "Users",
+        "lead": "The first (owner) user and the credential hand-off."
+      },
+      "review": {
+        "title": "Review & save",
+        "lead": "Review the full spec and save through the provisioning service."
+      }
+    },
+    "nav": {
+      "back": "Back",
+      "next": "Next"
+    },
+    "company": {
+      "rucLabel": "RUC",
+      "rucHint": "13 digits — verified live against the SRI.",
+      "rucPlaceholder": "1793125212001",
+      "lookup": "SRI lookup",
+      "legalNameLabel": "Legal name",
+      "legalNamePlaceholder": "Company legal name",
+      "erpLabel": "ERP reference",
+      "erpHint": "Optional — reference in the internal ERP system.",
+      "erpPlaceholder": "ERP-0001"
+    },
+    "sri": {
+      "ok": "Verified live from the SRI",
+      "invalid": "Structurally invalid RUC",
+      "unavailable": "SRI lookup unavailable",
+      "facts": {
+        "legalName": "Legal name (SRI)",
+        "taxpayerStatus": "Taxpayer status",
+        "taxpayerType": "Taxpayer type",
+        "economicActivity": "Economic activity",
+        "address": "Address"
+      }
+    },
+    "industry": {
+      "primaryLabel": "Primary industry",
+      "primaryHint": "Vertical from the SRI catalog (docs/31 §1.2).",
+      "primaryPlaceholder": "Select the industry",
+      "secondaryLabel": "Secondary verticals",
+      "secondaryHint": "Optional — every additional vertical of the company."
+    },
+    "verticals": {
+      "cropsLabel": "Crop systems",
+      "cropsHint": "Multi-crop: select every one that applies.",
+      "segmentsLabel": "Cannabis segments",
+      "segmentsHint": "Chains per segment (hmp_* / can_*) under AM 003-2025.",
+      "thcLabel": "THC thresholds per segment",
+      "thcHint": "Suggested regulatory threshold: {value}.",
+      "licensesLabel": "AM 003-2025 licenses",
+      "licensesHint": "Exactly seven types — fill in only the ones the company holds (the real number is never invented).",
+      "licenseNumber": "License number",
+      "licenseIssuer": "Issuer",
+      "licenseIssuedOn": "Issued on",
+      "licenseExpiresOn": "Expires on",
+      "dateHint": "Format YYYY-MM-DD.",
+      "datePlaceholder": "yyyy-mm-dd",
+      "capabilitiesLabel": "Capability gates (cannabis)"
+    },
+    "crops": {
+      "banana": "Banana",
+      "coffee": "Coffee",
+      "cacao": "Cacao",
+      "cannabis": "Cannabis"
+    },
+    "segments": {
+      "hemp": "Hemp — fiber / grain / CBD chains (hmp_*)",
+      "medicinal": "Medicinal — controlled environment (can_*)",
+      "adult_use": "Adult use — controlled environment (can_*)"
+    },
+    "license": {
+      "label": "Lic. {n}"
+    },
+    "modules": {
+      "lead": "Product modules are assigned first (DEC-L30). You can change them later without re-provisioning."
+    },
+    "features": {
+      "pos": {
+        "name": "Point of sale (SomaPos)",
+        "hint": "Farm-gate POS module."
+      },
+      "logistics": {
+        "name": "Logistics",
+        "hint": "Dispatch, guía 06 hand-off, POD and delivery routes."
+      },
+      "labs": {
+        "name": "Laboratories",
+        "hint": "LIMS: sampling, chain-of-custody, analyte rows, COA and release gates."
+      },
+      "cannabis": {
+        "name": "Cannabis",
+        "hint": "Cannabis overlay: license gates (AM 003-2025 Lic. 1-7), THC and seed-to-sale."
+      },
+      "market": {
+        "name": "Market",
+        "hint": "List produce on Soma Market."
+      }
+    },
+    "users": {
+      "lead": "The first user receives the owner role. The credential hand-off is real: SMTP when configured, console fallback otherwise (never faked).",
+      "usernameLabel": "Owner username",
+      "usernameHint": "Optional — without an owner no user is created and no credentials are handed off.",
+      "usernamePlaceholder": "owner",
+      "emailLabel": "Owner email",
+      "emailHint": "Recipient of the credential hand-off.",
+      "emailPlaceholder": "owner{'@'}company.com"
+    },
+    "review": {
+      "save": "Save & provision",
+      "empty": "—"
+    },
+    "errors": {
+      "rucRequired": "The RUC is required.",
+      "rucFormat": "The RUC must be 13 digits.",
+      "legalNameRequired": "The legal name is required.",
+      "industryRequired": "Select the primary industry.",
+      "cannabisSegment": "Select at least one cannabis segment.",
+      "thcNumeric": "The THC threshold for {segment} must be numeric.",
+      "licenseNumberRequired": "Enter the real number of license {code} (never invented).",
+      "dateIso": "The dates of license {code} must use the YYYY-MM-DD format.",
+      "ownerUsernameRequired": "Enter the owner username.",
+      "ownerEmailRequired": "Enter the owner email.",
+      "ownerEmailInvalid": "The owner email is not valid.",
+      "domain": "Could not save: {detail}",
+      "transport": "Could not reach the server. Try again."
+    },
+    "report": {
+      "label": "Provisioning report",
+      "created": "COMPANY CREATED",
+      "reprovisioned": "RE-PROVISIONED (idempotent)",
+      "subtitle": "{tenant} is ready on the network.",
+      "legalName": "Legal name",
+      "ruc": "RUC",
+      "owner": "Owner",
+      "ownerNone": "no owner",
+      "changes": "Applied changes",
+      "deliveryPolicy": "Credential delivery: real SMTP when SOMA_SMTP_* is configured; console fallback when not (OI-1); a configured-but-failing relay FAILS CLOSED — success is never faked.",
+      "startOver": "Create another company",
+      "toastSuccess": "Company saved.",
+      "toastError": "The company could not be saved.",
+      "invite": {
+        "sent": "Credentials sent",
+        "console": "Credentials in console",
+        "failed": "Delivery failed"
+      }
+    }
+  },
+  "settings": {
+    "hero": {
+      "eyebrow": "Preferences · SomaNetworkCore",
+      "title": "Settings",
+      "lead": "Your profile, language, theme and console credentials. The company data is read-only."
+    },
+    "profile": {
+      "title": "Profile",
+      "lead": "Account identity in the console.",
+      "username": "Username",
+      "displayName": "Display name",
+      "email": "Email",
+      "role": "Role",
+      "save": "Save changes",
+      "toastSaved": "Profile updated.",
+      "errors": {
+        "emailInvalid": "The email address is not valid.",
+        "displayNameTooLong": "The name cannot exceed 200 characters."
+      },
+      "roles": {
+        "tenant_admin": "Company admin",
+        "logistics_operator": "Logistics operator",
+        "process_operator": "Process operator",
+        "quality_inspector": "Quality inspector",
+        "field_operator": "Field operator",
+        "auditor": "Auditor (read-only)"
+      }
+    },
+    "language": {
+      "title": "Language",
+      "lead": "Saved on your profile and applied across the console (Spanish is the default)."
+    },
+    "theme": {
+      "title": "Theme",
+      "lead": "Console appearance: dark, light or the system one.",
+      "picker": "Interface theme",
+      "followSystem": "Follow the system",
+      "followSystemHint": "Use the operating system light or dark theme."
+    },
+    "password": {
+      "title": "Password",
+      "lead": "Only accounts with a local password can change it here (OIDC is the primary identity — SEC-SFT-01).",
+      "current": "Current password",
+      "new": "New password",
+      "confirm": "Confirm new password",
+      "submit": "Change password",
+      "toastSaved": "Password updated.",
+      "errors": {
+        "currentInvalid": "The current password is incorrect.",
+        "confirmMismatch": "The new passwords do not match.",
+        "policy": "The password does not satisfy the policy: {detail}"
+      }
+    },
+    "tenant": {
+      "title": "Company",
+      "readOnly": "Read-only",
+      "name": "Name",
+      "slug": "Slug",
+      "status": "Status",
+      "organizations": "Organizations",
+      "orgName": "Organization",
+      "orgRuc": "RUC",
+      "none": "No company assigned — platform scope."
+    },
+    "errors": {
+      "requestFailed": "The request could not be processed. Try again.",
+      "transport": "The server could not be reached. Try again.",
+      "toastError": "The operation could not be completed."
+    }
+  }
+}

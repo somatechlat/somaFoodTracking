@@ -19,6 +19,11 @@ dependencies = [
     # Event transport (docs/30 §3): Kafka producer/consumer + S3 (MinIO) client.
     "confluent-kafka>=2.6", # librdkafka-based real client (idempotent producer, acks=all)
     "boto3>=1.35", # S3 API — MinIO evidence store (versioning + object-lock WORM)
+    # Inertia server adapter (SFT-38 §1): official inertiajs/inertia-django.
+    # Evaluated 2026-12-09: maintained (inertiajs org, 2.0.0 released 2026-08),
+    # requires django>=5.2, speaks the Inertia v3 protocol (X-Inertia responses,
+    # asset-version 409s, PRG 303 conversion, root-template rendering).
+    "inertia-django>=2.0,<3",
 ]
 
 [dependency-groups]

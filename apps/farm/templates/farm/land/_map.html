@@ -1,0 +1,43 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% load i18n %}
+<div class="card" style="padding:0;overflow:hidden;">
+  <div style="display:flex;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;align-items:center;">
+    <label for="place-search" class="soft" style="font-size:12.5px;">{% translate "Place search" %}</label>
+    <input id="place-search" placeholder="{% translate 'Search a place (OpenStreetMap)…' as tval %}{{ tval }}"
+           style="max-width:320px;" autocomplete="off">
+    <button class="btn sm ghost" type="button" id="search-btn">🔍 {% translate "Search" %}</button>
+    <button class="btn sm ghost" type="button" id="locate-me">📍 {% translate "Locate me" %}</button>
+    {% if 'tenant.area.edit' in soma_perms %}<button class="btn sm" type="button" id="draw-farm">✏️ {% translate "Draw farm boundary" %}</button>{% endif %}
+    <button class="btn sm ghost" type="button" id="toggle-sensors">📡 {% translate "Show sensors" %}</button>
+    <div id="search-results" style="display:none;position:relative;"></div>
+    <div class="spacer" style="flex:1;"></div>
+    <span class="soft" id="mode-hint" style="font-size:12.5px;">{% translate "Pick a save target (a row’s" %} <b>{% translate "Set position" %}</b> / <b>{% translate "Draw boundary" %}</b>{% translate ", or" %} <b>{% translate "Draw farm boundary" %}</b>{% translate "), then draw ✏️ · edit · delete with the map toolbar. GPS + drawn shapes only — real coordinates." %}</span>
+  </div>
+  <div id="map" style="height:560px;width:100%;background:var(--bg-2);"></div>
+  <div id="area-legend" style="padding:8px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;"></div>
+  <div style="padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+    {% if 'tenant.area.edit' in soma_perms %}
+    <span class="soft" style="font-size:12.5px;">{% translate "Save to:" %}</span>
+    <span class="chip accent" id="target-label" style="font-size:11.5px;">{% translate "none selected" %}</span>
+    <button class="btn sm" id="save-geo" type="button" disabled>💾 {% translate "Save shape" %}</button>
+    <button class="btn sm ghost" id="delete-shape" type="button" disabled>🗑 {% translate "Delete shape" %}</button>
+    <button class="btn sm ghost" id="clear-draw" type="button" disabled>🧹 {% translate "Clear drawing" %}</button>
+    <button class="btn sm ghost" id="remove-shape" type="button" disabled>⌫ {% translate "Remove saved shape" %}</button>
+    <button class="btn sm ghost" id="cancel-geo" type="button">{% translate "Cancel" %}</button>
+    <span class="chip ok" id="area-readout" style="display:none;"></span>
+    <span style="width:1px;height:22px;background:var(--border);margin:0 2px;"></span>
+    <label for="target-area" class="soft" style="font-size:12.5px;">{% translate "Target area" %}</label>
+    <input id="target-area" type="number" min="0" step="any" placeholder="e.g. 50"
+           style="width:92px;max-width:110px;" autocomplete="off"
+           title="{% translate 'Type an area — the selected shape is drawn/corrected to exactly this size' as tval %}{{ tval }}">
+    <label for="target-area-unit" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">{% translate "Area unit" %}</label>
+    <select id="target-area-unit" style="width:66px;" title="{% translate 'Area unit' as tval %}{{ tval }}">
+      <option value="m2">m²</option>
+      <option value="ha">{% translate "ha" %}</option>
+    </select>
+    <button class="btn sm" id="apply-area" type="button" title="{% translate 'Draw or correct the selected shape to this area' as tval %}{{ tval }}">{% translate "📐 Apply area" %}</button>
+    {% endif %}
+    <div class="spacer" style="flex:1;"></div>
+    <span class="soft" style="font-size:11.5px;">{% translate "Map data ©" %} <a href="https://www.openstreetmap.org/copyright">{% translate "OpenStreetMap" %}</a> {% translate "contributors · search Nominatim · tiles: OpenStreetMap" %}</span>
+  </div>
+</div>

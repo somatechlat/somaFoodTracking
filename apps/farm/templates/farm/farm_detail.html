@@ -1,36 +1,37 @@
 {% extends "portal/base.html" %}
+{% load i18n l10n %}
 {% block title %}{{ org.name }} · {{ branding.app_name }}{% endblock %}
 {% block content %}
 <div class="hero">
   <h1>{{ org.name }}</h1>
-  <p>Your role: {{ membership.get_role_display|default:membership.role }} · {{ fields|length }} field block{{ fields|pluralize }}</p>
-  <div class="mono"><a href="/farm/">← all farms</a></div>
+  <p>{% if fields|length == 1 %}{% translate "Your role:" %} {{ membership.get_role_display|default:membership.role }} · {{ fields|length |localize }} {% translate "field block" %}{% else %}{% translate "Your role:" %} {{ membership.get_role_display|default:membership.role }} · {{ fields|length |localize }} {% translate "field blocks" %}{% endif %}</p>
+  <div class="mono"><a href="/farm/">← {% translate "all farms" %}</a></div>
 </div>
 
 <div class="card">
-  <h2>Crops
-    {% if 'farm.crop.manage' in soma_perms %}<a href="/farm/farm/{{ org.id }}/crops/new" style="float:right;font-size:.9rem;">+ New crop</a>{% endif %}
+  <h2>{% translate "Crops" %}
+    {% if 'farm.crop.manage' in soma_perms %}<a href="/farm/farm/{{ org.id }}/crops/new" style="float:right;font-size:.9rem;">+ {% translate "New crop" %}</a>{% endif %}
   </h2>
   {% for entry in crops %}
   <div class="card" style="margin-bottom:10px;">
     <strong><a href="/farm/crop/{{ entry.crop.id }}">{{ entry.crop.crop_type }} · {{ entry.crop.variety }}</a></strong>
     <div style="margin-top:8px;">
-      <span class="chip">Lot: <b>{{ entry.crop.lot_ref }}</b></span>
-      <span class="chip">Field: <b>{{ entry.crop.facility.name }}</b></span>
-      <span class="chip">Planted: <b>{{ entry.crop.planting_date }}</b></span>
-      <span class="chip">Fertilized: <b>{{ entry.counts.fertilized }}×</b></span>
-      <span class="chip">Irrigated: <b>{{ entry.counts.irrigated }}×</b></span>
-      <span class="chip">Sprayed: <b>{{ entry.counts.sprayed }}×</b></span>
-      <span class="chip">Harvests: <b>{{ entry.counts.harvested }}</b></span>
+      <span class="chip">{% translate "Lot" %}: <b>{{ entry.crop.lot_ref }}</b></span>
+      <span class="chip">{% translate "Field" %}: <b>{{ entry.crop.facility.name }}</b></span>
+      <span class="chip">{% translate "Planted" %}: <b>{{ entry.crop.planting_date|date:"SHORT_DATE_FORMAT" }}</b></span>
+      <span class="chip">{% translate "Fertilized" %}: <b>{{ entry.counts.fertilized |localize }}×</b></span>
+      <span class="chip">{% translate "Irrigated" %}: <b>{{ entry.counts.irrigated |localize }}×</b></span>
+      <span class="chip">{% translate "Sprayed" %}: <b>{{ entry.counts.sprayed |localize }}×</b></span>
+      <span class="chip">{% translate "Harvests" %}: <b>{{ entry.counts.harvested |localize }}</b></span>
     </div>
   </div>
   {% empty %}
-  <p>No crops yet.</p>
+  <p>{% translate "No crops yet." %}</p>
   {% endfor %}
 </div>
 
 <div class="card">
-  <h2>Team ({{ members|length }})</h2>
+  <h2>{% translate "Team" %} ({{ members|length |localize }})</h2>
   <ul class="link-list">
     {% for m in members %}
     <li>{{ m.user.display_name|default:m.user.username }} <span class="chip">{{ m.get_role_display|default:m.role }}</span></li>
@@ -39,12 +40,12 @@
 </div>
 
 <div class="card">
-  <h2>Compliance <span class="chip">FSMA 204</span></h2>
+  <h2>{% translate "Compliance" %} <span class="chip">{% translate "FSMA 204" %}</span></h2>
   <ul class="link-list">
-    <li><a href="/compliance/plan/{{ org.id }}">Traceability plan</a>
-      <span class="chip">21 CFR 1.1315</span></li>
-    <li><a href="/compliance/plan/{{ org.id }}/fda-spreadsheet">FDA sortable spreadsheet (.xlsx)</a>
-      <span class="chip">21 CFR 1.1455</span></li>
+    <li><a href="/compliance/plan/{{ org.id }}">{% translate "Traceability plan" %}</a>
+      <span class="chip">{% translate "21 CFR 1.1315" %}</span></li>
+    <li><a href="/compliance/plan/{{ org.id }}/fda-spreadsheet">{% translate "FDA sortable spreadsheet (.xlsx)" %}</a>
+      <span class="chip">{% translate "21 CFR 1.1455" %}</span></li>
   </ul>
 </div>
 {% endblock %}

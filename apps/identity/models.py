@@ -58,6 +58,15 @@ class SomaUser(models.Model):
         Tenant, null=True, blank=True, on_delete=models.CASCADE, related_name="users"
     )
     role = models.CharField(max_length=32, choices=ROLE_CHOICES, default=ROLE_FIELD)
+    # UI language preference (SFT-38 §3 + §2.3 owner ruling: Spanish is the
+    # default). "" on legacy rows = no explicit preference → apps.core.i18n
+    # continues down the chain (cookie → Accept-Language → es).
+    language = models.CharField(
+        max_length=8,
+        choices=[("es", "Español (Latinoamérica)"), ("en", "English")],
+        blank=True,
+        default="es",
+    )
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     is_superuser = models.BooleanField(default=False)

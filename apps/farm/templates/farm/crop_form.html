@@ -1,10 +1,11 @@
 {# SPDX-License-Identifier: Apache-2.0 #}
 {% extends "portal/base.html" %}
-{% block title %}New crop · {{ org.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "New crop" %} · {{ org.name }}{% endblock %}
 {% block content %}
 <div class="hero">
-  <h1>New crop</h1>
-  <p>{{ org.name }} — register a planting season on a field block.</p>
+  <h1>{% translate "New crop" %}</h1>
+  <p>{{ org.name }} — {% translate "register a planting season on a field block." %}</p>
 </div>
 <div class="card" style="max-width:520px;margin:0 auto;">
   {% if error %}<p style="color:var(--soma-primary);font-weight:600;">{{ error }}</p>{% endif %}
@@ -15,9 +16,9 @@
     {% for field in form %}
       {% if field.name == "facility" %}
       <p style="margin:10px 0;">
-        <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);"><span style="display:block;">Section (planting area) *</span>
+        <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);"><span style="display:block;">{% translate "Section (planting area)" %} *</span>
           <select name="facility" id="id_facility" required>
-            <option value="">— select an area —</option>
+            <option value="">{% translate "— select an area —" %}</option>
             {% for f in facilities %}
             <option value="{{ f.id }}" {% if form.facility.value == f.id %}selected{% endif %}>{{ f.sector.name }} › {{ f.name }}{% if f.code %} ({{ f.code }}){% endif %}</option>
             {% endfor %}
@@ -26,18 +27,18 @@
       </p>
       <p style="margin:-4px 0 10px;">
         {% if 'tenant.area.register' in soma_perms %}
-        <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}" formnovalidate>➕ Add new area…</button>
+        <button class="btn secondary sm" type="submit" name="detour" value="new_area" formaction="{% url 'farm-detour' org.id %}" formnovalidate>➕ {% translate "Add new area…" %}</button>
         {% endif %}
         {% if 'tenant.area.edit' in soma_perms %}
-        <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}" formnovalidate>✏️ Edit selected…</button>
+        <button class="btn secondary sm" type="submit" name="detour" value="edit_area" formaction="{% url 'farm-detour' org.id %}" formnovalidate>✏️ {% translate "Edit selected…" %}</button>
         {% endif %}
-        <span class="soft" style="font-size:.75rem;">opens the Land &amp; map registry — you return here with everything preserved</span>
+        <span class="soft" style="font-size:.75rem;">{% translate "opens the Land &amp; map registry — you return here with everything preserved" %}</span>
       </p>
       {% elif field.name == "responsible" %}
       <p style="margin:10px 0;">
-        <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);"><span style="display:block;">Responsible person</span>
+        <label style="display:block;font-size:.85rem;color:var(--soma-text-soft);"><span style="display:block;">{% translate "Responsible person" %}</span>
           <select name="responsible" id="id_responsible">
-            <option value="">— select a person —</option>
+            <option value="">{% translate "— select a person —" %}</option>
             {% for p in people %}
             <option value="{{ p.id }}" {% if form.responsible.value == p.id %}selected{% endif %}>{{ p.full_name }}{% if p.role %} — {{ p.role }}{% endif %}</option>
             {% endfor %}
@@ -46,16 +47,16 @@
       </p>
       <p style="margin:-4px 0 10px;">
         {% if 'tenant.people.manage' in soma_perms %}
-        <button class="btn secondary sm" type="submit" name="detour" value="new_person" formaction="{% url 'farm-detour' org.id %}" formnovalidate>➕ Add new person…</button>
-        <button class="btn secondary sm" type="submit" name="detour" value="edit_person" formaction="{% url 'farm-detour' org.id %}" formnovalidate>✏️ Edit selected…</button>
+        <button class="btn secondary sm" type="submit" name="detour" value="new_person" formaction="{% url 'farm-detour' org.id %}" formnovalidate>➕ {% translate "Add new person…" %}</button>
+        <button class="btn secondary sm" type="submit" name="detour" value="edit_person" formaction="{% url 'farm-detour' org.id %}" formnovalidate>✏️ {% translate "Edit selected…" %}</button>
         {% endif %}
-        <span class="soft" style="font-size:.75rem;">opens the People registry — you return here with everything preserved</span>
+        <span class="soft" style="font-size:.75rem;">{% translate "opens the People registry — you return here with everything preserved" %}</span>
       </p>
       {% else %}
       <p style="margin:10px 0;">{{ field.label_tag }}{{ field }}</p>
       {% endif %}
     {% endfor %}
-    <button class="btn" type="submit">Create crop and track season</button>
+    <button class="btn" type="submit">{% translate "Create crop and track season" %}</button>
   </form>
 </div>
 {% endblock %}

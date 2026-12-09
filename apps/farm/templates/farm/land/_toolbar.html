@@ -1,0 +1,21 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% load i18n %}
+<div class="topbar">
+  <div class="hello">
+    <div class="date">{% translate "Master data · Land registry" %}</div>
+    <h1>{% translate "Land & Map" %}</h1>
+    <p class="soft">{% translate "Sectors and parcels of" %} <b>{{ org.name }}</b>{% translate ". Leaflet + OpenStreetMap — search a place, drop the parcel on its real position, digitize its boundary. Everything shown is stored registry data." %}</p>
+  </div>
+  <div>
+    {% for f in farms %}
+    <a class="chip {% if f.organization.id == org.id %}accent{% endif %}" href="?org={{ f.organization.id }}">{{ f.organization.name }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+{% if error %}<div class="note" style="border-color:var(--alert);color:var(--alert);">{{ error }}</div>{% endif %}
+{% if detour_back %}
+<p class="soft"><a class="btn sm ghost" href="{% url 'farm-detour-back' org.id %}">↩ {% translate "Back to the form I was filling" %}</a>
+  {% translate "— your typed input is preserved." %}</p>
+{% endif %}
+{% if pick_notice %}<p style="color:var(--soma-primary);font-weight:600;">{{ pick_notice }}</p>{% endif %}

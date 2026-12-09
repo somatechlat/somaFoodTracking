@@ -1,0 +1,388 @@
+/*
+ * soma-ui design tokens (SFT-38 §2.1 visual language + §2.2 BRAND TOKENS,
+ * AUTHORITATIVE — yachaq.ai + somatech.dev). Where the two disagree, §2.2
+ * wins (it overrides §2.1 placeholders).
+ *
+ * The token system has two layers:
+ *
+ * 1. SURFACE tokens — absolute per theme (canvas, chrome, cards, panels,
+ *    accent, status, shadows). Dark is the default theme; light is selected
+ *    with `data-theme="light"` on <html>.
+ * 2. CONTENT-CONTEXT tokens — text/border/field/viz colors that describe the
+ *    surface a component currently sits on. They ship as two fixed bundles
+ *    (`--sft-ctx-dark-*`, `--sft-ctx-light-*`) and are aliased into the live
+ *    names (`--sft-text`, `--sft-border`, …) per theme. Scopes may re-alias
+ *    them: `.s-card` (light data card) always uses the light bundle,
+ *    `.s-surface-dark` (hero chrome) always uses the dark bundle. That is how
+ *    a light card with ink text and a charcoal panel coexist on one dark page
+ *    — and why every component reads correctly in both data-theme modes
+ *    without component-level theme checks.
+ *
+ * Motion durations collapse to ~0 under prefers-reduced-motion.
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* ------------------------------------------------------- brand (§2.2) */
+  --sft-accent: #ff4d00;
+  --sft-accent-hover: #ff6a2a;
+  --sft-accent-active: #e64500;
+  --sft-accent-fg: #ffffff;
+  --sft-accent-fg-tint: rgba(255, 255, 255, 0.22);
+  --sft-accent-gradient: linear-gradient(135deg, #ff6a2a, #ff3d00);
+  --sft-accent-surface: rgba(255, 77, 0, 0.14);
+  --sft-ink: #050505;
+
+  --sft-ctx-brand-text: #ffffff;
+  --sft-ctx-brand-muted: rgba(255, 255, 255, 0.82);
+  --sft-ctx-brand-subtle: rgba(255, 255, 255, 0.62);
+  --sft-ctx-brand-inverse: #050505;
+  --sft-ctx-brand-border: rgba(255, 255, 255, 0.28);
+  --sft-ctx-brand-border-strong: rgba(255, 255, 255, 0.45);
+  --sft-ctx-brand-hover-tint: rgba(255, 255, 255, 0.14);
+
+  /* ------------------------------------------------------------ status */
+  --sft-ok: #2fbf71;
+  --sft-ok-surface: rgba(47, 191, 113, 0.14);
+  --sft-warn: #f5a623;
+  --sft-warn-surface: rgba(245, 166, 35, 0.14);
+  --sft-danger: #f04438;
+  --sft-danger-hover: #f55c50;
+  --sft-danger-surface: rgba(240, 68, 56, 0.14);
+
+  /* ------------------------------- content-context bundles (theme-free) */
+  /* On dark surfaces (charcoal chrome, dark panels, hero). */
+  --sft-ctx-dark-text: #fafaf7;
+  --sft-ctx-dark-muted: #8a8a90;
+  --sft-ctx-dark-subtle: #5f5f66;
+  --sft-ctx-dark-inverse: #050505;
+  --sft-ctx-dark-border: rgba(255, 255, 255, 0.08);
+  --sft-ctx-dark-border-strong: rgba(255, 255, 255, 0.16);
+  --sft-ctx-dark-field-bg: #121212;
+  --sft-ctx-dark-hover-tint: rgba(255, 255, 255, 0.05);
+  --sft-ctx-dark-skeleton-shine: rgba(255, 255, 255, 0.07);
+  --sft-ctx-dark-ok-text: #52c98d;
+  --sft-ctx-dark-warn-text: #f7b84b;
+  --sft-ctx-dark-danger-text: #ff7a66;
+  --sft-ctx-dark-accent-text: #ff7a45;
+  --sft-ctx-dark-viz-bar: rgba(250, 250, 247, 0.24);
+  --sft-ctx-dark-viz-track: rgba(250, 250, 247, 0.1);
+  --sft-ctx-dark-viz-heat: #fafaf7;
+
+  /* On light surfaces (light data cards, white chrome, gray panels). */
+  --sft-ctx-light-text: #050505;
+  --sft-ctx-light-muted: #6b6b72;
+  --sft-ctx-light-subtle: #8a8a90;
+  --sft-ctx-light-inverse: #ffffff;
+  --sft-ctx-light-border: rgba(0, 0, 0, 0.05);
+  --sft-ctx-light-border-strong: rgba(0, 0, 0, 0.12);
+  --sft-ctx-light-field-bg: #ffffff;
+  --sft-ctx-light-hover-tint: rgba(0, 0, 0, 0.04);
+  --sft-ctx-light-skeleton-shine: rgba(20, 20, 25, 0.06);
+  --sft-ctx-light-ok-text: #18794e;
+  --sft-ctx-light-warn-text: #92600b;
+  --sft-ctx-light-danger-text: #ce3b22;
+  --sft-ctx-light-accent-text: #d63e00;
+  --sft-ctx-light-viz-bar: rgba(5, 5, 5, 0.18);
+  --sft-ctx-light-viz-track: rgba(5, 5, 5, 0.1);
+  --sft-ctx-light-viz-heat: #050505;
+
+  /* Live context names — dark theme sits on dark chrome by default. */
+  --sft-text: var(--sft-ctx-dark-text);
+  --sft-text-muted: var(--sft-ctx-dark-muted);
+  --sft-text-subtle: var(--sft-ctx-dark-subtle);
+  --sft-text-inverse: var(--sft-ctx-dark-inverse);
+  --sft-border: var(--sft-ctx-dark-border);
+  --sft-border-strong: var(--sft-ctx-dark-border-strong);
+  --sft-field-bg: var(--sft-ctx-dark-field-bg);
+  --sft-hover-tint: var(--sft-ctx-dark-hover-tint);
+  --sft-skeleton-shine: var(--sft-ctx-dark-skeleton-shine);
+  --sft-ok-text: var(--sft-ctx-dark-ok-text);
+  --sft-warn-text: var(--sft-ctx-dark-warn-text);
+  --sft-danger-text: var(--sft-ctx-dark-danger-text);
+  --sft-accent-text: var(--sft-ctx-dark-accent-text);
+  --sft-viz-bar: var(--sft-ctx-dark-viz-bar);
+  --sft-viz-track: var(--sft-ctx-dark-viz-track);
+  --sft-viz-heat: var(--sft-ctx-dark-viz-heat);
+
+  /* ------------------------------------------------------ dark surfaces */
+  /* Canvas = ink (§2.2 "dark section #050505") with a very subtle texture. */
+  --sft-canvas: #050505;
+  --sft-canvas-texture-image:
+    radial-gradient(1100px 520px at 12% -8%, rgba(255, 255, 255, 0.035), transparent 62%),
+    radial-gradient(760px 480px at 108% 112%, rgba(255, 77, 0, 0.05), transparent 58%),
+    radial-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1.4px);
+  --sft-canvas-texture-size: auto, auto, 24px 24px;
+  /* Elevated chrome (topbar, sidebar, pill trays). */
+  --sft-chrome: #141416;
+  --sft-chrome-border: rgba(255, 255, 255, 0.07);
+  --sft-raised: #1c1c20;
+  /* Signature light data card (§2.2 "light card #f5f5f5") — same in both
+     themes; inside the dark theme it carries the brand's light-on-dark
+     contrast. */
+  --sft-card: #f5f5f5;
+  --sft-card-border: rgba(0, 0, 0, 0.05);
+  /* Dark panel card variant (§2.2 "dark card #121212"). */
+  --sft-panel: #121212;
+  --sft-dark-panel: #121212;
+  --sft-overlay: rgba(0, 0, 0, 0.66);
+
+  /* -------------------------------------------- theme-dependent shadows */
+  --sft-shadow-card: 0 20px 50px rgba(0, 0, 0, 0.45);
+  --sft-shadow-glow: 0 18px 40px rgba(255, 77, 0, 0.18);
+  --sft-shadow-raised: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --sft-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --sft-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.5);
+
+  /* ------------------------------------------------------------ shape */
+  --sft-radius-pill: 999px;
+  --sft-radius-card: 24px;
+  --sft-radius-card-sm: 20px;
+  --sft-radius-2xl: 16px;
+  --sft-radius-input: 12px;
+  --sft-radius-inner: 10px;
+  --sft-radius-full: 9999px;
+
+  /* -------------------------------------------------------------- type */
+  /* §2.2: Geist = display, Inter = body, JetBrains Mono = data/labels. */
+  --sft-font-display:
+    Geist, 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --sft-font-sans:
+    'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --sft-font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo,
+    Consolas, 'Liberation Mono', monospace;
+  --sft-font-size-micro-sm: 10px;
+  --sft-font-size-micro: 11px;
+  --sft-font-size-xs: 0.75rem; /* 12px */
+  --sft-font-size-sm: 0.875rem; /* 14px */
+  --sft-font-size-unit: 0.875rem; /* 14px — display unit suffix (13–15px) */
+  --sft-font-size-md: 1rem; /* 16px */
+  --sft-font-size-lg: 1.125rem; /* 18px */
+  --sft-font-size-xl: 1.25rem; /* 20px */
+  --sft-font-size-2xl: 1.5rem; /* 24px */
+  --sft-font-size-3xl: 1.875rem; /* 30px */
+  --sft-font-size-display-sm: 40px;
+  --sft-font-size-display: 48px;
+  --sft-font-size-display-lg: 56px;
+  --sft-font-size-hero: clamp(2.75rem, 6vw, 4.5rem);
+  --sft-tracking-micro: 0.12em;
+  --sft-tracking-display: -0.05em; /* §2.2 big stats "tracking-tighter" */
+  --sft-tracking-hero: -0.06em;
+  --sft-tracking-pill: 0.08em;
+  --sft-tracking-nav: 0.2em;
+  --sft-tracking-section: 0.5em;
+  --sft-leading-hero: 0.85;
+  --sft-leading-tight: 1.25;
+  --sft-leading-normal: 1.5;
+  --sft-weight-regular: 400;
+  --sft-weight-medium: 500;
+  --sft-weight-semibold: 600;
+  --sft-weight-bold: 700;
+  --sft-weight-black: 900;
+
+  /* -------------------------------------------------------- spacing */
+  --sft-space-1: 4px;
+  --sft-space-2: 8px;
+  --sft-space-3: 12px;
+  --sft-space-4: 16px;
+  --sft-space-5: 24px;
+  --sft-space-6: 32px;
+  --sft-space-7: 40px;
+  --sft-space-8: 48px;
+  --sft-space-10: 64px;
+
+  /* ----------------------------------------------- motion (120–180ms) */
+  --sft-duration-fast: 120ms;
+  --sft-duration-base: 150ms;
+  --sft-duration-slow: 180ms;
+  --sft-duration-fade: 300ms; /* signature interactions (§2.2) */
+  --sft-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ----------------------------------------------------------- focus */
+  --sft-focus-ring-width: 2px;
+  --sft-focus-ring-offset: 2px;
+  --sft-focus-ring-color: var(--sft-accent);
+  --sft-border-focus: var(--sft-accent);
+
+  /* ------------------------------------------------------- stacking */
+  --sft-z-dialog: 1000;
+  --sft-z-toast: 1100;
+
+  /* ------------------------------------------ legacy aliases (stable) */
+  --sft-brand: var(--sft-accent);
+  --sft-brand-hover: var(--sft-accent-hover);
+  --sft-brand-active: var(--sft-accent-active);
+  --sft-brand-fg: var(--sft-accent-fg);
+  --sft-brand-surface: var(--sft-accent-surface);
+  --sft-bg: var(--sft-canvas);
+  --sft-surface: var(--sft-chrome);
+  --sft-surface-raised: var(--sft-raised);
+  --sft-surface-sunken: var(--sft-field-bg);
+  --sft-radius-sm: var(--sft-radius-inner);
+  --sft-radius-md: var(--sft-radius-input);
+}
+
+/* Light theme ------------------------------------------------------------ */
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  /* Live context names — light theme sits on light surfaces by default. */
+  --sft-text: var(--sft-ctx-light-text);
+  --sft-text-muted: var(--sft-ctx-light-muted);
+  --sft-text-subtle: var(--sft-ctx-light-subtle);
+  --sft-text-inverse: var(--sft-ctx-light-inverse);
+  --sft-border: var(--sft-ctx-light-border);
+  --sft-border-strong: var(--sft-ctx-light-border-strong);
+  --sft-field-bg: var(--sft-ctx-light-field-bg);
+  --sft-hover-tint: var(--sft-ctx-light-hover-tint);
+  --sft-skeleton-shine: var(--sft-ctx-light-skeleton-shine);
+  --sft-ok-text: var(--sft-ctx-light-ok-text);
+  --sft-warn-text: var(--sft-ctx-light-warn-text);
+  --sft-danger-text: var(--sft-ctx-light-danger-text);
+  --sft-accent-text: var(--sft-ctx-light-accent-text);
+  --sft-viz-bar: var(--sft-ctx-light-viz-bar);
+  --sft-viz-track: var(--sft-ctx-light-viz-track);
+  --sft-viz-heat: var(--sft-ctx-light-viz-heat);
+
+  /* Light surfaces (§2.1 light theme + §2.2 overrides). */
+  --sft-canvas: #f5f4f1;
+  --sft-canvas-texture-image:
+    radial-gradient(1100px 520px at 12% -8%, rgba(255, 255, 255, 0.6), transparent 62%),
+    radial-gradient(760px 480px at 108% 112%, rgba(255, 77, 0, 0.045), transparent 58%),
+    radial-gradient(rgba(5, 5, 5, 0.028) 1px, transparent 1.4px);
+  --sft-canvas-texture-size: auto, auto, 24px 24px;
+  --sft-chrome: #ffffff;
+  --sft-chrome-border: rgba(0, 0, 0, 0.06);
+  --sft-raised: #ffffff;
+  --sft-card: #f5f5f5;
+  --sft-card-border: rgba(0, 0, 0, 0.05);
+  --sft-panel: #e8e8e6;
+  --sft-overlay: rgba(5, 5, 5, 0.4);
+
+  /* Shadows invert cleanly. */
+  --sft-shadow-card: 0 8px 24px rgba(20, 20, 25, 0.08);
+  --sft-shadow-glow: 0 18px 40px rgba(255, 77, 0, 0.12);
+  --sft-shadow-raised: 0 2px 6px rgba(20, 20, 25, 0.12);
+  --sft-shadow-sm: 0 1px 2px rgba(20, 20, 25, 0.06);
+  --sft-shadow-md: 0 8px 24px rgba(20, 20, 25, 0.12);
+}
+
+/* Surface scopes — re-alias the content context without touching themes. --- */
+.s-card {
+  /* Light data card: always the light content context (§2.2 signature). */
+  --sft-text: var(--sft-ctx-light-text);
+  --sft-text-muted: var(--sft-ctx-light-muted);
+  --sft-text-subtle: var(--sft-ctx-light-subtle);
+  --sft-text-inverse: var(--sft-ctx-light-inverse);
+  --sft-border: var(--sft-ctx-light-border);
+  --sft-border-strong: var(--sft-ctx-light-border-strong);
+  --sft-field-bg: var(--sft-ctx-light-field-bg);
+  --sft-hover-tint: var(--sft-ctx-light-hover-tint);
+  --sft-skeleton-shine: var(--sft-ctx-light-skeleton-shine);
+  --sft-ok-text: var(--sft-ctx-light-ok-text);
+  --sft-warn-text: var(--sft-ctx-light-warn-text);
+  --sft-danger-text: var(--sft-ctx-light-danger-text);
+  --sft-accent-text: var(--sft-ctx-light-accent-text);
+  --sft-viz-bar: var(--sft-ctx-light-viz-bar);
+  --sft-viz-track: var(--sft-ctx-light-viz-track);
+  --sft-viz-heat: var(--sft-ctx-light-viz-heat);
+}
+
+/*
+ * Panel-card context bundle. The theme switch lives on `:root` only (where
+ * the cascade is unambiguous), and the panel scope simply re-points its live
+ * names at the `--sft-panel-*` bundle — no descendant combinators needed.
+ */
+:root {
+  --sft-panel-text: var(--sft-ctx-dark-text);
+  --sft-panel-muted: var(--sft-ctx-dark-muted);
+  --sft-panel-subtle: var(--sft-ctx-dark-subtle);
+  --sft-panel-inverse: var(--sft-ctx-dark-inverse);
+  --sft-panel-border: var(--sft-ctx-dark-border);
+  --sft-panel-border-strong: var(--sft-ctx-dark-border-strong);
+  --sft-panel-field-bg: var(--sft-ctx-dark-field-bg);
+  --sft-panel-hover-tint: var(--sft-ctx-dark-hover-tint);
+  --sft-panel-skeleton-shine: var(--sft-ctx-dark-skeleton-shine);
+  --sft-panel-ok-text: var(--sft-ctx-dark-ok-text);
+  --sft-panel-warn-text: var(--sft-ctx-dark-warn-text);
+  --sft-panel-danger-text: var(--sft-ctx-dark-danger-text);
+  --sft-panel-accent-text: var(--sft-ctx-dark-accent-text);
+  --sft-panel-viz-bar: var(--sft-ctx-dark-viz-bar);
+  --sft-panel-viz-track: var(--sft-ctx-dark-viz-track);
+  --sft-panel-viz-heat: var(--sft-ctx-dark-viz-heat);
+}
+
+:root[data-theme='light'] {
+  --sft-panel-text: var(--sft-ctx-light-text);
+  --sft-panel-muted: var(--sft-ctx-light-muted);
+  --sft-panel-subtle: var(--sft-ctx-light-subtle);
+  --sft-panel-inverse: var(--sft-ctx-light-inverse);
+  --sft-panel-border: var(--sft-ctx-light-border);
+  --sft-panel-border-strong: var(--sft-ctx-light-border-strong);
+  --sft-panel-field-bg: var(--sft-ctx-light-field-bg);
+  --sft-panel-hover-tint: var(--sft-ctx-light-hover-tint);
+  --sft-panel-skeleton-shine: var(--sft-ctx-light-skeleton-shine);
+  --sft-panel-ok-text: var(--sft-ctx-light-ok-text);
+  --sft-panel-warn-text: var(--sft-ctx-light-warn-text);
+  --sft-panel-danger-text: var(--sft-ctx-light-danger-text);
+  --sft-panel-accent-text: var(--sft-ctx-light-accent-text);
+  --sft-panel-viz-bar: var(--sft-ctx-light-viz-bar);
+  --sft-panel-viz-track: var(--sft-ctx-light-viz-track);
+  --sft-panel-viz-heat: var(--sft-ctx-light-viz-heat);
+}
+
+/* Panel cards: dark card (#121212) in dark theme, warm gray card in light. */
+.s-card.s-card--panel {
+  background: var(--sft-panel);
+  --sft-text: var(--sft-panel-text);
+  --sft-text-muted: var(--sft-panel-muted);
+  --sft-text-subtle: var(--sft-panel-subtle);
+  --sft-text-inverse: var(--sft-panel-inverse);
+  --sft-border: var(--sft-panel-border);
+  --sft-border-strong: var(--sft-panel-border-strong);
+  --sft-field-bg: var(--sft-panel-field-bg);
+  --sft-hover-tint: var(--sft-panel-hover-tint);
+  --sft-skeleton-shine: var(--sft-panel-skeleton-shine);
+  --sft-ok-text: var(--sft-panel-ok-text);
+  --sft-warn-text: var(--sft-panel-warn-text);
+  --sft-danger-text: var(--sft-panel-danger-text);
+  --sft-accent-text: var(--sft-panel-accent-text);
+  --sft-viz-bar: var(--sft-panel-viz-bar);
+  --sft-viz-track: var(--sft-panel-viz-track);
+  --sft-viz-heat: var(--sft-panel-viz-heat);
+}
+
+.s-surface-dark {
+  /* Hero / dark chrome: dark context in both themes (§2.1: hero stays dark). */
+  background: var(--sft-dark-panel);
+  --sft-text: var(--sft-ctx-dark-text);
+  --sft-text-muted: var(--sft-ctx-dark-muted);
+  --sft-text-subtle: var(--sft-ctx-dark-subtle);
+  --sft-text-inverse: var(--sft-ctx-dark-inverse);
+  --sft-border: var(--sft-ctx-dark-border);
+  --sft-border-strong: var(--sft-ctx-dark-border-strong);
+  --sft-field-bg: var(--sft-ctx-dark-field-bg);
+  --sft-hover-tint: var(--sft-ctx-dark-hover-tint);
+  --sft-skeleton-shine: var(--sft-ctx-dark-skeleton-shine);
+  --sft-ok-text: var(--sft-ctx-dark-ok-text);
+  --sft-warn-text: var(--sft-ctx-dark-warn-text);
+  --sft-danger-text: var(--sft-ctx-dark-danger-text);
+  --sft-accent-text: var(--sft-ctx-dark-accent-text);
+  --sft-viz-bar: var(--sft-ctx-dark-viz-bar);
+  --sft-viz-track: var(--sft-ctx-dark-viz-track);
+  --sft-viz-heat: var(--sft-ctx-dark-viz-heat);
+}
+
+/* Reduced motion: durations collapse to ~0. ------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sft-duration-fast: 1ms;
+    --sft-duration-base: 1ms;
+    --sft-duration-slow: 1ms;
+    --sft-duration-fade: 1ms;
+  }
+}

@@ -63,7 +63,9 @@ class TestLoginViewRateLimit:
         # now locked: the correct password must be refused too
         res = client.post("/farm/login", {"username": "carol", "password": "good-pass"})
         assert res.status_code == 429
-        assert b"Too many" in res.content, "lockout must be explained to the user"
+        # es-LA is the default locale (DEC-L35): the lockout must be explained in Spanish
+        assert b"Demasiados intentos" in res.content, "lockout must be explained to the user"
+        assert b"Too many" not in res.content
         assert client.session.get("farm_user_id") is None
 
     def test_successful_login_resets_counter(self, db):

@@ -70,8 +70,8 @@ class TestTraceabilityPlan:
         login(client, "comp_worker")
         res = client.get(f"/compliance/plan/{compliance_world['org'].id}")
         assert res.status_code == 200
-        assert b"Traceability plan" in res.content
-        assert b"Farm map" in res.content
+        assert b"Plan de trazabilidad" in res.content
+        assert b"Mapa de la finca" in res.content
         assert b"10.123456" in res.content  # geo coordinates shown
 
     def test_manager_edits_plan(self, compliance_world):

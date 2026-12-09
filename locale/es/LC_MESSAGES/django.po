@@ -1,0 +1,3243 @@
+# Spanish translations for SomaFoodTracking (SFT-38 — EN/ES day one).
+# Copyright (C) 2026 SomaTech
+# This file is distributed under the same license as the SomaFoodTracking package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: SomaFoodTracking\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09 17:23+0000\n"
+"PO-Revision-Date: 2026-12-09 14:44+0000\n"
+"Last-Translator: SomaFoodTracking i18n\n"
+"Language-Team: Spanish (Latin America)\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: apps/ai/templates/ai/agent_settings.html:4
+#: apps/ai/templates/ai/agent_settings.html:10
+msgid "Agent settings"
+msgstr "Configuración del agente"
+
+#: apps/ai/templates/ai/agent_settings.html:9
+msgid "Settings · SOMA AI"
+msgstr "Configuración · SOMA AI"
+
+#: apps/ai/templates/ai/agent_settings.html:11
+msgid "Your personal conversation with"
+msgstr "Tu conversación personal con"
+
+#: apps/ai/templates/ai/agent_settings.html:11
+msgid "SOMA AI"
+msgstr "SOMA AI"
+
+#: apps/ai/templates/ai/agent_settings.html:11
+msgid ". One chat is open for you and it is reused on every message — the agent remembers everything it has told and helped you with. Nothing here is deleted or expired automatically."
+msgstr ". Un solo chat está abierto para ti y se reutiliza en cada mensaje — el agente recuerda todo lo que le has contado y cómo te ha ayudado. Nada aquí se elimina ni expira automáticamente."
+
+#: apps/ai/templates/ai/agent_settings.html:23
+msgid "Your chat window"
+msgstr "Tu ventana de chat"
+
+#: apps/ai/templates/ai/agent_settings.html:25
+msgid "Status:"
+msgstr "Estado:"
+
+#: apps/ai/templates/ai/agent_settings.html:25
+msgid "open"
+msgstr "abierto"
+
+#: apps/ai/templates/ai/agent_settings.html:25
+msgid "· turns in this conversation:"
+msgstr "· intervenciones en esta conversación:"
+
+#: apps/ai/templates/ai/agent_settings.html:26
+msgid "· last message:"
+msgstr "· último mensaje:"
+
+#: apps/ai/templates/ai/agent_settings.html:26
+#: apps/compliance/templates/compliance/plan_form.html:10
+#: apps/portal/templates/portal/journey.html:21
+msgid "UTC"
+msgstr "UTC"
+
+#: apps/ai/templates/ai/agent_settings.html:27
+msgid "opened"
+msgstr "abierta"
+
+#: apps/ai/templates/ai/agent_settings.html:28
+msgid "This same conversation continues across assisted capture, product stories, recall analysis and questions — one memory, your memory."
+msgstr "Esta misma conversación continúa en la captura asistida, las historias de producto, el análisis de retiros y las preguntas — una memoria, la tuya."
+
+#: apps/ai/templates/ai/agent_settings.html:30
+msgid "No open conversation yet. It starts automatically on your first message to SOMA AI."
+msgstr "Aún no hay conversación abierta. Comienza automáticamente con tu primer mensaje a SOMA AI."
+
+#: apps/ai/templates/ai/agent_settings.html:33
+msgid "Cleared conversations on record:"
+msgstr "Conversaciones cerradas registradas:"
+
+#: apps/ai/templates/ai/agent_settings.html:38
+#: apps/ai/templates/ai/agent_settings.html:44
+msgid "Clear chat history"
+msgstr "Borrar historial de chat"
+
+#: apps/ai/templates/ai/agent_settings.html:39
+msgid "Removes"
+msgstr "Elimina"
+
+#: apps/ai/templates/ai/agent_settings.html:39
+msgid "your whole conversation"
+msgstr "toda tu conversación"
+
+#: apps/ai/templates/ai/agent_settings.html:39
+msgid "with SOMA AI — from this platform and from the agent. This is the only way a chat is cleared; after clearing, your next message starts a fresh conversation."
+msgstr "con SOMA AI — de esta plataforma y del agente. Esta es la única forma de borrar un chat; después de borrarlo, tu próximo mensaje inicia una conversación nueva."
+
+#: apps/ai/templates/ai/agent_settings.html:43
+msgid "Clear your entire SOMA AI chat history? This cannot be undone."
+msgstr ""
+"¿Borrar todo tu historial de chat con SOMA AI? Esto no se puede deshacer."
+
+#: apps/compliance/templates/compliance/plan_form.html:3
+#: apps/compliance/templates/compliance/plan_form.html:6
+#: apps/farm/templates/farm/farm_detail.html:45
+msgid "Traceability plan"
+msgstr "Plan de trazabilidad"
+
+#: apps/compliance/templates/compliance/plan_form.html:7
+msgid "FSMA 204 record"
+msgstr "registro FSMA 204"
+
+#: apps/compliance/templates/compliance/plan_form.html:7
+#: apps/farm/templates/farm/farm_detail.html:46
+msgid "21 CFR 1.1315"
+msgstr "21 CFR 1.1315"
+
+#: apps/compliance/templates/compliance/plan_form.html:7
+msgid "role:"
+msgstr "rol:"
+
+#: apps/compliance/templates/compliance/plan_form.html:10
+msgid "plan updated"
+msgstr "plan actualizado"
+
+#: apps/compliance/templates/compliance/plan_form.html:15
+msgid "FDA sortable spreadsheet"
+msgstr "Hoja de cálculo clasificable de la FDA"
+
+#: apps/compliance/templates/compliance/plan_form.html:15
+#: apps/farm/templates/farm/farm_detail.html:48
+msgid "21 CFR 1.1455"
+msgstr "21 CFR 1.1455"
+
+#: apps/compliance/templates/compliance/plan_form.html:16
+msgid "Electronic sortable spreadsheet with one tab per CTE, built from the live event chain (official FDA template columns). Ready for a data request."
+msgstr "Hoja de cálculo electrónica filtrable con una pestaña por CTE, construida desde la cadena de eventos en vivo (columnas de la plantilla oficial de la FDA). Lista para una solicitud de datos."
+
+#: apps/compliance/templates/compliance/plan_form.html:18
+msgid "Download .xlsx"
+msgstr "Descargar .xlsx"
+
+#: apps/compliance/templates/compliance/plan_form.html:22
+msgid "Plan content"
+msgstr "Contenido del plan"
+
+#: apps/compliance/templates/compliance/plan_form.html:33
+msgid "Save plan"
+msgstr "Guardar plan"
+
+#: apps/compliance/templates/compliance/plan_form.html:36
+msgid "FTL identification:"
+msgstr "Identificación FTL:"
+
+#: apps/compliance/templates/compliance/plan_form.html:37
+msgid "Procedures:"
+msgstr "Procedimientos:"
+
+#: apps/compliance/templates/compliance/plan_form.html:38
+msgid "TLC assignment method:"
+msgstr "Método de asignación TLC:"
+
+#: apps/compliance/templates/compliance/plan_form.html:39
+msgid "Farm map:"
+msgstr "Mapa de la finca:"
+
+#: apps/compliance/templates/compliance/plan_form.html:40
+msgid "Point of contact:"
+msgstr "Persona de contacto:"
+
+#: apps/compliance/templates/compliance/plan_form.html:45
+msgid "Farm map"
+msgstr "Mapa de la finca"
+
+#: apps/compliance/templates/compliance/plan_form.html:45
+#: apps/farm/templates/farm/farm_detail.html:7
+msgid "field block"
+msgstr "bloque de campo"
+
+#: apps/compliance/templates/compliance/plan_form.html:45
+#: apps/farm/templates/farm/farm_detail.html:7
+msgid "field blocks"
+msgstr "bloques de campo"
+
+#: apps/compliance/templates/compliance/plan_form.html:48
+msgid "no code"
+msgstr "sin código"
+
+#: apps/compliance/templates/compliance/plan_form.html:50
+msgid "geo:"
+msgstr "geo:"
+
+#: apps/compliance/templates/compliance/plan_form.html:51
+msgid "no geo coordinates"
+msgstr "sin coordenadas geográficas"
+
+#: apps/compliance/templates/compliance/plan_form.html:53
+msgid "No field blocks registered."
+msgstr "No hay bloques de campo registrados."
+
+#: apps/core/i18n.py:54 apps/farm/templates/farm/dashboard.html:4
+#: apps/networkcore/templates/networkcore/dashboard.html:4
+msgid "Overview"
+msgstr "Resumen"
+
+#: apps/core/i18n.py:55 apps/networkcore/templates/networkcore/companies.html:4
+#: apps/networkcore/templates/networkcore/companies.html:17
+#: apps/networkcore/templates/networkcore/dashboard.html:16
+#: apps/networkcore/templates/networkcore/dashboard.html:26
+msgid "Companies"
+msgstr "Empresas"
+
+#: apps/core/i18n.py:56
+#: apps/networkcore/templates/networkcore/companies.html:19
+#: apps/networkcore/templates/networkcore/companies.html:36
+#: apps/networkcore/templates/networkcore/dashboard.html:28
+#: apps/networkcore/templates/networkcore/dashboard.html:39
+#: apps/networkcore/templates/networkcore/modules.html:4
+msgid "Modules"
+msgstr "Módulos"
+
+#: apps/core/i18n.py:57 apps/networkcore/templates/networkcore/roles.html:4
+#: apps/networkcore/templates/networkcore/roles.html:10
+msgid "Roles & Profiles"
+msgstr "Roles y perfiles"
+
+#: apps/core/i18n.py:58 apps/networkcore/templates/networkcore/audit.html:4
+msgid "Audit"
+msgstr "Auditoría"
+
+#: apps/core/i18n.py:59
+#: apps/networkcore/templates/networkcore/companies.html:12
+msgid "New company"
+msgstr "Nueva empresa"
+
+#: apps/core/i18n.py:61 apps/farm/templates/farm/farms.html:4
+#: apps/farm/templates/farm/farms.html:10
+msgid "Farms"
+msgstr "Fincas"
+
+#: apps/core/i18n.py:62 apps/farm/templates/farm/land.html:4
+#: apps/farm/templates/farm/land/_toolbar.html:6
+#: apps/farm/templates/farm/sensors.html:66
+msgid "Land & Map"
+msgstr "Terreno y mapa"
+
+#: apps/core/i18n.py:63 apps/farm/templates/farm/crops.html:4
+#: apps/farm/templates/farm/farm_detail.html:12
+msgid "Crops"
+msgstr "Cultivos"
+
+#: apps/core/i18n.py:64 apps/farm/templates/farm/people.html:4
+#: apps/farm/templates/farm/people.html:10
+msgid "People"
+msgstr "Personas"
+
+#: apps/core/i18n.py:65 apps/farm/templates/farm/resources.html:4
+#: apps/farm/templates/farm/resources.html:10
+msgid "Resources"
+msgstr "Recursos"
+
+#: apps/core/i18n.py:66 apps/farm/templates/farm/inputs.html:4
+msgid "Inputs"
+msgstr "Insumos"
+
+#: apps/core/i18n.py:67 apps/farm/templates/farm/sensors.html:4
+#: apps/farm/templates/farm/sensors.html:10
+msgid "Sensors"
+msgstr "Sensores"
+
+#: apps/core/i18n.py:69 apps/farm/templates/farm/sysadmin_wizard.html:157
+msgid "Username"
+msgstr "Usuario"
+
+#: apps/core/i18n.py:70
+msgid "Password"
+msgstr "Contraseña"
+
+#: apps/core/i18n.py:72
+msgid "Active crops"
+msgstr "Cultivos activos"
+
+#: apps/core/i18n.py:73
+msgid "Parcels"
+msgstr "Lotes"
+
+#: apps/core/i18n.py:74 apps/farm/templates/farm/crop_detail.html:121
+#: apps/farm/templates/farm/crops.html:119
+msgid "CTE events"
+msgstr "eventos CTE"
+
+#: apps/core/i18n.py:75
+msgid "Last 30 days"
+msgstr "Últimos 30 días"
+
+#: apps/core/i18n.py:76
+msgid "fields & blocks"
+msgstr "campos y bloques"
+
+#: apps/core/i18n.py:77
+msgid "all recorded activities"
+msgstr "todas las actividades registradas"
+
+#: apps/core/i18n.py:78
+msgid "recent activity"
+msgstr "actividad reciente"
+
+#: apps/core/i18n.py:80
+msgid "Invalid username or password."
+msgstr "Usuario o contraseña no válidos."
+
+#: apps/core/i18n.py:81
+msgid "Too many failed login attempts. Try again in a few minutes."
+msgstr ""
+"Demasiados intentos de inicio de sesión fallidos. Inténtalo de nuevo en unos "
+"minutos."
+
+#: apps/farm/templates/farm/base_app.html:11
+#: apps/farm/templates/farm/login.html:3 apps/farm/templates/farm/login.html:6
+msgid "Farm console"
+msgstr "Consola de finca"
+
+#: apps/farm/templates/farm/base_app.html:11
+#: somafoodtracking/templates/inertia.html:18
+msgid "SomaFoodTracking"
+msgstr "SomaFoodTracking"
+
+#: apps/farm/templates/farm/base_app.html:34
+#: apps/networkcore/templates/networkcore/base_core.html:34
+#: apps/portal/templates/portal/base.html:154
+msgid "Soma"
+msgstr "Soma"
+
+#: apps/farm/templates/farm/base_app.html:34
+#: apps/portal/templates/portal/base.html:154
+msgid "FoodTracking"
+msgstr "FoodTracking"
+
+#: apps/farm/templates/farm/base_app.html:42
+#: apps/networkcore/templates/networkcore/base_core.html:42
+#: apps/portal/templates/portal/base.html:144
+msgid "English"
+msgstr "English"
+
+#: apps/farm/templates/farm/base_app.html:42
+#: apps/networkcore/templates/networkcore/base_core.html:42
+#: apps/portal/templates/portal/base.html:144
+msgid "EN"
+msgstr "EN"
+
+#: apps/farm/templates/farm/base_app.html:44
+#: apps/networkcore/templates/networkcore/base_core.html:44
+#: apps/portal/templates/portal/base.html:146
+msgid "Español"
+msgstr "Español"
+
+#: apps/farm/templates/farm/base_app.html:44
+#: apps/networkcore/templates/networkcore/base_core.html:44
+#: apps/portal/templates/portal/base.html:146
+msgid "ES"
+msgstr "ES"
+
+#: apps/farm/templates/farm/base_app.html:46
+#: apps/farm/templates/farm/base_app.html:68
+#: apps/networkcore/templates/networkcore/base_core.html:46
+#: apps/networkcore/templates/networkcore/base_core.html:67
+msgid "Light"
+msgstr "Claro"
+
+#: apps/farm/templates/farm/base_app.html:47
+msgid "farm member"
+msgstr "miembro de finca"
+
+#: apps/farm/templates/farm/base_app.html:55
+#: apps/networkcore/templates/networkcore/base_core.html:54
+msgid "Sign out"
+msgstr "Cerrar sesión"
+
+#: apps/farm/templates/farm/base_app.html:68
+#: apps/networkcore/templates/networkcore/base_core.html:67
+msgid "Dark"
+msgstr "Oscuro"
+
+#: apps/farm/templates/farm/crop_detail.html:11
+msgid "planted"
+msgstr "sembrado"
+
+#: apps/farm/templates/farm/crop_detail.html:12
+#: apps/farm/templates/farm/crops.html:20
+#: apps/farm/templates/farm/crops.html:64
+#: apps/farm/templates/farm/crops.html:93
+msgid "lot"
+msgstr "lote"
+
+#: apps/farm/templates/farm/crop_detail.html:13
+msgid "consumer journey ↗"
+msgstr "recorrido del consumidor ↗"
+
+#: apps/farm/templates/farm/crop_detail.html:19
+msgid "Lifecycle"
+msgstr "Ciclo de vida"
+
+#: apps/farm/templates/farm/crop_detail.html:19
+msgid "stage progress derived from recorded CTE events"
+msgstr "progreso de etapas derivado de los eventos CTE registrados"
+
+#: apps/farm/templates/farm/crop_detail.html:25
+msgid "now"
+msgstr "ahora"
+
+#: apps/farm/templates/farm/crop_detail.html:25
+msgid "recorded"
+msgstr "registrado"
+
+#: apps/farm/templates/farm/crop_detail.html:25
+msgid "upcoming"
+msgstr "próximo"
+
+#: apps/farm/templates/farm/crop_detail.html:34
+#: apps/farm/templates/farm/land.html:51
+#: apps/farm/templates/farm/sensors.html:258
+#: apps/farm/templates/farm/sensors.html:264
+msgid "At"
+msgstr "Fecha/hora"
+
+#: apps/farm/templates/farm/crop_detail.html:34
+msgid "Suggested work"
+msgstr "Trabajo sugerido"
+
+#: apps/farm/templates/farm/crop_detail.html:35
+msgid "from the crop profile"
+msgstr "del perfil del cultivo"
+
+#: apps/farm/templates/farm/crop_detail.html:46
+msgid "No stage suggestions for this crop yet."
+msgstr "Aún no hay sugerencias de etapas para este cultivo."
+
+#: apps/farm/templates/farm/crop_detail.html:55
+msgid "Fitted inputs"
+msgstr "Insumos recomendados"
+
+#: apps/farm/templates/farm/crop_detail.html:65
+msgid "Harvest stage — no inputs prescribed."
+msgstr "Etapa de cosecha — no se prescriben insumos."
+
+#: apps/farm/templates/farm/crop_detail.html:65
+msgid "No inputs fitted for this stage."
+msgstr "No hay insumos recomendados para esta etapa."
+
+#: apps/farm/templates/farm/crop_detail.html:72
+msgid "Cannabis seed-to-sale overlay"
+msgstr "Capa de semilla a venta de cannabis"
+
+#: apps/farm/templates/farm/crop_detail.html:72
+msgid "SFT-06 — cannabis tenants only"
+msgstr "SFT-06 — solo para arrendatarios de cannabis"
+
+#: apps/farm/templates/farm/crop_detail.html:74
+msgid "Compliance plant tag"
+msgstr "Etiqueta de planta de cumplimiento"
+
+#: apps/farm/templates/farm/crop_detail.html:75
+msgid "Chemotype (Type I / II / III)"
+msgstr "Quimiotipo (Tipo I / II / III)"
+
+#: apps/farm/templates/farm/crop_detail.html:76
+msgid "THC / CBD lab result"
+msgstr "Resultado de laboratorio de THC / CBD"
+
+#: apps/farm/templates/farm/crop_detail.html:77
+msgid "Dry + cure stages past harvest"
+msgstr "Etapas de secado + curado posteriores a la cosecha"
+
+#: apps/farm/templates/farm/crop_detail.html:78
+msgid "Photoperiod 12/12 at flower"
+msgstr "Fotoperiodo 12/12 en floración"
+
+#: apps/farm/templates/farm/crop_detail.html:80
+msgid "These records attach to the lot and flow into the compliance chain. The lifecycle above extends through dry and cure — unlike food crops, the traceability does not stop at harvest."
+msgstr "Estos registros se adjuntan al lote y fluyen hacia la cadena de cumplimiento. El ciclo de vida anterior se extiende por el secado y el curado — a diferencia de los cultivos alimentarios, la trazabilidad no termina en la cosecha."
+
+#: apps/farm/templates/farm/crop_detail.html:85
+msgid "Season counters"
+msgstr "Contadores de temporada"
+
+#: apps/farm/templates/farm/crop_detail.html:87
+msgid "Fertilized:"
+msgstr "Fertilizado:"
+
+#: apps/farm/templates/farm/crop_detail.html:88
+msgid "Irrigated:"
+msgstr "Irrigado:"
+
+#: apps/farm/templates/farm/crop_detail.html:89
+msgid "Sprayed:"
+msgstr "Fumigado:"
+
+#: apps/farm/templates/farm/crop_detail.html:90
+msgid "Harvests:"
+msgstr "Cosechas:"
+
+#: apps/farm/templates/farm/crop_detail.html:91
+msgid "Total events:"
+msgstr "Eventos totales:"
+
+#: apps/farm/templates/farm/crop_detail.html:97
+msgid "Log an activity"
+msgstr "Registrar una actividad"
+
+#: apps/farm/templates/farm/crop_detail.html:111
+msgid "Record activity"
+msgstr "Registrar actividad"
+
+#: apps/farm/templates/farm/crop_detail.html:115
+msgid "Each activity is recorded as a verifiable traceability event (CTE/KDE) and appears on the consumer journey —"
+msgstr "Cada actividad se registra como un evento de trazabilidad verificable (CTE/KDE) y aparece en el recorrido del consumidor —"
+
+#: apps/farm/templates/farm/crop_detail.html:115
+msgid "preview /t/"
+msgstr "vista previa /t/"
+
+#: apps/farm/templates/farm/crop_detail.html:121
+msgid "Timeline"
+msgstr "Línea de tiempo"
+
+#: apps/farm/templates/farm/crop_detail.html:121
+#: apps/farm/templates/farm/crops.html:119
+msgid "CTE event"
+msgstr "evento CTE"
+
+#: apps/farm/templates/farm/crop_detail.html:135
+msgid "No activities recorded yet."
+msgstr "Aún no hay actividades registradas."
+
+#: apps/farm/templates/farm/crop_detail.html:140
+msgid "← back to crops"
+msgstr "← volver a cultivos"
+
+#: apps/farm/templates/farm/crop_form.html:4
+#: apps/farm/templates/farm/crop_form.html:7
+#: apps/farm/templates/farm/crops.html:14
+#: apps/farm/templates/farm/farm_detail.html:13
+msgid "New crop"
+msgstr "Nuevo cultivo"
+
+#: apps/farm/templates/farm/crop_form.html:8
+msgid "register a planting season on a field block."
+msgstr "registre una temporada de siembra en un bloque de campo."
+
+#: apps/farm/templates/farm/crop_form.html:19
+msgid "Section (planting area)"
+msgstr "Sección (área de siembra)"
+
+#: apps/farm/templates/farm/crop_form.html:21
+msgid "— select an area —"
+msgstr "— selecciona un área —"
+
+#: apps/farm/templates/farm/crop_form.html:30
+#: apps/farm/templates/farm/crops.html:32
+#: apps/farm/templates/farm/inputs.html:86
+#: apps/farm/templates/farm/inputs.html:129
+#: apps/farm/templates/farm/resources.html:75
+#: apps/farm/templates/farm/resources.html:116
+#: apps/farm/templates/farm/sensors.html:84
+#: apps/farm/templates/farm/sensors.html:129
+msgid "Add new area…"
+msgstr "Agregar nueva área…"
+
+#: apps/farm/templates/farm/crop_form.html:33
+#: apps/farm/templates/farm/crop_form.html:51
+#: apps/farm/templates/farm/crops.html:33
+#: apps/farm/templates/farm/crops.html:53
+#: apps/farm/templates/farm/inputs.html:81
+#: apps/farm/templates/farm/inputs.html:87
+#: apps/farm/templates/farm/inputs.html:124
+#: apps/farm/templates/farm/inputs.html:130
+#: apps/farm/templates/farm/land/_parcel_forms.html:21
+#: apps/farm/templates/farm/land/_parcel_forms.html:65
+#: apps/farm/templates/farm/people.html:69
+#: apps/farm/templates/farm/people.html:109
+#: apps/farm/templates/farm/resources.html:76
+#: apps/farm/templates/farm/resources.html:117
+#: apps/farm/templates/farm/sensors.html:85
+#: apps/farm/templates/farm/sensors.html:124
+#: apps/farm/templates/farm/sensors.html:130
+msgid "Edit selected…"
+msgstr "Editar seleccionado…"
+
+#: apps/farm/templates/farm/crop_form.html:35
+msgid "opens the Land &amp; map registry — you return here with everything preserved"
+msgstr "abre el registro de terreno y mapa — regresas aquí con todo preservado"
+
+#: apps/farm/templates/farm/crop_form.html:39
+msgid "Responsible person"
+msgstr "Persona responsable"
+
+#: apps/farm/templates/farm/crop_form.html:41
+msgid "— select a person —"
+msgstr "— seleccione una persona —"
+
+#: apps/farm/templates/farm/crop_form.html:50
+#: apps/farm/templates/farm/crops.html:52
+msgid "Add new person…"
+msgstr "Agregar nueva persona…"
+
+#: apps/farm/templates/farm/crop_form.html:53
+msgid "opens the People registry — you return here with everything preserved"
+msgstr "abre el registro de personal — regresas aquí con todo preservado"
+
+#: apps/farm/templates/farm/crop_form.html:59
+msgid "Create crop and track season"
+msgstr "Crear cultivo y hacer seguimiento de la temporada"
+
+#: apps/farm/templates/farm/crops.html:9
+msgid "Crop portfolio"
+msgstr "Portafolio de cultivos"
+
+#: apps/farm/templates/farm/crops.html:10
+msgid "My crops"
+msgstr "Mis cultivos"
+
+#: apps/farm/templates/farm/crops.html:11
+msgid ""
+"Each crop card is personalized by its crop profile — lifecycle, fitted "
+"inputs and activities come from the built-in agronomy catalogs."
+msgstr ""
+"Cada tarjeta de cultivo se personaliza según su perfil de cultivo: el ciclo "
+"de vida, los insumos adecuados y las actividades provienen de los catálogos "
+"agronómicos integrados."
+
+#: apps/farm/templates/farm/crops.html:20
+msgid "Edit crop"
+msgstr "Editar cultivo"
+
+#: apps/farm/templates/farm/crops.html:56
+msgid "Lot reference"
+msgstr "Referencia del lote"
+
+#: apps/farm/templates/farm/crops.html:57
+msgid "is the traceability identity of this season"
+msgstr "es la identidad de trazabilidad de esta temporada"
+
+#: apps/farm/templates/farm/crops.html:57
+msgid "it never changes."
+msgstr "nunca cambia."
+
+#: apps/farm/templates/farm/crops.html:58
+msgid "Save crop"
+msgstr "Guardar cultivo"
+
+#: apps/farm/templates/farm/crops.html:59
+#: apps/farm/templates/farm/crops.html:77
+#: apps/farm/templates/farm/farms.html:75
+#: apps/farm/templates/farm/farms.html:91
+#: apps/farm/templates/farm/inputs.html:95
+#: apps/farm/templates/farm/inputs.html:111
+#: apps/farm/templates/farm/inputs.html:193
+#: apps/farm/templates/farm/inputs.html:204
+#: apps/farm/templates/farm/land/_map.html:26
+#: apps/farm/templates/farm/land/_parcel_forms.html:33
+#: apps/farm/templates/farm/land/_parcel_forms.html:47
+#: apps/farm/templates/farm/land/_sector_forms.html:32
+#: apps/farm/templates/farm/land/_sector_forms.html:46
+#: apps/farm/templates/farm/people.html:78
+#: apps/farm/templates/farm/people.html:94
+#: apps/farm/templates/farm/people.html:149
+#: apps/farm/templates/farm/people.html:160
+#: apps/farm/templates/farm/resources.html:81
+#: apps/farm/templates/farm/resources.html:97
+#: apps/farm/templates/farm/sensors.html:90
+#: apps/farm/templates/farm/sensors.html:107
+#: apps/farm/templates/farm/sensors.html:189
+#: apps/farm/templates/farm/sensors.html:200
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: apps/farm/templates/farm/crops.html:64
+msgid "Delete crop"
+msgstr "Eliminar cultivo"
+
+#: apps/farm/templates/farm/crops.html:65
+msgid ""
+"This deactivates the crop season — the record and its CTE history stay in "
+"the audit trail, it is never erased."
+msgstr ""
+"Esto desactiva la temporada de cultivo: el registro y su historial CTE "
+"permanecen en la pista de auditoría, nunca se borran."
+
+#: apps/farm/templates/farm/crops.html:72
+#: apps/farm/templates/farm/farms.html:71
+#: apps/farm/templates/farm/inputs.html:106
+#: apps/farm/templates/farm/land/_parcel_forms.html:43
+#: apps/farm/templates/farm/land/_sector_forms.html:42
+#: apps/farm/templates/farm/people.html:89
+#: apps/farm/templates/farm/resources.html:92
+#: apps/farm/templates/farm/sensors.html:102
+msgid "Reason"
+msgstr "Motivo"
+
+#: apps/farm/templates/farm/crops.html:74
+msgid "e.g. season closed early"
+msgstr "p. ej., la temporada cerró antes de tiempo"
+
+#: apps/farm/templates/farm/crops.html:76
+msgid "Deactivate crop"
+msgstr "Desactivar cultivo"
+
+#: apps/farm/templates/farm/crops.html:112
+msgid "No lifecycle profile for"
+msgstr "Sin perfil de ciclo de vida para"
+
+#: apps/farm/templates/farm/crops.html:112
+msgid "pick a catalog crop type to unlock stage guidance."
+msgstr "elija un tipo de cultivo del catálogo para desbloquear la guía de etapas."
+
+#: apps/farm/templates/farm/crops.html:116
+#: apps/farm/templates/farm/dashboard.html:47
+msgid "Open crop"
+msgstr "Abrir cultivo"
+
+#: apps/farm/templates/farm/crops.html:117
+#: apps/farm/templates/farm/farms.html:42
+#: apps/farm/templates/farm/inputs.html:56
+#: apps/farm/templates/farm/inputs.html:160
+#: apps/farm/templates/farm/land/_parcel_registry.html:28
+#: apps/farm/templates/farm/people.html:40
+#: apps/farm/templates/farm/people.html:128
+#: apps/farm/templates/farm/resources.html:43
+#: apps/farm/templates/farm/sensors.html:56
+#: apps/farm/templates/farm/sensors.html:160
+#: apps/networkcore/templates/networkcore/companies.html:38
+#: apps/networkcore/templates/networkcore/role_form.html:10
+#: apps/networkcore/templates/networkcore/roles.html:46
+msgid "Edit"
+msgstr "Editar"
+
+#: apps/farm/templates/farm/crops.html:118
+#: apps/farm/templates/farm/farms.html:51
+#: apps/farm/templates/farm/inputs.html:57
+#: apps/farm/templates/farm/inputs.html:161
+#: apps/farm/templates/farm/land/_parcel_registry.html:29
+#: apps/farm/templates/farm/people.html:41
+#: apps/farm/templates/farm/people.html:129
+#: apps/farm/templates/farm/resources.html:44
+#: apps/farm/templates/farm/sensors.html:57
+#: apps/farm/templates/farm/sensors.html:161
+#: apps/networkcore/templates/networkcore/roles.html:49
+msgid "Delete"
+msgstr "Eliminar"
+
+#: apps/farm/templates/farm/crops.html:123
+msgid "No crops yet — managers can create one from a farm page."
+msgstr ""
+"Aún no hay cultivos: los gerentes pueden crear uno desde la página de la "
+"finca."
+
+#: apps/farm/templates/farm/dashboard.html:8
+msgid "You are not a member of any farm yet."
+msgstr "Aún no eres miembro de ninguna finca."
+
+#: apps/farm/templates/farm/dashboard.html:12
+msgid "Farm overview"
+msgstr "Resumen de la finca"
+
+#: apps/farm/templates/farm/dashboard.html:13
+msgid "Good morning,"
+msgstr "Buenos días,"
+
+#: apps/farm/templates/farm/dashboard.html:13
+msgid "Good afternoon,"
+msgstr "Buenas tardes,"
+
+#: apps/farm/templates/farm/dashboard.html:13
+msgid "Good evening,"
+msgstr "Buenas noches,"
+
+#: apps/farm/templates/farm/dashboard.html:14
+msgid "activity in the last 30 days"
+msgstr "actividad en los últimos 30 días"
+
+#: apps/farm/templates/farm/dashboard.html:14
+msgid "activities in the last 30 days"
+msgstr "actividades en los últimos 30 días"
+
+#: apps/farm/templates/farm/dashboard.html:15
+msgid "active crop"
+msgstr "cultivo activo"
+
+#: apps/farm/templates/farm/dashboard.html:15
+msgid "active crops"
+msgstr "cultivos activos"
+
+#: apps/farm/templates/farm/dashboard.html:16
+msgid "across"
+msgstr "en"
+
+#: apps/farm/templates/farm/dashboard.html:16
+msgid "farm"
+msgstr "finca"
+
+#: apps/farm/templates/farm/dashboard.html:16
+msgid "farms"
+msgstr "fincas"
+
+#: apps/farm/templates/farm/dashboard.html:34
+msgid "Next actions"
+msgstr "Próximas acciones"
+
+#: apps/farm/templates/farm/dashboard.html:34
+msgid "from your crop profiles"
+msgstr "según tus perfiles de cultivo"
+
+#: apps/farm/templates/farm/dashboard.html:43
+#: apps/farm/templates/farm/dashboard.html:89
+#: apps/farm/templates/farm/farm_detail.html:19
+#: apps/portal/templates/portal/journey.html:8
+msgid "Lot"
+msgstr "Lote"
+
+#: apps/farm/templates/farm/dashboard.html:44
+msgid "suggested input:"
+msgstr "insumo sugerido:"
+
+#: apps/farm/templates/farm/dashboard.html:51
+msgid ""
+"No suggestions right now — create a crop and the crop profile (tomato, "
+"lettuce, blueberry, cannabis…) will drive stage-by-stage guidance here."
+msgstr ""
+"Sin sugerencias por ahora: crea un cultivo y el perfil de cultivo (tomate, "
+"lechuga, arándano, cannabis…) guiará aquí el trabajo etapa por etapa."
+
+#: apps/farm/templates/farm/dashboard.html:57
+msgid "Crop distribution"
+msgstr "Distribución de cultivos"
+
+#: apps/farm/templates/farm/dashboard.html:69
+#: apps/farm/templates/farm/farm_detail.html:29
+msgid "No crops yet."
+msgstr "Aún no hay cultivos."
+
+#: apps/farm/templates/farm/dashboard.html:77
+msgid "Activity rhythm"
+msgstr "Ritmo de actividad"
+
+#: apps/farm/templates/farm/dashboard.html:77
+msgid "CTE events per week · last 8 weeks"
+msgstr "Eventos CTE por semana · últimas 8 semanas"
+
+#: apps/farm/templates/farm/dashboard.html:82
+msgid "Recent activity"
+msgstr "Actividad reciente"
+
+#: apps/farm/templates/farm/dashboard.html:94
+msgid "Nothing recorded yet — log an activity on a crop card."
+msgstr ""
+"Aún no hay registros: añade una actividad desde la tarjeta de un cultivo."
+
+#: apps/farm/templates/farm/farm_detail.html:7
+msgid "Your role:"
+msgstr "Tu rol:"
+
+#: apps/farm/templates/farm/farm_detail.html:8
+msgid "all farms"
+msgstr "todas las fincas"
+
+#: apps/farm/templates/farm/farm_detail.html:20
+msgid "Field"
+msgstr "Campo"
+
+#: apps/farm/templates/farm/farm_detail.html:21
+msgid "Planted"
+msgstr "Sembrado"
+
+#: apps/farm/templates/farm/farm_detail.html:22
+msgid "Fertilized"
+msgstr "Fertilizado"
+
+#: apps/farm/templates/farm/farm_detail.html:23
+msgid "Irrigated"
+msgstr "Regado"
+
+#: apps/farm/templates/farm/farm_detail.html:24
+msgid "Sprayed"
+msgstr "Fumigado"
+
+#: apps/farm/templates/farm/farm_detail.html:25
+msgid "Harvests"
+msgstr "Cosechas"
+
+#: apps/farm/templates/farm/farm_detail.html:34
+msgid "Team"
+msgstr "Equipo"
+
+#: apps/farm/templates/farm/farm_detail.html:43
+msgid "Compliance"
+msgstr "Cumplimiento"
+
+#: apps/farm/templates/farm/farm_detail.html:43
+msgid "FSMA 204"
+msgstr "FSMA 204"
+
+#: apps/farm/templates/farm/farm_detail.html:47
+msgid "FDA sortable spreadsheet (.xlsx)"
+msgstr "Hoja de cálculo clasificable de la FDA (.xlsx)"
+
+#: apps/farm/templates/farm/farms.html:9
+msgid "Farm management · FR-SFT-114/115/116"
+msgstr "Gestión de fincas · FR-SFT-114/115/116"
+
+#: apps/farm/templates/farm/farms.html:11
+msgid ""
+"Every farm you belong to. Create and manage farms, assign the RUC from the "
+"live SRI lookup, and choose the farm the console opens on."
+msgstr ""
+"Todas las fincas a las que perteneces. Crea y gestiona fincas, asigna el RUC "
+"desde la consulta en vivo del SRI y elige la finca con la que se abre la "
+"consola."
+
+#: apps/farm/templates/farm/farms.html:20
+msgid "My farms"
+msgstr "Mis fincas"
+
+#: apps/farm/templates/farm/farms.html:20
+#: apps/farm/templates/farm/people.html:27
+#: apps/networkcore/templates/networkcore/companies.html:17
+msgid "on record"
+msgstr "en el registro"
+
+#: apps/farm/templates/farm/farms.html:22
+msgid "Farm"
+msgstr "Finca"
+
+#: apps/farm/templates/farm/farms.html:22
+msgid "Kind"
+msgstr "Tipo"
+
+#: apps/farm/templates/farm/farms.html:22
+#: apps/farm/templates/farm/inputs.html:150
+#: apps/farm/templates/farm/people.html:29
+msgid "Role"
+msgstr "Rol"
+
+#: apps/farm/templates/farm/farms.html:22
+msgid "RUC · SRI"
+msgstr "RUC · SRI"
+
+#: apps/farm/templates/farm/farms.html:28
+#: apps/farm/templates/farm/sysadmin_wizard.html:136
+msgid "default"
+msgstr "predeterminada"
+
+#: apps/farm/templates/farm/farms.html:37
+#: apps/farm/templates/farm/farms.html:100
+msgid "SRI"
+msgstr "SRI"
+
+#: apps/farm/templates/farm/farms.html:48
+msgid "Default"
+msgstr "Predeterminada"
+
+#: apps/farm/templates/farm/farms.html:56
+msgid "No farms yet — create your first farm."
+msgstr "Aún no hay fincas: crea tu primera finca."
+
+#: apps/farm/templates/farm/farms.html:65
+msgid "Delete farm"
+msgstr "Eliminar finca"
+
+#: apps/farm/templates/farm/farms.html:66
+msgid ""
+"Deactivates the farm — kept in history and the audit trail, never erased."
+msgstr ""
+"Desactiva la finca: queda en el historial y en la pista de auditoría, nunca "
+"se borra."
+
+#: apps/farm/templates/farm/farms.html:73
+msgid "e.g. merged into another farm"
+msgstr "p. ej., se fusionó con otra finca"
+
+#: apps/farm/templates/farm/farms.html:74
+msgid "Deactivate farm"
+msgstr "Desactivar finca"
+
+#: apps/farm/templates/farm/farms.html:80
+msgid "Edit farm"
+msgstr "Editar finca"
+
+#: apps/farm/templates/farm/farms.html:90
+msgid "Save farm"
+msgstr "Guardar finca"
+
+#: apps/farm/templates/farm/farms.html:96
+msgid "RUC · live SRI lookup"
+msgstr "RUC · consulta en vivo del SRI"
+
+#: apps/farm/templates/farm/farms.html:97
+msgid "Verifies the RUC against the SRI through the Odoo service"
+msgstr "Verifica el RUC ante el SRI a través del servicio de Odoo"
+
+#: apps/farm/templates/farm/farms.html:97
+msgid "l10n_ec.sri.ruc.service"
+msgstr "l10n_ec.sri.ruc.service"
+
+#: apps/farm/templates/farm/farms.html:97
+msgid "and stores the registered facts. When the SRI cannot be reached, nothing is stored."
+msgstr "y almacena los datos registrados. Cuando no se puede contactar al SRI, no se almacena nada."
+
+#: apps/farm/templates/farm/farms.html:99
+#: apps/farm/templates/farm/sysadmin_wizard.html:23
+#: apps/networkcore/templates/networkcore/companies.html:26
+msgid "RUC"
+msgstr "RUC"
+
+#: apps/farm/templates/farm/farms.html:101
+msgid "checked"
+msgstr "verificado"
+
+#: apps/farm/templates/farm/farms.html:108
+msgid "RUC / cédula"
+msgstr "RUC / cédula"
+
+#: apps/farm/templates/farm/farms.html:112
+msgid "Verify & save RUC"
+msgstr "Verificar y guardar RUC"
+
+#: apps/farm/templates/farm/farms.html:117
+msgid "New farm"
+msgstr "Nueva finca"
+
+#: apps/farm/templates/farm/farms.html:124
+msgid "Add farm"
+msgstr "Agregar finca"
+
+#: apps/farm/templates/farm/farms.html:126
+msgid "You become the owner of the farms you create."
+msgstr "Te conviertes en propietario de las fincas que creas."
+
+#: apps/farm/templates/farm/farms.html:134
+msgid "Odoo anchor"
+msgstr "Anclaje de Odoo"
+
+#: apps/farm/templates/farm/farms.html:135
+msgid "Outbound ERP connector"
+msgstr "Conector ERP saliente"
+
+#: apps/farm/templates/farm/farms.html:135
+msgid "SOMA-INT-ODOO-001. Anchors this farm to its Odoo"
+msgstr "SOMA-INT-ODOO-001. Ancla esta finca a su Odoo"
+
+#: apps/farm/templates/farm/farms.html:135
+msgid "res.partner"
+msgstr "res.partner"
+
+#: apps/farm/templates/farm/farms.html:135
+msgid "so invoices, lots and lab records stay inside one RUC scope."
+msgstr "para que las facturas, los lotes y los registros de laboratorio permanezcan dentro del ámbito de un solo RUC."
+
+#: apps/farm/templates/farm/farms.html:137
+msgid "Odoo:"
+msgstr "Odoo:"
+
+#: apps/farm/templates/farm/farms.html:138
+msgid "reachable"
+msgstr "accesible"
+
+#: apps/farm/templates/farm/farms.html:139
+msgid "unavailable"
+msgstr "no disponible"
+
+#: apps/farm/templates/farm/farms.html:141
+msgid "anchored"
+msgstr "anclado"
+
+#: apps/farm/templates/farm/farms.html:142
+msgid "not anchored"
+msgstr "sin anclar"
+
+#: apps/farm/templates/farm/farms.html:149
+msgid "Anchor farm to Odoo"
+msgstr "Anclar finca a Odoo"
+
+#: apps/farm/templates/farm/inputs.html:9
+msgid "Agronomy catalogs"
+msgstr "Catálogos de agronomía"
+
+#: apps/farm/templates/farm/inputs.html:10
+msgid "Inputs — JADAM & permaculture"
+msgstr "Insumos — JADAM y permacultura"
+
+#: apps/farm/templates/farm/inputs.html:11
+msgid "Built-in input catalog: real materials and methods (JADAM Organic Farming; permaculture practice). Application"
+msgstr "Catálogo de insumos integrado: materiales y métodos reales (agricultura orgánica JADAM; práctica de permacultura). Las dosis de"
+
+#: apps/farm/templates/farm/inputs.html:11
+msgid "rates"
+msgstr "aplicación"
+
+#: apps/farm/templates/farm/inputs.html:11
+msgid "are intentionally not prescribed — they follow label / local agronomic guidance."
+msgstr "no se prescriben intencionalmente — siguen la etiqueta y las recomendaciones agronómicas locales."
+
+#: apps/farm/templates/farm/inputs.html:21
+#: apps/farm/templates/farm/land/_toolbar.html:18
+#: apps/farm/templates/farm/people.html:21
+#: apps/farm/templates/farm/resources.html:22
+#: apps/farm/templates/farm/sensors.html:32
+msgid "Back to the form I was filling"
+msgstr "Volver al formulario que estaba llenando"
+
+#: apps/farm/templates/farm/inputs.html:22
+#: apps/farm/templates/farm/land/_toolbar.html:19
+#: apps/farm/templates/farm/people.html:22
+#: apps/farm/templates/farm/resources.html:23
+#: apps/farm/templates/farm/sensors.html:33
+msgid "— your typed input is preserved."
+msgstr "— tu entrada escrita se conserva."
+
+#: apps/farm/templates/farm/inputs.html:27
+msgid "Input applications"
+msgstr "Aplicaciones de insumos"
+
+#: apps/farm/templates/farm/inputs.html:27
+msgid "logged per week · last 8 weeks"
+msgstr "registradas por semana · últimas 8 semanas"
+
+#: apps/farm/templates/farm/inputs.html:31
+msgid "How to use"
+msgstr "Cómo usar"
+
+#: apps/farm/templates/farm/inputs.html:32
+msgid "Pick inputs from the crop's own lifecycle — on a crop page the current stage suggests which of these fit (e.g. JMS/JLF/FPJ at vegetative for cannabis, green manure at post-harvest for blueberry)."
+msgstr "Elija los insumos del propio ciclo de vida del cultivo — en la página de un cultivo, la etapa actual sugiere cuáles de estos encajan (p. ej. JMS/JLF/FPJ en vegetativo para cannabis, abono verde en poscosecha para arándano)."
+
+#: apps/farm/templates/farm/inputs.html:33
+msgid "\"Logged\" counts come from your real"
+msgstr "Los conteos de «Registrado» provienen de tus eventos CTE"
+
+#: apps/farm/templates/farm/inputs.html:33
+msgid "input_application"
+msgstr "input_application"
+
+#: apps/farm/templates/farm/inputs.html:34
+msgid "CTE events matching the input by name — zero means not yet used, not an error."
+msgstr "reales que coinciden con el insumo por nombre — cero significa que aún no se usa, no es un error."
+
+#: apps/farm/templates/farm/inputs.html:35
+msgid "The catalog below is"
+msgstr "El catálogo de abajo es"
+
+#: apps/farm/templates/farm/inputs.html:35
+msgid "global, built-in master data"
+msgstr "datos maestros globales e integrados"
+
+#: apps/farm/templates/farm/inputs.html:35
+msgid "— the same agronomy reference for every farm, maintained by admins. Your farm's editable records are the"
+msgstr "— la misma referencia agronómica para cada finca, mantenida por los administradores. Los registros editables de tu finca son las"
+
+#: apps/farm/templates/farm/inputs.html:35
+msgid "input stock"
+msgstr "filas de inventario de insumos"
+
+#: apps/farm/templates/farm/inputs.html:35
+msgid "rows underneath."
+msgstr "que están debajo."
+
+#: apps/farm/templates/farm/inputs.html:40
+msgid "Input stock"
+msgstr "Inventario de insumos"
+
+#: apps/farm/templates/farm/inputs.html:41
+msgid "stock record"
+msgstr "registro de inventario"
+
+#: apps/farm/templates/farm/inputs.html:41
+msgid "stock records"
+msgstr "registros de inventario"
+
+#: apps/farm/templates/farm/inputs.html:41
+msgid "catalog materials held at this farm"
+msgstr "materiales del catálogo que posee esta finca"
+
+#: apps/farm/templates/farm/inputs.html:46
+#: apps/farm/templates/farm/inputs.html:150
+#: apps/farm/templates/farm/land/_parcel_registry.html:6
+#: apps/farm/templates/farm/people.html:29
+#: apps/farm/templates/farm/resources.html:30
+#: apps/farm/templates/farm/sensors.html:151
+msgid "Code"
+msgstr "Código"
+
+#: apps/farm/templates/farm/inputs.html:46
+#: apps/farm/templates/farm/inputs.html:150
+msgid "Material"
+msgstr "Material"
+
+#: apps/farm/templates/farm/inputs.html:46
+msgid "Stored at"
+msgstr "Almacenado en"
+
+#: apps/farm/templates/farm/inputs.html:46
+msgid "Quantity"
+msgstr "Cantidad"
+
+#: apps/farm/templates/farm/inputs.html:46
+#: apps/farm/templates/farm/sensors.html:151
+msgid "Unit"
+msgstr "Unidad"
+
+#: apps/farm/templates/farm/inputs.html:61
+msgid "No stock on record yet — register what the farm holds."
+msgstr "Aún no hay inventario registrado — registre lo que posee la finca."
+
+#: apps/farm/templates/farm/inputs.html:70
+msgid "Edit input stock"
+msgstr "Editar inventario de insumos"
+
+#: apps/farm/templates/farm/inputs.html:80
+#: apps/farm/templates/farm/inputs.html:123
+msgid "➕ Add new material…"
+msgstr "➕ Agregar nuevo material…"
+
+#: apps/farm/templates/farm/inputs.html:94
+msgid "Save stock"
+msgstr "Guardar inventario"
+
+#: apps/farm/templates/farm/inputs.html:98
+msgid "Delete input stock"
+msgstr "Eliminar inventario de insumos"
+
+#: apps/farm/templates/farm/inputs.html:99
+msgid "This deactivates the stock record — it stays in history and the audit trail, it is never erased."
+msgstr "Esto desactiva el registro de inventario — permanece en el historial y en la pista de auditoría, nunca se borra."
+
+#: apps/farm/templates/farm/inputs.html:108
+msgid "e.g. used up"
+msgstr "p. ej. agotado"
+
+#: apps/farm/templates/farm/inputs.html:110
+msgid "Deactivate stock"
+msgstr "Desactivar inventario"
+
+#: apps/farm/templates/farm/inputs.html:114
+msgid "Add input stock"
+msgstr "Agregar inventario de insumos"
+
+#: apps/farm/templates/farm/inputs.html:137
+msgid "Register stock"
+msgstr "Registrar inventario"
+
+#: apps/farm/templates/farm/inputs.html:144
+msgid "Material catalog · manage"
+msgstr "Catálogo de materiales · gestionar"
+
+#: apps/farm/templates/farm/inputs.html:145
+msgid "the global agronomy catalog is editable here — create, edit, delete"
+msgstr "el catálogo agronómico global es editable aquí — crear, editar, eliminar"
+
+#: apps/farm/templates/farm/inputs.html:150
+msgid "System"
+msgstr "Sistema"
+
+#: apps/farm/templates/farm/inputs.html:171
+msgid "Edit material"
+msgstr "Editar material"
+
+#: apps/farm/templates/farm/inputs.html:192
+msgid "Save material"
+msgstr "Guardar material"
+
+#: apps/farm/templates/farm/inputs.html:196
+#: apps/farm/templates/farm/inputs.html:203
+msgid "Delete material"
+msgstr "Eliminar material"
+
+#: apps/farm/templates/farm/inputs.html:197
+msgid "This removes the catalog entry. Materials referenced by stock records cannot be removed."
+msgstr "Esto elimina la entrada del catálogo. Los materiales referenciados por registros de inventario no se pueden eliminar."
+
+#: apps/farm/templates/farm/inputs.html:207
+msgid "Add material"
+msgstr "Agregar material"
+
+#: apps/farm/templates/farm/inputs.html:227
+msgid "Create material"
+msgstr "Crear material"
+
+#: apps/farm/templates/farm/inputs.html:236
+msgid "input"
+msgstr "insumo"
+
+#: apps/farm/templates/farm/inputs.html:236
+msgid "inputs"
+msgstr "insumos"
+
+#: apps/farm/templates/farm/inputs.html:244
+msgid "logged ×"
+msgstr "registrado ×"
+
+#: apps/farm/templates/farm/inputs.html:246
+msgid "not yet logged"
+msgstr "aún no registrado"
+
+#: apps/farm/templates/farm/inputs.html:250
+msgid "Materials:"
+msgstr "Materiales:"
+
+#: apps/farm/templates/farm/inputs.html:251
+msgid "Application:"
+msgstr "Aplicación:"
+
+#: apps/farm/templates/farm/inputs.html:257
+msgid "source:"
+msgstr "fuente:"
+
+#: apps/farm/templates/farm/land.html:41
+msgid " — drag corners to fine-tune, then"
+msgstr " — arrastre las esquinas para ajustar y luego"
+
+#: apps/farm/templates/farm/land.html:42
+msgid " — drag corners to reshape, then"
+msgstr " — arrastre las esquinas para darle forma y luego"
+
+#: apps/farm/templates/farm/land.html:43
+msgid "</b> for"
+msgstr "</b> para"
+
+#: apps/farm/templates/farm/land.html:44
+msgid "</b> loaded — <b>drag the shape to move it</b>, drag the corners to reshape, or"
+msgstr "</b> cargada — <b>arrastre la forma para moverla</b>, arrastre las esquinas para darle forma, o"
+
+#: apps/farm/templates/farm/land.html:45
+msgid "</b> shape"
+msgstr "</b> forma"
+
+#: apps/farm/templates/farm/land.html:46
+msgid "</b> — drag it to fine-tune, then"
+msgstr "</b> — arrástrelo para ajustarlo y luego"
+
+#: apps/farm/templates/farm/land.html:47
+msgid "</b> — no saved shape yet."
+msgstr "</b> — aún no hay forma guardada."
+
+#: apps/farm/templates/farm/land.html:48
+msgid "</b>: <b>click on the map</b> to drop the pin (drag it to fine-tune)."
+msgstr "</b>: <b>haga clic en el mapa</b> para soltar el marcador (arrástrelo para ajustarlo)."
+
+#: apps/farm/templates/farm/land.html:49
+msgid "</b>: <b>click to add corners, double-click to close</b> the area (drag corners to reshape)."
+msgstr "</b>: <b>haga clic para agregar esquinas, doble clic para cerrar</b> el área (arrastre las esquinas para darle forma)."
+
+#: apps/farm/templates/farm/land.html:50
+msgid "Area set to"
+msgstr "Área establecida en"
+
+#: apps/farm/templates/farm/land.html:52
+#: apps/farm/templates/farm/sensors.html:271
+msgid "Could not load readings."
+msgstr "No se pudieron cargar las lecturas."
+
+#: apps/farm/templates/farm/land.html:53
+msgid "Could not read your location (permission denied or unavailable)."
+msgstr "No se pudo leer tu ubicación (permiso denegado o no disponible)."
+
+#: apps/farm/templates/farm/land.html:54
+msgid "DRAW BOUNDARY"
+msgstr "DIBUJAR LÍMITE"
+
+#: apps/farm/templates/farm/land.html:55
+#: apps/farm/templates/farm/land/_map.html:14
+#: apps/farm/templates/farm/land/_parcel_registry.html:27
+msgid "Draw boundary"
+msgstr "Dibujar límite"
+
+#: apps/farm/templates/farm/land.html:56
+#: apps/farm/templates/farm/land/_map.html:10
+#: apps/farm/templates/farm/land/_map.html:14
+msgid "Draw farm boundary"
+msgstr "Dibujar límite de la finca"
+
+#: apps/farm/templates/farm/land.html:57
+msgid "Drew a"
+msgstr "Dibujó una"
+
+#: apps/farm/templates/farm/land.html:58
+msgid "Enter a positive area first (e.g. 50), then pick m² or ha."
+msgstr "Ingrese primero un área positiva (p. ej. 50) y luego elija m² o ha."
+
+#: apps/farm/templates/farm/land.html:59
+msgid "Geolocation is not available in this browser."
+msgstr "La geolocalización no está disponible en este navegador."
+
+#: apps/farm/templates/farm/land.html:60
+msgid "Hide sensors"
+msgstr "Ocultar sensores"
+
+#: apps/farm/templates/farm/land.html:61
+#: apps/farm/templates/farm/land/_sensor_modal.html:8
+#: apps/farm/templates/farm/sensors.html:229
+#: apps/farm/templates/farm/sensors.html:247
+msgid "Loading readings…"
+msgstr "Cargando lecturas…"
+
+#: apps/farm/templates/farm/land.html:62
+#: apps/farm/templates/farm/sensors.html:40
+#: apps/farm/templates/farm/sensors.html:151
+#: apps/farm/templates/farm/sensors.html:258
+#: apps/farm/templates/farm/sensors.html:264
+msgid "Metric"
+msgstr "Métrica"
+
+#: apps/farm/templates/farm/land.html:63
+msgid "My location"
+msgstr "Mi ubicación"
+
+#: apps/farm/templates/farm/land.html:64
+msgid "No position yet — click"
+msgstr "Aún no hay posición — haga clic en"
+
+#: apps/farm/templates/farm/land.html:65
+msgid "No readings captured yet."
+msgstr "Aún no hay lecturas capturadas."
+
+#: apps/farm/templates/farm/land.html:66
+msgid "No results."
+msgstr "Sin resultados."
+
+#: apps/farm/templates/farm/land.html:67
+msgid "No shape selected to delete — draw or load a shape first."
+msgstr "No hay forma seleccionada para eliminar — dibuje o cargue una forma primero."
+
+#: apps/farm/templates/farm/land.html:68
+msgid "Now pick where to save it (a row’s"
+msgstr "Ahora elija dónde guardarla (la fila"
+
+#: apps/farm/templates/farm/land.html:69
+#: apps/farm/templates/farm/land/_map.html:14
+msgid "Pick a save target (a row’s"
+msgstr "Elija un destino para guardar (la fila"
+
+#: apps/farm/templates/farm/land.html:70
+msgid "Pick where to save first (a row’s Set position / Draw boundary, or Draw farm boundary)."
+msgstr "Elija primero dónde guardar (la fila Establecer posición / Dibujar límite, o Dibujar límite de la finca)."
+
+#: apps/farm/templates/farm/land.html:71
+msgid "Pin set for"
+msgstr "Marcador fijado para"
+
+#: apps/farm/templates/farm/land.html:72
+msgid "Place search failed (network). The map itself keeps working."
+msgstr "La búsqueda de lugares falló (red). El mapa sigue funcionando."
+
+#: apps/farm/templates/farm/land.html:73
+#: apps/farm/templates/farm/sensors.html:264
+msgid "Quality"
+msgstr "Calidad"
+
+#: apps/farm/templates/farm/land.html:74
+msgid "Read"
+msgstr "Leer"
+
+#: apps/farm/templates/farm/land.html:75
+msgid "Remove"
+msgstr "Eliminar"
+
+#: apps/farm/templates/farm/land.html:76
+msgid "Remove pin"
+msgstr "Quitar marcador"
+
+#: apps/farm/templates/farm/land.html:77
+#: apps/farm/templates/farm/land/_map.html:25
+msgid "Remove saved shape"
+msgstr "Quitar forma guardada"
+
+#: apps/farm/templates/farm/land.html:78
+msgid "Remove the map pin for"
+msgstr "Quitar el marcador del mapa de"
+
+#: apps/farm/templates/farm/land.html:79
+msgid "Remove the saved shape/position for"
+msgstr "Eliminar la forma o posición guardada de"
+
+#: apps/farm/templates/farm/land.html:80
+msgid "SET POSITION"
+msgstr "ESTABLECER POSICIÓN"
+
+#: apps/farm/templates/farm/land.html:81
+msgid "Save"
+msgstr "Guardar"
+
+#: apps/farm/templates/farm/land.html:82
+msgid "Save when done."
+msgstr "Guarde cuando termine."
+
+#: apps/farm/templates/farm/land.html:83
+msgid "Save."
+msgstr "Guarde."
+
+#: apps/farm/templates/farm/land.html:84
+#: apps/farm/templates/farm/land/_map.html:14
+#: apps/farm/templates/farm/land/_parcel_registry.html:26
+msgid "Set position"
+msgstr "Fijar posición"
+
+#: apps/farm/templates/farm/land.html:85
+msgid "Shape drawn — now pick where to save it (a row’s"
+msgstr "Forma dibujada — ahora elija dónde guardarla (la fila"
+
+#: apps/farm/templates/farm/land.html:86
+#: apps/farm/templates/farm/land/_parcel_registry.html:24
+msgid "Show on map"
+msgstr "Mostrar en el mapa"
+
+#: apps/farm/templates/farm/land.html:87
+#: apps/farm/templates/farm/land/_map.html:11
+msgid "Show sensors"
+msgstr "Mostrar sensores"
+
+#: apps/farm/templates/farm/land.html:88
+msgid "Show/hide areas"
+msgstr "Mostrar u ocultar áreas"
+
+#: apps/farm/templates/farm/land.html:89
+msgid "The saved shape on the record is untouched"
+msgstr "La forma guardada en el registro no se tocó"
+
+#: apps/farm/templates/farm/land.html:90
+#: apps/farm/templates/farm/sensors.html:258
+#: apps/farm/templates/farm/sensors.html:264
+msgid "Value"
+msgstr "Valor"
+
+#: apps/farm/templates/farm/land.html:91
+msgid "Whole farm"
+msgstr "Finca completa"
+
+#: apps/farm/templates/farm/land.html:92
+msgid "Working shape removed."
+msgstr "Forma de trabajo eliminada."
+
+#: apps/farm/templates/farm/land.html:93
+msgid "You are here"
+msgstr "Estás aquí"
+
+#: apps/farm/templates/farm/land.html:94
+msgid "area computed on save"
+msgstr "área calculada al guardar"
+
+#: apps/farm/templates/farm/land.html:95
+msgid "area on save"
+msgstr "área al guardar"
+
+#: apps/farm/templates/farm/land.html:96
+msgid "boundary"
+msgstr "límite"
+
+#: apps/farm/templates/farm/land.html:97
+msgid "computed from shape"
+msgstr "calculada desde la forma"
+
+#: apps/farm/templates/farm/land.html:98
+msgid "failed (network)."
+msgstr "falló (red)."
+
+#: apps/farm/templates/farm/land.html:99
+msgid "failed:"
+msgstr "falló:"
+
+#: apps/farm/templates/farm/land.html:100
+msgid "for"
+msgstr "para"
+
+#: apps/farm/templates/farm/land.html:101
+msgid "for a row first, or drop a point, then apply the area."
+msgstr "en una fila primero, o suelte un punto y luego aplique el área."
+
+#: apps/farm/templates/farm/land.html:102
+msgid "no area yet"
+msgstr "sin área todavía"
+
+#: apps/farm/templates/farm/land.html:103
+msgid "no readings yet"
+msgstr "sin lecturas todavía"
+
+#: apps/farm/templates/farm/land.html:104
+#: apps/farm/templates/farm/land/_map.html:21
+msgid "none selected"
+msgstr "ninguno seleccionado"
+
+#: apps/farm/templates/farm/land.html:105
+msgid "section"
+msgstr "sección"
+
+#: apps/farm/templates/farm/land.html:106
+msgid "the shape"
+msgstr "la forma"
+
+#: apps/farm/templates/farm/land.html:107
+msgid "then"
+msgstr "luego"
+
+#: apps/farm/templates/farm/land.html:108
+msgid "then draw · edit · delete with the map toolbar."
+msgstr "luego dibuje · edite · elimine con la barra de herramientas del mapa."
+
+#: apps/farm/templates/farm/land.html:109
+msgid "to clear that from the record."
+msgstr "para borrarla del registro."
+
+#: apps/farm/templates/farm/land.html:110
+msgid "type an area."
+msgstr "escriba un área."
+
+#: apps/farm/templates/farm/land.html:111
+msgid "unknown error"
+msgstr "error desconocido"
+
+#: apps/farm/templates/farm/land.html:112
+msgid "whole farm"
+msgstr "finca completa"
+
+#: apps/farm/templates/farm/land.html:113
+msgid "— use"
+msgstr "— use"
+
+#: apps/farm/templates/farm/land.html:114
+msgid "”? The record is kept — only the map geometry is cleared."
+msgstr "”? El registro se conserva — solo se borra la geometría del mapa."
+
+#: apps/farm/templates/farm/land.html:115
+msgid "”? The sensor is kept — only its position is cleared."
+msgstr "”? El sensor se conserva — solo se borra su posición."
+
+#: apps/farm/templates/farm/land/_map.html:5
+msgid "Place search"
+msgstr "Buscar lugar"
+
+#: apps/farm/templates/farm/land/_map.html:6
+msgid "Search a place (OpenStreetMap)…"
+msgstr "Buscar un lugar (OpenStreetMap)…"
+
+#: apps/farm/templates/farm/land/_map.html:8
+msgid "Search"
+msgstr "Buscar"
+
+#: apps/farm/templates/farm/land/_map.html:9
+msgid "Locate me"
+msgstr "Ubicarme"
+
+#: apps/farm/templates/farm/land/_map.html:14
+msgid ", or"
+msgstr ", o"
+
+#: apps/farm/templates/farm/land/_map.html:14
+msgid "), then draw ✏️ · edit · delete with the map toolbar. GPS + drawn shapes only — real coordinates."
+msgstr "), luego dibuje ✏️ · edite · elimine con la barra de herramientas del mapa. Solo GPS + formas dibujadas — coordenadas reales."
+
+#: apps/farm/templates/farm/land/_map.html:20
+msgid "Save to:"
+msgstr "Guardar en:"
+
+#: apps/farm/templates/farm/land/_map.html:22
+msgid "Save shape"
+msgstr "Guardar forma"
+
+#: apps/farm/templates/farm/land/_map.html:23
+msgid "Delete shape"
+msgstr "Eliminar forma"
+
+#: apps/farm/templates/farm/land/_map.html:24
+msgid "Clear drawing"
+msgstr "Borrar dibujo"
+
+#: apps/farm/templates/farm/land/_map.html:29
+msgid "Target area"
+msgstr "Área objetivo"
+
+#: apps/farm/templates/farm/land/_map.html:32
+msgid "Type an area — the selected shape is drawn/corrected to exactly this size"
+msgstr "Escriba un área — la forma seleccionada se dibuja o corrige exactamente a este tamaño"
+
+#: apps/farm/templates/farm/land/_map.html:33
+#: apps/farm/templates/farm/land/_map.html:34
+msgid "Area unit"
+msgstr "Unidad de área"
+
+#: apps/farm/templates/farm/land/_map.html:36
+msgid "ha"
+msgstr "ha"
+
+#: apps/farm/templates/farm/land/_map.html:38
+msgid "Draw or correct the selected shape to this area"
+msgstr "Dibuja o corrige la forma seleccionada a esta área"
+
+#: apps/farm/templates/farm/land/_map.html:38
+msgid "📐 Apply area"
+msgstr "📐 Aplicar área"
+
+#: apps/farm/templates/farm/land/_map.html:41
+msgid "Map data ©"
+msgstr "Datos del mapa ©"
+
+#: apps/farm/templates/farm/land/_map.html:41
+msgid "OpenStreetMap"
+msgstr "OpenStreetMap"
+
+#: apps/farm/templates/farm/land/_map.html:41
+msgid "contributors · search Nominatim · tiles: OpenStreetMap"
+msgstr "colaboradores · búsqueda Nominatim · teselas: OpenStreetMap"
+
+#: apps/farm/templates/farm/land/_parcel_forms.html:5
+msgid "Edit parcel"
+msgstr "Editar parcela"
+
+#: apps/farm/templates/farm/land/_parcel_forms.html:20
+#: apps/farm/templates/farm/land/_parcel_forms.html:64
+msgid "Add new sector…"
+msgstr "Agregar nuevo sector…"
+
+#: apps/farm/templates/farm/land/_parcel_forms.html:32
+msgid "Save parcel"
+msgstr "Guardar lote"
+
+#: apps/farm/templates/farm/land/_parcel_forms.html:36
+msgid "Delete parcel"
+msgstr "Eliminar parcela"
+
+#: apps/farm/templates/farm/land/_parcel_forms.html:37
+msgid "Deactivates the parcel — kept in history and the audit trail, never erased."
+msgstr "Desactiva la parcela — se conserva en el historial y la pista de auditoría, nunca se borra."
+
+#: apps/farm/templates/farm/land/_parcel_forms.html:45
+msgid "e.g. sold the plot"
+msgstr "p. ej. se vendió el terreno"
+
+#: apps/farm/templates/farm/land/_parcel_forms.html:46
+msgid "Deactivate parcel"
+msgstr "Desactivar lote"
+
+#: apps/farm/templates/farm/land/_parcel_forms.html:50
+msgid "New parcel"
+msgstr "Nuevo lote"
+
+#: apps/farm/templates/farm/land/_parcel_forms.html:76
+msgid "Add parcel"
+msgstr "Agregar lote"
+
+#: apps/farm/templates/farm/land/_parcel_registry.html:4
+msgid "Parcel registry"
+msgstr "Registro de lotes"
+
+#: apps/farm/templates/farm/land/_parcel_registry.html:4
+msgid "parcel"
+msgstr "parcela"
+
+#: apps/farm/templates/farm/land/_parcel_registry.html:4
+msgid "parcels"
+msgstr "parcelas"
+
+#: apps/farm/templates/farm/land/_parcel_registry.html:6
+msgid "Parcel"
+msgstr "Lote"
+
+#: apps/farm/templates/farm/land/_parcel_registry.html:6
+msgid "Sector"
+msgstr "Sector"
+
+#: apps/farm/templates/farm/land/_parcel_registry.html:6
+msgid "Area ha"
+msgstr "Área ha"
+
+#: apps/farm/templates/farm/land/_parcel_registry.html:6
+msgid "Soil"
+msgstr "Suelo"
+
+#: apps/farm/templates/farm/land/_parcel_registry.html:6
+msgid "Water"
+msgstr "Agua"
+
+#: apps/farm/templates/farm/land/_parcel_registry.html:6
+msgid "Coordinates"
+msgstr "Coordenadas"
+
+#: apps/farm/templates/farm/land/_parcel_registry.html:20
+msgid "not georeferenced"
+msgstr "sin georreferencia"
+
+#: apps/farm/templates/farm/land/_parcel_registry.html:34
+msgid "No parcels yet — create one below."
+msgstr "Aún no hay parcelas — cree una abajo."
+
+#: apps/farm/templates/farm/land/_sector_forms.html:4
+msgid "Sectors"
+msgstr "Sectores"
+
+#: apps/farm/templates/farm/land/_sector_forms.html:16
+msgid "No sectors yet — a parcel must sit in a sector before crops can use it."
+msgstr ""
+"Aún no hay sectores: un lote debe estar en un sector antes de que los "
+"cultivos puedan usarlo."
+
+#: apps/farm/templates/farm/land/_sector_forms.html:20
+msgid "Edit sector"
+msgstr "Editar sector"
+
+#: apps/farm/templates/farm/land/_sector_forms.html:31
+msgid "Save sector"
+msgstr "Guardar sector"
+
+#: apps/farm/templates/farm/land/_sector_forms.html:35
+msgid "Delete sector"
+msgstr "Eliminar sector"
+
+#: apps/farm/templates/farm/land/_sector_forms.html:36
+msgid "Deactivates the sector — kept in history and the audit trail, never erased."
+msgstr "Desactiva el sector — se conserva en el historial y la pista de auditoría, nunca se borra."
+
+#: apps/farm/templates/farm/land/_sector_forms.html:44
+msgid "e.g. merged into South"
+msgstr "p. ej. se unió al sector Sur"
+
+#: apps/farm/templates/farm/land/_sector_forms.html:45
+msgid "Deactivate sector"
+msgstr "Desactivar sector"
+
+#: apps/farm/templates/farm/land/_sector_forms.html:58
+msgid "Add sector"
+msgstr "Agregar sector"
+
+#: apps/farm/templates/farm/land/_sensor_modal.html:6
+#: apps/farm/templates/farm/sensors.html:227
+msgid "Sensor"
+msgstr "Sensor"
+
+#: apps/farm/templates/farm/land/_sensor_modal.html:7
+msgid "Close"
+msgstr "Cerrar"
+
+#: apps/farm/templates/farm/land/_toolbar.html:5
+msgid "Master data · Land registry"
+msgstr "Datos maestros · Registro de terrenos"
+
+#: apps/farm/templates/farm/land/_toolbar.html:7
+msgid "Sectors and parcels of"
+msgstr "Sectores y parcelas de"
+
+#: apps/farm/templates/farm/land/_toolbar.html:7
+msgid ". Leaflet + OpenStreetMap — search a place, drop the parcel on its real position, digitize its boundary. Everything shown is stored registry data."
+msgstr ". Leaflet + OpenStreetMap — busque un lugar, ubique la parcela en su posición real, digitalice su límite. Todo lo mostrado son datos de registro almacenados."
+
+#: apps/farm/templates/farm/login.html:7
+msgid "Sign in to manage your farms, crops and field activities."
+msgstr ""
+"Inicia sesión para gestionar tus fincas, cultivos y actividades de campo."
+
+#: apps/farm/templates/farm/login.html:10
+#: apps/farm/templates/farm/login.html:19
+msgid "Sign in"
+msgstr "Iniciar sesión"
+
+#: apps/farm/templates/farm/people.html:9
+msgid "Master data · Persona"
+msgstr "Datos maestros · Personas"
+
+#: apps/farm/templates/farm/people.html:11
+msgid "Personnel of"
+msgstr "Personal de"
+
+#: apps/farm/templates/farm/people.html:11
+msgid "— every worker, agronomist and inspector on record. Crops name their responsible person from this registry."
+msgstr "— cada trabajador, agrónomo e inspector registrado. Los cultivos designan a su persona responsable desde este registro."
+
+#: apps/farm/templates/farm/people.html:27
+msgid "Personnel registry"
+msgstr "Registro de personal"
+
+#: apps/farm/templates/farm/people.html:29
+#: apps/farm/templates/farm/resources.html:30
+#: apps/farm/templates/farm/sensors.html:40
+#: apps/networkcore/templates/networkcore/role_form.html:23
+#: apps/networkcore/templates/networkcore/roles.html:37
+msgid "Name"
+msgstr "Nombre"
+
+#: apps/farm/templates/farm/people.html:29
+msgid "Phone"
+msgstr "Teléfono"
+
+#: apps/farm/templates/farm/people.html:29
+msgid "Email"
+msgstr "Correo electrónico"
+
+#: apps/farm/templates/farm/people.html:29
+msgid "Login"
+msgstr "Inicio de sesión"
+
+#: apps/farm/templates/farm/people.html:38
+msgid "field crew"
+msgstr "personal de campo"
+
+#: apps/farm/templates/farm/people.html:45
+msgid "Nobody on record yet — add the farm team."
+msgstr "Nadie registrado todavía — agregue al equipo de la finca."
+
+#: apps/farm/templates/farm/people.html:55
+msgid "Edit person"
+msgstr "Editar persona"
+
+#: apps/farm/templates/farm/people.html:68
+#: apps/farm/templates/farm/people.html:108
+msgid "Add new role…"
+msgstr "Agregar nuevo rol…"
+
+#: apps/farm/templates/farm/people.html:77
+msgid "Save person"
+msgstr "Guardar persona"
+
+#: apps/farm/templates/farm/people.html:81
+msgid "Delete person"
+msgstr "Eliminar persona"
+
+#: apps/farm/templates/farm/people.html:82
+msgid "This deactivates the person — the record stays in history and the audit trail, it is never erased."
+msgstr "Esto desactiva a la persona — el registro permanece en el historial y la pista de auditoría, nunca se borra."
+
+#: apps/farm/templates/farm/people.html:91
+msgid "e.g. left the farm"
+msgstr "p. ej., salió de la finca"
+
+#: apps/farm/templates/farm/people.html:93
+msgid "Deactivate person"
+msgstr "Desactivar persona"
+
+#: apps/farm/templates/farm/people.html:97
+msgid "Add person"
+msgstr "Agregar persona"
+
+#: apps/farm/templates/farm/people.html:117
+msgid "Register person"
+msgstr "Registrar persona"
+
+#: apps/farm/templates/farm/people.html:123
+msgid "Role catalog"
+msgstr "Catálogo de roles"
+
+#: apps/farm/templates/farm/people.html:132
+msgid "No roles yet — add the farm roles below."
+msgstr "Aún no hay roles — agregue los roles de la finca abajo."
+
+#: apps/farm/templates/farm/people.html:136
+msgid "Edit role"
+msgstr "Editar rol"
+
+#: apps/farm/templates/farm/people.html:148
+msgid "Save role"
+msgstr "Guardar rol"
+
+#: apps/farm/templates/farm/people.html:152
+#: apps/farm/templates/farm/people.html:159
+msgid "Delete role"
+msgstr "Eliminar rol"
+
+#: apps/farm/templates/farm/people.html:153
+msgid "This removes the catalog entry. People who held the role keep their recorded history."
+msgstr "Esto elimina la entrada del catálogo. Las personas que tuvieron el rol conservan su historial registrado."
+
+#: apps/farm/templates/farm/people.html:163
+msgid "Add role"
+msgstr "Agregar rol"
+
+#: apps/farm/templates/farm/people.html:174
+msgid "Create role"
+msgstr "Crear rol"
+
+#: apps/farm/templates/farm/resources.html:9
+msgid "Master data · Resources"
+msgstr "Datos maestros · Recursos"
+
+#: apps/farm/templates/farm/resources.html:11
+msgid "Machinery, irrigation, vehicles, storage and sensors of"
+msgstr "Maquinaria, riego, vehículos, almacenamiento y sensores de"
+
+#: apps/farm/templates/farm/resources.html:12
+msgid "— the equipment registry behind every operation."
+msgstr "— el registro de equipos detrás de cada operación."
+
+#: apps/farm/templates/farm/resources.html:28
+msgid "Resource registry"
+msgstr "Registro de recursos"
+
+#: apps/farm/templates/farm/resources.html:28
+msgid "item"
+msgstr "elemento"
+
+#: apps/farm/templates/farm/resources.html:28
+msgid "items"
+msgstr "elementos"
+
+#: apps/farm/templates/farm/resources.html:30
+msgid "Category"
+msgstr "Categoría"
+
+#: apps/farm/templates/farm/resources.html:30
+#: apps/farm/templates/farm/sensors.html:40
+msgid "Status"
+msgstr "Estado"
+
+#: apps/farm/templates/farm/resources.html:30
+msgid "Based at"
+msgstr "Ubicado en"
+
+#: apps/farm/templates/farm/resources.html:37
+msgid "Available"
+msgstr "Disponible"
+
+#: apps/farm/templates/farm/resources.html:38
+msgid "In use"
+msgstr "En uso"
+
+#: apps/farm/templates/farm/resources.html:39
+msgid "Maintenance"
+msgstr "Mantenimiento"
+
+#: apps/farm/templates/farm/resources.html:40
+msgid "Retired"
+msgstr "Retirado"
+
+#: apps/farm/templates/farm/resources.html:48
+msgid "No resources yet — register the farm's equipment."
+msgstr "Aún no hay recursos — registre el equipo de la finca."
+
+#: apps/farm/templates/farm/resources.html:57
+msgid "Edit resource"
+msgstr "Editar recurso"
+
+#: apps/farm/templates/farm/resources.html:80
+msgid "Save resource"
+msgstr "Guardar recurso"
+
+#: apps/farm/templates/farm/resources.html:84
+msgid "Delete resource"
+msgstr "Eliminar recurso"
+
+#: apps/farm/templates/farm/resources.html:85
+msgid "This deactivates the resource — the record stays in history and the audit trail, it is never erased."
+msgstr "Esto desactiva el recurso — el registro permanece en el historial y la pista de auditoría, nunca se borra."
+
+#: apps/farm/templates/farm/resources.html:94
+msgid "e.g. retired from service"
+msgstr "p. ej., fuera de servicio"
+
+#: apps/farm/templates/farm/resources.html:96
+msgid "Deactivate resource"
+msgstr "Desactivar recurso"
+
+#: apps/farm/templates/farm/resources.html:100
+msgid "Add resource"
+msgstr "Agregar recurso"
+
+#: apps/farm/templates/farm/resources.html:121
+msgid "Register resource"
+msgstr "Registrar recurso"
+
+#: apps/farm/templates/farm/resources.html:123
+msgid "Input stock (catalog inputs held at a site) is tracked per material on the Inputs screen."
+msgstr "El inventario de insumos (insumos del catálogo en un sitio) se rastrea por material en la pantalla de Insumos."
+
+#: apps/farm/templates/farm/sensors.html:9
+msgid "Master data · Sensors"
+msgstr "Datos maestros · Sensores"
+
+#: apps/farm/templates/farm/sensors.html:11
+msgid "Field devices on the sections of"
+msgstr "Dispositivos de campo en las secciones de"
+
+#: apps/farm/templates/farm/sensors.html:11
+msgid ". Each device pushes real readings with its own token; read them live here or on the map."
+msgstr ". Cada dispositivo envía lecturas reales con su propio token; léalas en vivo aquí o en el mapa."
+
+#: apps/farm/templates/farm/sensors.html:22
+msgid "🔑 Device token — shown once"
+msgstr "🔑 Token del dispositivo — se muestra una sola vez"
+
+#: apps/farm/templates/farm/sensors.html:23
+msgid "Copy this now — it is stored only as a hash and cannot be shown again. Configure the device (or the MQTT bridge) to send it as a bearer token."
+msgstr "Copie esto ahora — se almacena solo como hash y no se puede mostrar de nuevo. Configure el dispositivo (o el puente MQTT) para enviarlo como token bearer."
+
+#: apps/farm/templates/farm/sensors.html:25
+msgid "Send a reading:"
+msgstr "Envía una lectura:"
+
+#: apps/farm/templates/farm/sensors.html:26
+#: apps/farm/templates/farm/sensors.html:137
+msgid "POST /api/v1/sensors/"
+msgstr "POST /api/v1/sensors/"
+
+#: apps/farm/templates/farm/sensors.html:26
+#: apps/farm/templates/farm/sensors.html:137
+msgid "/readings"
+msgstr "/readings"
+
+#: apps/farm/templates/farm/sensors.html:26
+msgid "with header"
+msgstr "con el encabezado"
+
+#: apps/farm/templates/farm/sensors.html:27
+msgid "Authorization: Bearer"
+msgstr "Authorization: Bearer"
+
+#: apps/farm/templates/farm/sensors.html:38
+msgid "Sensor registry"
+msgstr "Registro de sensores"
+
+#: apps/farm/templates/farm/sensors.html:38
+msgid "device"
+msgstr "dispositivo"
+
+#: apps/farm/templates/farm/sensors.html:38
+msgid "devices"
+msgstr "dispositivos"
+
+#: apps/farm/templates/farm/sensors.html:40
+msgid "Device ID"
+msgstr "ID del dispositivo"
+
+#: apps/farm/templates/farm/sensors.html:40
+msgid "Section"
+msgstr "Sección"
+
+#: apps/farm/templates/farm/sensors.html:40
+#: apps/farm/templates/farm/sensors.html:258
+msgid "Latest"
+msgstr "Último"
+
+#: apps/farm/templates/farm/sensors.html:48
+msgid "Online"
+msgstr "En línea"
+
+#: apps/farm/templates/farm/sensors.html:49
+msgid "Idle"
+msgstr "Inactivo"
+
+#: apps/farm/templates/farm/sensors.html:55
+msgid "📈 Read"
+msgstr "📈 Leer"
+
+#: apps/farm/templates/farm/sensors.html:61
+msgid "No sensors yet — register a device to start capturing real field data."
+msgstr "Aún no hay sensores — registre un dispositivo para empezar a capturar datos reales de campo."
+
+#: apps/farm/templates/farm/sensors.html:66
+msgid "Readings are recorded only when a device actually pushes them — never simulated. Map sensors on"
+msgstr "Las lecturas se registran solo cuando un dispositivo realmente las envía — nunca se simulan. Ubique los sensores en"
+
+#: apps/farm/templates/farm/sensors.html:73
+msgid "Edit sensor"
+msgstr "Editar sensor"
+
+#: apps/farm/templates/farm/sensors.html:89
+msgid "Save sensor"
+msgstr "Guardar sensor"
+
+#: apps/farm/templates/farm/sensors.html:92
+msgid "The device id and the metric it measures are fixed at registration — they identify the physical probe."
+msgstr "El id del dispositivo y la métrica que mide se fijan al registrarlo — identifican la sonda física."
+
+#: apps/farm/templates/farm/sensors.html:94
+msgid "Delete sensor"
+msgstr "Eliminar sensor"
+
+#: apps/farm/templates/farm/sensors.html:95
+msgid "This deactivates the sensor — its readings are kept, the record is never erased."
+msgstr "Esto desactiva el sensor — sus lecturas se conservan, el registro nunca se borra."
+
+#: apps/farm/templates/farm/sensors.html:104
+msgid "e.g. device retired"
+msgstr "p. ej. dispositivo retirado"
+
+#: apps/farm/templates/farm/sensors.html:106
+msgid "Deactivate sensor"
+msgstr "Desactivar sensor"
+
+#: apps/farm/templates/farm/sensors.html:110
+msgid "Add sensor"
+msgstr "Agregar sensor"
+
+#: apps/farm/templates/farm/sensors.html:123
+msgid "Add new metric…"
+msgstr "Agregar nueva métrica…"
+
+#: apps/farm/templates/farm/sensors.html:133
+msgid "Register sensor"
+msgstr "Registrar sensor"
+
+#: apps/farm/templates/farm/sensors.html:136
+msgid "Registering issues a one-time device token. Devices then"
+msgstr "El registro emite un token de dispositivo de un solo uso. Luego los dispositivos"
+
+#: apps/farm/templates/farm/sensors.html:138
+msgid "with"
+msgstr "con"
+
+#: apps/farm/templates/farm/sensors.html:138
+msgid "{\"values\": {\"soil_moisture\": 42.1}}"
+msgstr "{\"values\": {\"soil_moisture\": 42.1}}"
+
+#: apps/farm/templates/farm/sensors.html:145
+msgid "Sensor metric catalog"
+msgstr "Catálogo de métricas de sensores"
+
+#: apps/farm/templates/farm/sensors.html:146
+msgid "the metric list is editable here — create, edit, delete"
+msgstr "la lista de métricas es editable aquí — crear, editar, eliminar"
+
+#: apps/farm/templates/farm/sensors.html:151
+msgid "Metric key"
+msgstr "Clave de métrica"
+
+#: apps/farm/templates/farm/sensors.html:165
+msgid "No metrics on record yet."
+msgstr "Aún no hay métricas registradas."
+
+#: apps/farm/templates/farm/sensors.html:172
+msgid "Edit metric"
+msgstr "Editar métrica"
+
+#: apps/farm/templates/farm/sensors.html:188
+msgid "Save metric"
+msgstr "Guardar métrica"
+
+#: apps/farm/templates/farm/sensors.html:192
+#: apps/farm/templates/farm/sensors.html:199
+msgid "Delete metric"
+msgstr "Eliminar métrica"
+
+#: apps/farm/templates/farm/sensors.html:193
+msgid "This removes the catalog entry. Metrics referenced by registered sensors cannot be removed."
+msgstr "Esto elimina la entrada del catálogo. Las métricas referenciadas por sensores registrados no se pueden eliminar."
+
+#: apps/farm/templates/farm/sensors.html:203
+msgid "Add metric"
+msgstr "Agregar métrica"
+
+#: apps/farm/templates/farm/sensors.html:218
+msgid "Create metric"
+msgstr "Crear métrica"
+
+#: apps/farm/templates/farm/sensors.html:228
+msgid "✕ Close"
+msgstr "✕ Cerrar"
+
+#: apps/farm/templates/farm/sensors.html:253
+msgid "No readings captured yet. The device must push data first."
+msgstr "Aún no hay lecturas capturadas. El dispositivo debe enviar datos primero."
+
+#: apps/farm/templates/farm/sensors.html:263
+msgid "Recent readings"
+msgstr "Lecturas recientes"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:4
+msgid "Company wizard"
+msgstr "Empresa"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:9
+msgid "SYS ADMIN · tenant wizard (WS-PROD) · docs/31 §1.6 · docs/32 SCR-SFT-16"
+msgstr "SYS ADMIN · asistente de tenant (WS-PROD) · docs/31 §1.6 · docs/32 SCR-SFT-16"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:10
+msgid "Create / re-open a company"
+msgstr "Crear o volver a abrir una empresa"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:11
+msgid "Flow: RUC + company data (live SRI lookup) → industry → vertical details (multi-crop · cannabis licenses · THC) → modules + features → users → save (provisioning runs)."
+msgstr "Flujo: RUC + datos de la empresa (consulta SRI en vivo) → industria → detalles de la vertical (multicultivo · licencias de cannabis · THC) → módulos + funciones → usuarios → guardar (se ejecuta el aprovisionamiento)."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:11
+msgid "Everything below is editable after creation"
+msgstr "Todo lo siguiente es editable después de la creación"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:11
+msgid ": reopening this wizard shows the CURRENT values and saving re-provisions idempotently — changes are audited and history is never retro-deleted."
+msgstr ": al reabrir este asistente se muestran los valores ACTUALES y al guardar se reaprovisiona de forma idempotente — los cambios se auditan y el historial nunca se elimina retroactivamente."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:17
+msgid "Nothing was provisioned — every typed value is preserved below."
+msgstr "No se aprovisionó nada — cada valor escrito se conserva abajo."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:24
+msgid "Tenant:"
+msgstr "Tenant:"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:25
+msgid "First user"
+msgstr "Primer usuario"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:25
+#: apps/farm/templates/farm/sysadmin_wizard.html:155
+msgid "owner"
+msgstr "propietario"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:29
+msgid "Invite delivery"
+msgstr "Entrega de la invitación"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:31
+msgid "Delivery FAILED"
+msgstr "ENTREGA FALLIDA"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:31
+msgid "fail closed"
+msgstr "falla cerrada"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:31
+msgid "never faked"
+msgstr "nunca se simula"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:32
+msgid "No credential was handed over; re-send the invite once the SMTP relay is reachable."
+msgstr "No se entregó ninguna credencial; reenvíe la invitación cuando el relay SMTP esté disponible."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:43
+msgid "SRI — live-verified facts"
+msgstr "SRI — datos verificados en vivo"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:58
+msgid "1 · Company — RUC + legal identity"
+msgstr "1 · Empresa — RUC e identidad legal"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:59
+msgid "The RUC is the tenant anchor:"
+msgstr "El RUC es el ancla del tenant:"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:59
+msgid "one RUC = one tenant"
+msgstr "un RUC = un tenant"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:59
+msgid ". The SRI lookup is LIVE — when it cannot answer, nothing is invented: the typed values stand and the lookup says so."
+msgstr ". La consulta al SRI es EN VIVO — cuando no puede responder, no se inventa nada: los valores escritos prevalecen y la consulta lo indica."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:62
+msgid "RUC (13 digits)"
+msgstr "RUC (13 dígitos)"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:67
+msgid "Lookup in SRI"
+msgstr "Consultar en el SRI"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:70
+msgid "Legal name (razón social — as typed or as verified by the SRI)"
+msgstr "Razón social (según se escriba o según la verificación del SRI)"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:72
+msgid "Odoo partner ref (erp_ref)"
+msgstr "Referencia de partner de Odoo (erp_ref)"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:75
+msgid "SRI-verified: status"
+msgstr "SRI — datos verificados en vivo"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:75
+msgid "· taxpayer type"
+msgstr "· tipo de contribuyente"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:78
+msgid "Industry"
+msgstr "Industria"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:79
+msgid "Primary vertical (SRI-aligned catalog, docs/31 §1.2)"
+msgstr "Vertical principal (catálogo alineado al SRI, docs/31 §1.2)"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:85
+msgid "Secondary verticals (0..N — module set is the union)"
+msgstr "Verticales secundarias (0..N — el conjunto de módulos es la unión)"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:96
+msgid "2 · Vertical details — crops, cannabis licenses, THC"
+msgstr "2 · Detalles del vertical — cultivos, licencias de cannabis, THC"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:97
+msgid "Multi-crop (docs/31 §10.1): select every crop system this company runs — each one provisions its own process pack into the SAME tenant event chain."
+msgstr "Multicultivo (docs/31 §10.1): seleccione cada sistema de cultivo que opera esta empresa — cada uno aprovisiona su propio paquete de procesos en la MISMA cadena de eventos del tenant."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:98
+msgid "Non-cannabis crops require no licenses at all"
+msgstr "Los cultivos que no son de cannabis no requieren ninguna licencia"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:98
+msgid "— license gating exists only under the cannabis overlay."
+msgstr "— el control por licencias existe solo bajo el componente de cannabis."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:99
+msgid "Crop systems"
+msgstr "Sistemas de cultivo"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:107
+msgid "Cannabis segments"
+msgstr "Capa de semilla a venta de cannabis"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:108
+msgid "Segments select the active chains (docs/31 §10.3). AM 003-2025 defines exactly"
+msgstr "Los segmentos seleccionan las cadenas activas (docs/31 §10.3). La AM 003-2025 define exactamente"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:109
+msgid "seven license types (Lic. 1-7) — there is NO transport license"
+msgstr "siete tipos de licencia (Lic. 1-7) — NO existe licencia de transporte"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:109
+msgid "; none is modeled and none may be invented. A cannabis selection REQUIRES at least one license type below: a license is selected by filling its real number."
+msgstr "; ninguna está modelada ni puede inventarse. Una selección de cannabis REQUIERE al menos un tipo de licencia abajo: una licencia se selecciona escribiendo su número real."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:117
+msgid "License types (AM 003-2025)"
+msgstr "Tipos de licencia (AM 003-2025)"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:119
+msgid "License"
+msgstr "Licencia"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:119
+msgid "Number"
+msgstr "Número"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:119
+msgid "Issuer"
+msgstr "Emisor"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:119
+msgid "Issued"
+msgstr "Emitida"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:119
+msgid "Expires"
+msgstr "Vence"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:124
+msgid "real license number"
+msgstr "número de licencia real"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:125
+msgid "MAG / ARCSA"
+msgstr "MAG / ARCSA"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:126
+#: apps/farm/templates/farm/sysadmin_wizard.html:127
+msgid "YYYY-MM-DD"
+msgstr "AAAA-MM-DD"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:132
+msgid "THC thresholds (per segment)"
+msgstr "Umbrales de THC (por segmento)"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:133
+msgid "Configurable parameters, never hard-coded (docs/31 §10.2 rule 2). A lab result conforms"
+msgstr "Parámetros configurables, nunca fijos en el código (docs/31 §10.2 regla 2). Un resultado de laboratorio cumple"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:133
+msgid "iff value &lt; limit"
+msgstr "si el valor &lt; límite"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:133
+msgid "— strict (equal to the limit does NOT conform), frozen LAB contract. Ecuador boundary: non-psychoactive material is THC &lt; 1"
+msgstr "— estricto (igual al límite NO cumple), contrato LAB congelado. Límite de Ecuador: el material no psicoactivo es THC &lt; 1"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:133
+#: apps/farm/templates/farm/sysadmin_wizard.html:135
+msgid "dry weight"
+msgstr "de peso seco"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:133
+msgid "so no threshold above 1.0 is accepted."
+msgstr "y por eso no se acepta ningún límite superior a 1.0."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:135
+msgid "threshold"
+msgstr "límite"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:142
+msgid "3 · Modules + features"
+msgstr "%(name)s — módulos y funciones"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:143
+msgid "Five per-tenant feature toggles (docs/32 §1.3). Toggles are"
+msgstr "Cinco interruptores de funciones por tenant (docs/32 §1.3). Los interruptores son"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:144
+msgid "audited settings changes, never re-provisioning"
+msgstr "cambios de configuración auditados, nunca un reaprovisionamiento"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:144
+msgid ": they change what screens and sections are exposed (hidden, never shown-disabled) and block new writes when off — turning a feature off never deletes data or history."
+msgstr ": cambian qué pantallas y secciones se exponen (ocultas, nunca deshabilitadas visibles) y bloquean nuevas escrituras al apagarse — apagar una función nunca elimina datos ni historial."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:154
+msgid "4 · Users — first user (owner role)"
+msgstr "4 · Usuarios — primer usuario (rol de propietario)"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:155
+msgid "The first user gets the"
+msgstr "El primer usuario recibe el rol"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:155
+msgid "role on this company. The temporary credential is delivered over"
+msgstr "en esta empresa. La credencial temporal se entrega por"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:155
+msgid "real SMTP"
+msgstr "SMTP real"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:155
+msgid "when"
+msgstr "cuando"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:156
+msgid "SOMA_SMTP_*"
+msgstr "SOMA_SMTP_*"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:156
+msgid "is configured; when SMTP is not configured the invite is printed to the"
+msgstr "está configurado; cuando SMTP no está configurado, la invitación se imprime en la"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:156
+msgid "console"
+msgstr "Consola de finca"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:156
+msgid "for the operator to hand over (documented fallback, OI-1); a configured-but-failing relay FAILS CLOSED — success is never faked and the credential never lands in the audit trail (SEC-SFT-05)."
+msgstr "para que el operador la entregue (alternativa documentada, OI-1); un relay configurado pero fallido FALLA CERRADO — el éxito nunca se simula y la credencial nunca llega a la pista de auditoría (SEC-SFT-05)."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:159
+msgid "Email (invite destination)"
+msgstr "Correo (destino de la invitación)"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:164
+msgid "Save — provisioning runs"
+msgstr "Guardar — se ejecuta el aprovisionamiento"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:165
+msgid "Saving is idempotent: re-saving the same company never duplicates rows; adding or removing crops/licenses re-provisions the difference (audited, soft-remove — history is never retro-deleted)."
+msgstr "Guardar es idempotente: volver a guardar la misma empresa nunca duplica filas; agregar o quitar cultivos o licencias reaprovisiona la diferencia (auditado, eliminación suave — el historial nunca se elimina retroactivamente)."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:166
+msgid "Save & provision"
+msgstr "Guardar persona"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:167
+msgid "Cancel / keep editing"
+msgstr "Cancelar / seguir editando"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:173
+msgid "Capability matrix — cannabis scope (docs/31 §10.2, AM 003-2025)"
+msgstr ""
+"Matriz de capacidades — alcance de cannabis (docs/31 §10.2, AM 003-2025)"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:174
+msgid "Gates are enforced at the command/domain layer (API, console, mobile and AI actions alike) — the UI only hides entry points. Every gated event carries the license reference that unlocked it; refusals are audited with the RUC scope."
+msgstr "Los controles se aplican en la capa de comandos y dominio (API, consola, móvil y acciones de IA por igual) — la interfaz solo oculta los puntos de entrada. Cada evento controlado lleva la referencia de la licencia que lo desbloqueó; los rechazos se auditan con el ámbito del RUC."
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:176
+msgid "Operation"
+msgstr "Sección"
+
+#: apps/farm/templates/farm/sysadmin_wizard.html:176
+msgid "Required license (any-of)"
+msgstr "Licencia requerida (cualquiera de)"
+
+#: apps/networkcore/templates/networkcore/audit.html:9
+msgid "SomaNetworkCore · platform audit (platform.provisioning.audit)"
+msgstr ""
+"SomaNetworkCore · auditoría de la plataforma (platform.provisioning.audit)"
+
+#: apps/networkcore/templates/networkcore/audit.html:10
+msgid "Platform audit trail"
+msgstr "Pista de auditoría de la plataforma"
+
+#: apps/networkcore/templates/networkcore/audit.html:11
+msgid "Provisioning runs, module assignments, profile changes and every other audited action across the platform. History is append-only — it is never retro-deleted."
+msgstr "Las ejecuciones de aprovisionamiento, las asignaciones de módulos, los cambios de perfil y todas las demás acciones auditadas de la plataforma. El historial es de solo adición — nunca se elimina retroactivamente."
+
+#: apps/networkcore/templates/networkcore/audit.html:16
+msgid "Latest events"
+msgstr "Últimos eventos"
+
+#: apps/networkcore/templates/networkcore/audit.html:18
+#: apps/networkcore/templates/networkcore/dashboard.html:61
+msgid "When"
+msgstr "Cuándo"
+
+#: apps/networkcore/templates/networkcore/audit.html:18
+#: apps/networkcore/templates/networkcore/dashboard.html:61
+msgid "Actor"
+msgstr "Actor"
+
+#: apps/networkcore/templates/networkcore/audit.html:18
+#: apps/networkcore/templates/networkcore/dashboard.html:61
+#: apps/networkcore/templates/networkcore/roles.html:20
+msgid "Action"
+msgstr "Acción"
+
+#: apps/networkcore/templates/networkcore/audit.html:18
+#: apps/networkcore/templates/networkcore/dashboard.html:61
+msgid "Target"
+msgstr "Destino"
+
+#: apps/networkcore/templates/networkcore/audit.html:18
+msgid "Payload"
+msgstr "Carga útil"
+
+#: apps/networkcore/templates/networkcore/audit.html:28
+msgid "No events recorded yet."
+msgstr "Aún no hay eventos registrados."
+
+#: apps/networkcore/templates/networkcore/base_core.html:11
+msgid "SomaNetworkCore"
+msgstr "SomaNetworkCore"
+
+#: apps/networkcore/templates/networkcore/base_core.html:11
+msgid "platform kernel"
+msgstr "núcleo de plataforma"
+
+#: apps/networkcore/templates/networkcore/base_core.html:34
+msgid "NetworkCore"
+msgstr "NetworkCore"
+
+#: apps/networkcore/templates/networkcore/base_core.html:51
+msgid "SYS ADMIN · platform kernel"
+msgstr "SYS ADMIN · núcleo de plataforma"
+
+#: apps/networkcore/templates/networkcore/companies.html:9
+msgid "SomaNetworkCore · companies (DEC-L29/DEC-L30)"
+msgstr "SomaNetworkCore · empresas (DEC-L29/DEC-L30)"
+
+#: apps/networkcore/templates/networkcore/companies.html:10
+msgid "Companies on the network"
+msgstr "Empresas en la red"
+
+#: apps/networkcore/templates/networkcore/companies.html:11
+msgid "Each company = one tenant = one Odoo database (RUC boundary). Create or re-open a company with the wizard; assign the modules it will use per company."
+msgstr "Cada empresa = un tenant = una base de datos Odoo (límite del RUC). Cree o reabra una empresa con el asistente; asigne los módulos que usará por empresa."
+
+#: apps/networkcore/templates/networkcore/companies.html:12
+msgid "wizard"
+msgstr "asistente"
+
+#: apps/networkcore/templates/networkcore/companies.html:19
+#: apps/networkcore/templates/networkcore/dashboard.html:28
+#: apps/networkcore/templates/networkcore/modules.html:19
+msgid "Company"
+msgstr "Empresa"
+
+#: apps/networkcore/templates/networkcore/companies.html:19
+msgid "Organizations & RUC"
+msgstr "Organizaciones y RUC"
+
+#: apps/networkcore/templates/networkcore/companies.html:19
+#: apps/networkcore/templates/networkcore/dashboard.html:28
+msgid "Users"
+msgstr "Usuarios"
+
+#: apps/networkcore/templates/networkcore/companies.html:27
+msgid "no organizations"
+msgstr "sin organizaciones"
+
+#: apps/networkcore/templates/networkcore/companies.html:33
+msgid "none assigned"
+msgstr "ninguna asignada"
+
+#: apps/networkcore/templates/networkcore/companies.html:43
+msgid "No companies yet — run the"
+msgstr "Aún no hay empresas."
+
+#: apps/networkcore/templates/networkcore/companies.html:44
+#: apps/networkcore/templates/networkcore/dashboard.html:43
+msgid "company wizard"
+msgstr "Empresa"
+
+#: apps/networkcore/templates/networkcore/companies.html:44
+msgid "to provision the first one."
+msgstr "para aprovisionar la primera."
+
+#: apps/networkcore/templates/networkcore/company_modules.html:4
+msgid "modules"
+msgstr "módulos"
+
+#: apps/networkcore/templates/networkcore/company_modules.html:9
+msgid "SomaNetworkCore · per-company module configuration (DEC-L30)"
+msgstr "SomaNetworkCore · configuración de módulos por empresa (DEC-L30)"
+
+#: apps/networkcore/templates/networkcore/company_modules.html:10
+msgid "modules & features"
+msgstr "módulos y funciones"
+
+#: apps/networkcore/templates/networkcore/company_modules.html:11
+msgid "Assign the systems this company uses first, then configure each module below. Everything here is an audited settings change — no data or history is ever deleted. Unchecking a module suspends it: its screens disappear from the company's console (hidden, never shown-disabled)."
+msgstr "Asigne primero los sistemas que usa esta empresa y luego configure cada módulo abajo. Todo aquí es un cambio de configuración auditado — nunca se eliminan datos ni historial. Desmarcar un módulo lo suspende: sus pantallas desaparecen de la consola de la empresa (ocultas, nunca deshabilitadas visibles)."
+
+#: apps/networkcore/templates/networkcore/company_modules.html:29
+msgid "Configuration surface:"
+msgstr "Superficie de configuración"
+
+#: apps/networkcore/templates/networkcore/company_modules.html:32
+msgid "Features inside this module:"
+msgstr "Funciones incluidas"
+
+#: apps/networkcore/templates/networkcore/company_modules.html:41
+msgid "Subscribed"
+msgstr "Suscrito"
+
+#: apps/networkcore/templates/networkcore/company_modules.html:42
+msgid "by"
+msgstr "por"
+
+#: apps/networkcore/templates/networkcore/company_modules.html:42
+msgid "status"
+msgstr "Estado"
+
+#: apps/networkcore/templates/networkcore/company_modules.html:46
+msgid "Save module assignment"
+msgstr "Guardar asignación de módulos"
+
+#: apps/networkcore/templates/networkcore/company_modules.html:47
+msgid "Back to companies"
+msgstr "Volver a empresas"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:9
+msgid "SomaNetworkCore · platform overview (DEC-L29)"
+msgstr "SomaNetworkCore · panorama de la plataforma (DEC-L29)"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:10
+msgid "The network at a glance"
+msgstr "La red de un vistazo"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:11
+msgid "Companies, modules and users across the platform. Tenant operations live in the module consoles — the kernel never registers farms, areas or crops (R-3)."
+msgstr "Empresas, módulos y usuarios de toda la plataforma. Las operaciones de tenant viven en las consolas de los módulos — el núcleo nunca registra fincas, áreas ni cultivos (R-3)."
+
+#: apps/networkcore/templates/networkcore/dashboard.html:17
+msgid "Farms & orgs"
+msgstr "Fincas y organizaciones"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:18
+msgid "Active users"
+msgstr "Usuarios activos"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:19
+msgid "Active module subscriptions"
+msgstr "Suscripciones de módulos activas"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:21
+msgid "catalog modules tracked per company below"
+msgstr "módulos del catálogo seguidos por empresa, abajo"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:28
+msgid "Orgs"
+msgstr "Organizaciones"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:37
+msgid "no modules assigned"
+msgstr "sin módulos asignados"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:42
+msgid "No companies yet — create the first one with the"
+msgstr "Aún no hay fincas: crea tu primera finca."
+
+#: apps/networkcore/templates/networkcore/dashboard.html:50
+msgid "Module usage"
+msgstr "Uso de módulos"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:52
+msgid "Module"
+msgstr "Módulo"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:52
+#: apps/networkcore/templates/networkcore/modules.html:44
+msgid "Product"
+msgstr "Producto"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:52
+msgid "Active companies"
+msgstr "Empresas activas"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:59
+msgid "Recent platform activity"
+msgstr "Actividad reciente de la plataforma"
+
+#: apps/networkcore/templates/networkcore/dashboard.html:66
+msgid "No activity recorded yet."
+msgstr "Aún no hay actividad registrada."
+
+#: apps/networkcore/templates/networkcore/modules.html:9
+msgid "SomaNetworkCore · module assignment hub (DEC-L30)"
+msgstr "SomaNetworkCore · centro de asignación de módulos (DEC-L30)"
+
+#: apps/networkcore/templates/networkcore/modules.html:10
+msgid "Modules per company"
+msgstr "Módulos por empresa"
+
+#: apps/networkcore/templates/networkcore/modules.html:11
+msgid "A module is subscribed per company ("
+msgstr "Módulos por empresa"
+
+#: apps/networkcore/templates/networkcore/modules.html:11
+msgid "Tenant × Module"
+msgstr "Tenant × Módulo"
+
+#: apps/networkcore/templates/networkcore/modules.html:11
+msgid "). Unassigned modules are hidden from that company's console — hidden, never shown-disabled. Assignment is an audited settings change: it never re-provisions and never deletes history."
+msgstr "). Los módulos sin asignar quedan ocultos en la consola de esa empresa — ocultos, nunca deshabilitados visibles. La asignación es un cambio de configuración auditado: nunca reaprovisiona ni elimina historial."
+
+#: apps/networkcore/templates/networkcore/modules.html:16
+msgid "Assignment grid"
+msgstr "Cuadrícula de asignación"
+
+#: apps/networkcore/templates/networkcore/modules.html:28
+msgid "active"
+msgstr "activo"
+
+#: apps/networkcore/templates/networkcore/modules.html:33
+msgid "Assign…"
+msgstr "Asignar…"
+
+#: apps/networkcore/templates/networkcore/modules.html:36
+msgid "No companies yet."
+msgstr "Aún no hay empresas."
+
+#: apps/networkcore/templates/networkcore/modules.html:42
+msgid "Module catalog (code is the source of truth)"
+msgstr "Catálogo de módulos (el código es la fuente de verdad)"
+
+#: apps/networkcore/templates/networkcore/modules.html:44
+#: apps/networkcore/templates/networkcore/roles.html:37
+msgid "Key"
+msgstr "Clave"
+
+#: apps/networkcore/templates/networkcore/modules.html:44
+msgid "Features inside"
+msgstr "Funciones incluidas"
+
+#: apps/networkcore/templates/networkcore/modules.html:44
+msgid "Configuration surface"
+msgstr "Superficie de configuración"
+
+#: apps/networkcore/templates/networkcore/modules.html:51
+msgid "module-level only"
+msgstr "solo a nivel de módulo"
+
+#: apps/networkcore/templates/networkcore/role_form.html:4
+msgid "Edit profile"
+msgstr "Editar perfil"
+
+#: apps/networkcore/templates/networkcore/role_form.html:4
+msgid "New profile"
+msgstr "Nuevo perfil"
+
+#: apps/networkcore/templates/networkcore/role_form.html:9
+msgid "SomaNetworkCore · Roles & Profiles (DEC-L31)"
+msgstr "SomaNetworkCore · Roles y perfiles (DEC-L31)"
+
+#: apps/networkcore/templates/networkcore/role_form.html:10
+#: apps/networkcore/templates/networkcore/roles.html:12
+msgid "New custom profile"
+msgstr "Nuevo perfil personalizado"
+
+#: apps/networkcore/templates/networkcore/role_form.html:11
+msgid "A profile is a named bundle of permission keys from the fixed vocabulary."
+msgstr "Un perfil es un paquete con nombre de claves de permiso del vocabulario fijo."
+
+#: apps/networkcore/templates/networkcore/role_form.html:12
+msgid "Platform permissions cannot be granted here"
+msgstr "Los permisos de plataforma no se conceden aquí"
+
+#: apps/networkcore/templates/networkcore/role_form.html:12
+msgid "— they belong to SYS ADMIN alone (R-3). Unknown keys are refused (fail-closed)."
+msgstr "— pertenecen solo a SYS ADMIN (R-3). Las claves desconocidas se rechazan (falla cerrada)."
+
+#: apps/networkcore/templates/networkcore/role_form.html:26
+msgid "Key (unique, slug)"
+msgstr "Clave (única, slug)"
+
+#: apps/networkcore/templates/networkcore/role_form.html:28
+msgid "e.g. seasonal-lead"
+msgstr "p. ej., responsable-de-temporada"
+
+#: apps/networkcore/templates/networkcore/role_form.html:30
+msgid "Description"
+msgstr "Sección"
+
+#: apps/networkcore/templates/networkcore/role_form.html:32
+msgid "Scope (blank = tenant-wide, else one module)"
+msgstr "Ámbito (vacío = todo el tenant, o un módulo)"
+
+#: apps/networkcore/templates/networkcore/role_form.html:34
+msgid "— tenant-wide —"
+msgstr "— todo el tenant —"
+
+#: apps/networkcore/templates/networkcore/role_form.html:42
+#: apps/networkcore/templates/networkcore/roles.html:37
+msgid "Permissions"
+msgstr "Permisos"
+
+#: apps/networkcore/templates/networkcore/role_form.html:43
+msgid "Only tenant/farm actions are grantable. Platform actions are greyed out of the vocabulary entirely — a custom profile can never mint them."
+msgstr "Solo se pueden conceder acciones de tenant/finca. Las acciones de plataforma quedan excluidas del vocabulario — un perfil personalizado nunca puede crearlas."
+
+#: apps/networkcore/templates/networkcore/role_form.html:56
+msgid "Save profile"
+msgstr "Guardar perfil"
+
+#: apps/networkcore/templates/networkcore/role_form.html:57
+msgid "Back to catalog"
+msgstr "Volver al catálogo"
+
+#: apps/networkcore/templates/networkcore/roles.html:9
+msgid ""
+"SomaNetworkCore · global Roles & Profiles catalog (DEC-L31, SFT-37 §5–§6)"
+msgstr ""
+"SomaNetworkCore · catálogo global de Roles y perfiles (DEC-L31, SFT-37 §5–§6)"
+
+#: apps/networkcore/templates/networkcore/roles.html:11
+msgid "One global catalog for the whole system. System profiles are seeded from code; custom profiles are named bundles of permission keys from the fixed vocabulary. Enforcement is deny-by-default at the server — menus and buttons only ever"
+msgstr "Un catálogo global para todo el sistema. Los perfiles del sistema se siembran desde el código; los perfiles personalizados son paquetes con nombre de claves de permiso del vocabulario fijo. La aplicación es denegar por defecto en el servidor — los menús y botones solo"
+
+#: apps/networkcore/templates/networkcore/roles.html:11
+msgid "hide"
+msgstr "ocultar"
+
+#: apps/networkcore/templates/networkcore/roles.html:11
+msgid "what the matrix denies (hidden, never shown-disabled)."
+msgstr "lo que la matriz deniega (oculto, nunca deshabilitado visible)."
+
+#: apps/networkcore/templates/networkcore/roles.html:17
+msgid "System matrix — role × action (SFT-37 §6)"
+msgstr "Matriz del sistema — rol × acción (SFT-37 §6)"
+
+#: apps/networkcore/templates/networkcore/roles.html:35
+msgid "Custom profiles"
+msgstr "Perfiles personalizados"
+
+#: apps/networkcore/templates/networkcore/roles.html:35
+msgid "defined"
+msgstr "definidos"
+
+#: apps/networkcore/templates/networkcore/roles.html:37
+msgid "Scope"
+msgstr "Ámbito"
+
+#: apps/networkcore/templates/networkcore/roles.html:37
+msgid "Created by"
+msgstr "Creado por"
+
+#: apps/networkcore/templates/networkcore/roles.html:42
+msgid "tenant-wide"
+msgstr "todo el tenant"
+
+#: apps/networkcore/templates/networkcore/roles.html:54
+msgid "No custom profiles yet — system profiles above cover the default model. Create a custom profile when a company needs a tailored bundle."
+msgstr "Aún no hay perfiles personalizados — los perfiles del sistema de arriba cubren el modelo predeterminado. Cree un perfil personalizado cuando una empresa necesite un paquete a medida."
+
+#: apps/portal/templates/portal/base.html:148
+msgid "Light / Dark"
+msgstr "Claro / Oscuro"
+
+#: apps/portal/templates/portal/base.html:154
+msgid "Powered by"
+msgstr "Desarrollado por"
+
+#: apps/portal/templates/portal/base.html:154
+msgid "farm to fork, verified"
+msgstr "de la finca a la mesa, verificado"
+
+#: apps/portal/templates/portal/journey.html:3
+msgid "Journey"
+msgstr "Recorrido"
+
+#: apps/portal/templates/portal/journey.html:6
+#: apps/portal/templates/portal/landing.html:13
+#: apps/portal/templates/portal/landing.html:14
+msgid "Product journey"
+msgstr "Recorrido del producto"
+
+#: apps/portal/templates/portal/journey.html:11
+msgid "lot_ref ="
+msgstr "lot_ref ="
+
+#: apps/portal/templates/portal/journey.html:35
+msgid "No recorded events for this lot yet."
+msgstr "Aún no hay eventos registrados para este lote."
+
+#: apps/portal/templates/portal/journey.html:41
+msgid "✦ SOMA AI — the story of this product"
+msgstr "✦ SOMA AI — la historia de este producto"
+
+#: apps/portal/templates/portal/journey.html:52
+#: apps/portal/templates/portal/journey.html:56
+msgid "AI story temporarily unavailable."
+msgstr "La historia de IA no está disponible temporalmente."
+
+#: apps/portal/templates/portal/journey.html:64
+msgid "Verified chain"
+msgstr "Cadena verificada"
+
+#: apps/portal/templates/portal/journey.html:66
+msgid ""
+"Every step is hash-chained (SHA-256) and anchored on the ledger track — scan-"
+"to-verify, farm to fork."
+msgstr ""
+"Cada paso está encadenado por hash (SHA-256) y anclado en la pista del libro "
+"mayor: escanea para verificar, del campo a la mesa."
+
+#: apps/portal/templates/portal/landing.html:6
+msgid "Farm-to-fork traceability platform — local demo environment."
+msgstr ""
+"Plataforma de trazabilidad del campo a la mesa — entorno de demostración "
+"local."
+
+#: apps/portal/templates/portal/landing.html:7
+#: apps/portal/templates/portal/landing.html:19
+msgid "SomaCommon API"
+msgstr "SomaCommon API"
+
+#: apps/portal/templates/portal/landing.html:7
+msgid "TrustQR"
+msgstr "TrustQR"
+
+#: apps/portal/templates/portal/landing.html:7
+msgid "CTE/KDE"
+msgstr "Catálogo CTE/KDE"
+
+#: apps/portal/templates/portal/landing.html:7
+msgid "one codebase, every platform"
+msgstr "un solo código base, todas las plataformas"
+
+#: apps/portal/templates/portal/landing.html:11
+msgid "Consumer (TrustQR)"
+msgstr "Consumidor (TrustQR)"
+
+#: apps/portal/templates/portal/landing.html:13
+msgid "DEMO-LOT-001"
+msgstr "DEMO-LOT-001"
+
+#: apps/portal/templates/portal/landing.html:13
+#: apps/portal/templates/portal/landing.html:14
+msgid "steps"
+msgstr "pasos"
+
+#: apps/portal/templates/portal/landing.html:13
+msgid "tomato"
+msgstr "tomate"
+
+#: apps/portal/templates/portal/landing.html:14
+msgid "DEMO-LOT-002"
+msgstr "DEMO-LOT-002"
+
+#: apps/portal/templates/portal/landing.html:21
+msgid "OpenAPI docs (interactive)"
+msgstr "Documentación OpenAPI (interactiva)"
+
+#: apps/portal/templates/portal/landing.html:22
+msgid "CTE/KDE catalog"
+msgstr "Catálogo CTE/KDE"
+
+#: apps/portal/templates/portal/landing.html:22
+msgid "event types"
+msgstr "tipos de evento"
+
+#: apps/portal/templates/portal/landing.html:23
+msgid "Branding — personalization-as-data"
+msgstr "Marca — personalización como dato"
+
+#: apps/portal/templates/portal/landing.html:24
+msgid "Health"
+msgstr "Salud"
+
+#: apps/portal/templates/portal/landing.html:25
+msgid "Django admin"
+msgstr "Administrador de Django"
+
+#: apps/portal/templates/portal/landing.html:30
+msgid "Clients — one codebase, every platform"
+msgstr "Clientes — un solo código base, todas las plataformas"
+
+#: apps/portal/templates/portal/landing.html:32
+msgid "The Flutter client"
+msgstr "El cliente Flutter"
+
+#: apps/portal/templates/portal/landing.html:32
+msgid "Android"
+msgstr "Android"
+
+#: apps/portal/templates/portal/landing.html:32
+msgid "iOS"
+msgstr "iOS"
+
+#: apps/portal/templates/portal/landing.html:32
+msgid "Web"
+msgstr "Web"
+
+#: apps/portal/templates/portal/landing.html:32
+msgid "runs at"
+msgstr "se ejecuta en"
+
+#: apps/portal/templates/portal/landing.html:32
+msgid "http://localhost:8080"
+msgstr "http://localhost:8080"
+
+#: apps/portal/templates/portal/landing.html:32
+msgid ""
+"same Soma design system, driven by the branding document above, with light/"
+"dark themes."
+msgstr ""
+"El cliente Flutter (Android · iOS · Web) se ejecuta en <a href=\"http://"
+"localhost:8080\">http://localhost:8080</a> — el mismo sistema de diseño "
+"Soma, impulsado por el documento de marca de arriba, con temas claro/oscuro."
+
+#~ msgid "limit"
+#~ msgstr "límite"
+
+#, python-format
+#~ msgid "%(n)s field block"
+#~ msgid_plural "%(n)s field blocks"
+#~ msgstr[0] "%(n)s bloque de campo"
+#~ msgstr[1] "%(n)s bloques de campo"
+
+#, python-format
+#~ msgid "%(n)s CTE event"
+#~ msgid_plural "%(n)s CTE events"
+#~ msgstr[0] "%(n)s evento CTE"
+#~ msgstr[1] "%(n)s eventos CTE"
+
+#, python-format
+#~ msgid ""
+#~ "Lot reference <span class=\"mono\">%(lot_ref)s</span>\n"
+#~ "      is the traceability identity of this season — it never changes."
+#~ msgstr ""
+#~ "La referencia de lote <span class=\"mono\">%(lot_ref)s</span>\n"
+#~ "      es la identidad de trazabilidad de esta temporada — nunca cambia."
+
+#, python-format
+#~ msgid "%(n)s active crop"
+#~ msgid_plural "%(n)s active crops"
+#~ msgstr[0] "%(n)s cultivo activo"
+#~ msgstr[1] "%(n)s cultivos activos"
+
+#, python-format
+#~ msgid "across %(n)s farm"
+#~ msgid_plural "across %(n)s farms"
+#~ msgstr[0] "en %(n)s finca"
+#~ msgstr[1] "en %(n)s fincas"
+
+#, python-format
+#~ msgid "Your role: %(role)s · %(n)s field block"
+#~ msgid_plural "Your role: %(role)s · %(n)s field blocks"
+#~ msgstr[0] "Tu rol: %(role)s · %(n)s bloque de campo"
+#~ msgstr[1] "Tu rol: %(role)s · %(n)s bloques de campo"
+
+#, python-format
+#~ msgid "Delete farm · %(name)s"
+#~ msgstr "Eliminar finca · %(name)s"
+
+#, python-format
+#~ msgid "Edit farm · %(name)s"
+#~ msgstr "Editar finca · %(name)s"
+
+#~ msgid ""
+#~ "Outbound ERP connector · SOMA-INT-ODOO-001. Anchors this farm to its Odoo "
+#~ "<span class=\"mono\">res.partner</span> so invoices, lots and lab records "
+#~ "stay inside one RUC scope."
+#~ msgstr ""
+#~ "Conector ERP saliente · SOMA-INT-ODOO-001. Ancla esta finca a su <span "
+#~ "class=\"mono\">res.partner</span> de Odoo para que las facturas, lotes y "
+#~ "registros de labor permanezcan en un mismo ámbito de RUC."
+
+#, python-format
+#~ msgid "unavailable · %(detail)s"
+#~ msgstr "no disponible · %(detail)s"
+
+#, python-format
+#~ msgid "anchored · %(ref)s"
+#~ msgstr "anclado · %(ref)s"
+
+#, python-format
+#~ msgid "%(n)s parcel"
+#~ msgid_plural "%(n)s parcels"
+#~ msgstr[0] "%(n)s lote"
+#~ msgstr[1] "%(n)s lotes"
+
+#, python-format
+#~ msgid "Edit parcel · %(name)s"
+#~ msgstr "Editar lote · %(name)s"
+
+#, python-format
+#~ msgid "Delete parcel · %(name)s"
+#~ msgstr "Eliminar lote · %(name)s"
+
+#, python-format
+#~ msgid "Edit person · %(name)s"
+#~ msgstr "Editar persona · %(name)s"
+
+#, python-format
+#~ msgid "Delete person · %(name)s"
+#~ msgstr "Eliminar persona · %(name)s"
+
+#, python-format
+#~ msgid "%(n)s item"
+#~ msgid_plural "%(n)s items"
+#~ msgstr[0] "%(n)s elemento"
+#~ msgstr[1] "%(n)s elementos"
+
+#, python-format
+#~ msgid "Edit resource · %(name)s"
+#~ msgstr "Editar recurso · %(name)s"
+
+#, python-format
+#~ msgid "Delete resource · %(name)s"
+#~ msgstr "Eliminar recurso · %(name)s"
+
+#, python-format
+#~ msgid "Edit sensor · %(name)s"
+#~ msgstr "Editar sensor · %(name)s"
+
+#, python-format
+#~ msgid "Delete sensor · %(name)s"
+#~ msgstr "Eliminar sensor · %(name)s"
+
+#, python-format
+#~ msgid "%(name)s — modules & features"
+#~ msgstr "%(name)s — módulos y funciones"
+
+#, python-format
+#~ msgid "Edit “%(name)s”"
+#~ msgstr "Editar «%(name)s»"
+
+#~ msgid ""
+#~ "Powered by <span class=\"accent\">Soma</span>FoodTracking · farm to fork, "
+#~ "verified"
+#~ msgstr ""
+#~ "Desarrollado por <span class=\"accent\">Soma</span>FoodTracking · del "
+#~ "campo a la mesa, verificado"
+
+#, python-format
+#~ msgid "Lot %(lot_ref)s"
+#~ msgstr "Lote %(lot_ref)s"

@@ -1,21 +1,40 @@
 # SPDX-License-Identifier: Apache-2.0
 """SYS ADMIN tenant wizard + credential-delivery seam (WS-PROD) — flow tests.
 
-The wizard (docs/32 SCR-SFT-16 §4 + docs/31 §1.6 "wizard order", DEC-6):
-RUC + company data (live SRI/Odoo lookup) → industry → vertical details
-(multi-crop, cannabis license types, THC thresholds) → modules + FEATURES →
-users → save (provisioning runs). Everything is editable after creation: the
-wizard reopens with the current values and re-provisions idempotently.
+The wizard flow (docs/32 SCR-SFT-16 §4 + docs/31 §1.6 "wizard order", DEC-6):
+RUC + company data (live SRI lookup) → industry → vertical details (multi-crop,
+cannabis license types, THC thresholds) → modules + FEATURES → users → save
+(provisioning runs). Everything is editable after creation: the wizard reopens
+with the current values and re-provisions idempotently.
+
+Since the SFT-38 cutover the wizard is the Inertia console page (CoreWizard):
+state lives client-side and the server surface is ``GET /core/wizard`` (page
+props; ``?org=<id>`` reopens with the CURRENT values), ``POST
+/core/wizard/lookup`` and ``POST /core/wizard/save``. The legacy
+server-rendered form view stays untouched as an UNTESTED fallback (noted
+honestly — routing tests at dead surfaces would only prove they are dead).
+These tests drive the SAME flows through the real surface and assert the same
+outcomes at the DB/JSON level where the form-era HTML assertions used to be.
 
 No-dead-end rule (repo law, tests/test_form_detour.py patterns): typed values
 survive every navigation and every lookup detour — the wizard never eats input.
+Step-order navigation itself is client-side (soma-console test suite); the
+server contract asserted here is that state round-trips through the endpoints
+untouched and provisions exactly what was typed.
 
 Real-data honesty (SFT-32 §7.3): when SRI/Odoo is unreachable the wizard says
 so and stores NOTHING invented; when SMTP is not configured the invite is
-printed to the console (documented fallback, OI-1) and the UI says exactly
+printed to the console (documented fallback, OI-1) and the report says exactly
 that; a configured-but-failing SMTP fails closed (never fakes success).
+
+Assertions are DB rows, JSON contract values and domain diagnostics only — no
+UI catalog strings (REQ-I18N-01: the catalogs are es-LA by default, so UI text
+assertions belong to the console tests, not here).
 """
 from __future__ import annotations
+
+import json
+from decimal import Decimal
 
 import pytest
 from django.test import Client
@@ -23,9 +42,10 @@ from django.test import Client
 from apps.agri.models import TenantCrop
 from apps.core.features import FeatureDisabled, exposed_screens, require_feature, set_feature
 from apps.core.mailer import MailDeliveryError, load_mail_config, send_message
-from apps.core.models import AuditLog
+from apps.core.models import AuditLog, TenantFeature
 from apps.core.provisioning import CompanyProvisionSpec, OwnerSpec, provision_company
 from apps.directory.models import License, Organization
+from apps.directory.sri import SriUnavailable
 
 PASSWORD = "SomaFarm!2026"
 WIZARD_URL = "/core/wizard"  # DEC-L29: the wizard lives in SomaNetworkCore
@@ -60,20 +80,28 @@ def client_logged(sysadmin):
     return client
 
 
-def _company_fields(**extra) -> dict:
-    fields = {
-        "company_submitted": "1",
-        "ruc": CANNACHAIN_RUC,
-        "legal_name": CANNACHAIN_NAME,
-        "erp_ref": "4421",
-    }
-    fields.update(extra)
-    return fields
+@pytest.fixture()
+def sri_down(monkeypatch):
+    """The SRI cannot answer — the deterministic honest-degradation seam.
+
+    Same pattern as tests/test_inertia.py: the live consult is replaced at the
+    domain boundary (apps.farm.wizard.lookup_taxpayer), so the flows stay
+    offline-deterministic and the degradation contract is what gets asserted."""
+
+    def _raise(_vat, secrets=None):
+        raise SriUnavailable("test: SRI cannot answer")
+
+    monkeypatch.setattr("apps.farm.wizard.lookup_taxpayer", _raise)
 
 
-def _full_payload(**extra) -> dict:
-    payload = {
-        "save": "1",
+def _state_payload(**extra) -> dict:
+    """A fully typed wizard state (the client store shape) for lookup/save.
+
+    Field names and shapes are the ``apps.farm.wizard.empty_state`` contract —
+    exactly what the console's Pinia store posts (wizard_ui._state_from_payload
+    normalizes the boundary). Typed values are REAL data: the mod-11-valid RUC
+    and a license row from the AM 003-2025 catalog (lic_3)."""
+    state = {
         "ruc": CANNACHAIN_RUC,
         "legal_name": CANNACHAIN_NAME,
         "erp_ref": "4421",
@@ -81,18 +109,35 @@ def _full_payload(**extra) -> dict:
         "secondary_verticals": ["restaurant"],
         "crops": ["cannabis", "cacao"],
         "segments": ["hemp"],
-        "lic_3_number": "MAG-AGRO-2026-0031",
-        "lic_3_issuer": "MAG",
-        "lic_3_issued_on": "2026-01-01",
-        "lic_3_expires_on": "2027-01-01",
-        "thc_hemp": "0.3",
-        "feature_pos": "1",
-        "feature_cannabis": "1",
+        "licenses": {
+            "lic_3": {
+                "number": "MAG-AGRO-2026-0031",
+                "issuer": "MAG",
+                "issued_on": "2026-01-01",
+                "expires_on": "2027-01-01",
+            }
+        },
+        "thc": {"hemp": "0.3"},
+        "features": {"pos": True, "cannabis": True},
         "owner_username": "cannachain_owner",
         "owner_email": "ops@cannachain.ec",
+        "org_id": "",
     }
-    payload.update(extra)
-    return payload
+    state.update(extra)
+    return state
+
+
+def _post_json(client: Client, url: str, payload: dict):
+    """POST one JSON body to a wizard handler (the console's src/api.ts)."""
+    return client.post(url, data=json.dumps(payload), content_type="application/json")
+
+
+def _page(client: Client, url: str) -> dict:
+    """The Inertia page object of an X-Inertia visit (props drive the screen)."""
+    response = client.get(url, HTTP_X_INERTIA="true")
+    assert response.status_code == 200
+    assert response["Content-Type"].startswith("application/json")
+    return json.loads(response.content)
 
 
 @pytest.mark.django_db
@@ -123,90 +168,85 @@ class TestWizardLocation:
 class TestWizardRoundTrip:
     """No-dead-end form rule: typed values survive navigation and detours."""
 
-    def test_typed_values_survive_step_navigation(self, client_logged):
-        # Step 1 typed → jump to verticals.
-        r = client_logged.post(WIZARD_URL, _company_fields(goto="verticals"))
+    def test_typed_values_survive_step_navigation(self, client_logged, sri_down):
+        # Step order (company → verticals → back) lives in the client store;
+        # the server contract is that every typed value round-trips through the
+        # endpoints untouched — the detour (lookup) never eats input.
+        state = _state_payload()
+        r = _post_json(client_logged, "/core/wizard/lookup", {"state": state})
         assert r.status_code == 200
-        # Verticals typed → jump BACK to the company step.
-        r = client_logged.post(
-            WIZARD_URL,
-            {
-                "verticals_submitted": "1",
-                "crops": ["cannabis", "cacao"],
-                "segments": ["hemp"],
-                "lic_3_number": "MAG-AGRO-2026-0031",
-                "thc_hemp": "0.3",
-                "goto": "company",
-            },
-        )
-        html = r.content.decode()
-        assert r.status_code == 200
-        assert f'value="{CANNACHAIN_RUC}"' in html
-        assert f'value="{CANNACHAIN_NAME}"' in html
-        assert 'value="4421"' in html
-
-        # And the verticals step still holds what was typed there.
-        r = client_logged.post(WIZARD_URL, {"goto": "verticals"})
-        html = r.content.decode()
-        assert 'value="cannabis" checked' in html
-        assert 'value="cacao" checked' in html
-        assert 'value="MAG-AGRO-2026-0031"' in html
+        echo = json.loads(r.content)["state"]
+        assert echo["ruc"] == CANNACHAIN_RUC
+        assert echo["legal_name"] == CANNACHAIN_NAME
+        assert echo["erp_ref"] == "4421"
+        assert echo["crops"] == ["cannabis", "cacao"]
+        assert echo["segments"] == ["hemp"]
+        assert echo["licenses"]["lic_3"]["number"] == "MAG-AGRO-2026-0031"
+        assert echo["thc"]["hemp"] == "0.3"
+        assert echo["features"]["pos"] is True
 
     def test_ruc_lookup_detour_preserves_input_and_never_invents_data(
-        self, client_logged, settings
+        self, client_logged, sri_down
     ):
-        # Real SRI path, deterministic endpoint (same pattern as
-        # tests/test_odoo_bridge.py): nothing listens on 127.0.0.1:9, so the
-        # LIVE consult fails and the wizard must degrade honestly.
-        # NOTE: assign through the pytest-django `settings` fixture (repo
-        # convention) — it restores via override_settings at teardown.
-        settings.SECRETS = {
-            **settings.SECRETS,
-            "ODOO": {
-                "URL": "http://127.0.0.1:9",
-                "DB": "test",
-                "USER": "test",
-                "PASSWORD": "test",
-            },
-        }
-        r = client_logged.post(WIZARD_URL, _company_fields(action="lookup_ruc"))
-        html = r.content.decode()
+        # Deterministic degradation: the SRI cannot answer (sri_down), so the
+        # lookup must say so and invent NOTHING (SFT-32 §7.3).
+        r = _post_json(client_logged, "/core/wizard/lookup", {"state": _state_payload()})
         assert r.status_code == 200
+        payload = json.loads(r.content)
+        assert payload["status"] == "unavailable"
+        assert "SRI lookup unavailable" in payload["detail"]
         # Typed values preserved through the lookup detour.
-        assert f'value="{CANNACHAIN_RUC}"' in html
-        assert f'value="{CANNACHAIN_NAME}"' in html
-        # Honest degradation: the lookup is unavailable and NOTHING is invented.
-        assert "SRI lookup unavailable" in html
-        assert "ACTIVO" not in html
-        assert "PERSONA JURIDICA" not in html.upper().replace("JURÍDICA", "JURIDICA")
+        assert payload["state"]["ruc"] == CANNACHAIN_RUC
+        assert payload["state"]["legal_name"] == CANNACHAIN_NAME
+        assert payload["state"]["erp_ref"] == "4421"
+        # NOTHING invented: no facts, no verified values, nothing stored.
+        assert payload["facts"] == []
+        assert payload["state"]["sri_status"] == ""
+        assert payload["state"]["taxpayer_type"] == ""
 
-    def test_wizard_reopens_with_current_values_after_save(self, client_logged):
-        r = client_logged.post(WIZARD_URL, _full_payload())
-        assert r.status_code == 200
+    def test_wizard_reopens_with_current_values_after_save(self, client_logged, sri_down):
+        r = _post_json(client_logged, "/core/wizard/save", {"state": _state_payload()})
+        assert json.loads(r.content)["ok"] is True
         org = Organization.objects.get(ruc=CANNACHAIN_RUC)
 
-        r = client_logged.get(f"{WIZARD_URL}?org={org.id}")
-        html = r.content.decode()
-        assert r.status_code == 200
-        assert f'value="{CANNACHAIN_RUC}"' in html
-        assert f'value="{CANNACHAIN_NAME}"' in html
-        assert 'value="cannabis" checked' in html
-        assert 'value="cacao" checked' in html
-        assert 'value="MAG-AGRO-2026-0031"' in html
-        assert 'value="MAG"' in html
-        assert 'value="agriculture" selected' in html
-        assert 'value="cannachain_owner"' in html
-        assert 'value="ops@cannachain.ec"' in html
-        assert 'value="feature_pos" checked' in html or "POS" in html
+        # Reopen via ?org= — the page props carry the CURRENT values.
+        state = _page(client_logged, f"{WIZARD_URL}?org={org.id}")["props"]["state"]
+        assert state["ruc"] == CANNACHAIN_RUC
+        assert state["legal_name"] == CANNACHAIN_NAME
+        assert state["erp_ref"] == "4421"
+        assert state["org_id"] == org.id
+        assert state["industry"] == "agriculture"
+        assert state["crops"] == ["cacao", "cannabis"]  # state_from_org sorts
+        assert state["segments"] == ["hemp"]
+        assert state["licenses"]["lic_3"] == {
+            "number": "MAG-AGRO-2026-0031",
+            "issuer": "MAG",
+            "issued_on": "2026-01-01",
+            "expires_on": "2027-01-01",
+        }
+        # Numeric compare: the limit is a DecimalField(places=3) — the string
+        # round-trips as "0.300", the VALUE is what must survive.
+        assert Decimal(state["thc"]["hemp"]) == Decimal("0.3")
+        assert state["owner_username"] == "cannachain_owner"
+        assert state["owner_email"] == "ops@cannachain.ec"
+        assert state["features"]["pos"] is True
 
 
 @pytest.mark.django_db
 class TestWizardProvisioning:
-    def test_save_provisions_company_and_reports_delivery_honestly(self, client_logged):
-        r = client_logged.post(WIZARD_URL, _full_payload())
-        html = r.content.decode()
+    def test_save_provisions_company_and_reports_delivery_honestly(
+        self, client_logged, sri_down, monkeypatch
+    ):
+        for key in ("HOST", "PORT", "USER", "PASSWORD", "FROM"):
+            monkeypatch.delenv(f"SOMA_SMTP_{key}", raising=False)  # console fallback (OI-1)
+        r = _post_json(client_logged, "/core/wizard/save", {"state": _state_payload()})
         assert r.status_code == 200
-        assert "CANNACHAIN" in html
+        payload = json.loads(r.content)
+        assert payload["ok"] is True, payload
+        report = payload["report"]
+        assert report["created"] is True
+        assert report["legalName"] == CANNACHAIN_NAME
+        assert report["ruc"] == CANNACHAIN_RUC
 
         org = Organization.objects.get(ruc=CANNACHAIN_RUC)
         assert org.tenant_id
@@ -216,30 +256,51 @@ class TestWizardProvisioning:
         from apps.identity.models import SomaUser
 
         assert SomaUser.objects.filter(username="cannachain_owner", tenant=org.tenant).exists()
+        # Module assignments: the FEATURES step drives the tenant's exposure.
+        features = {
+            row.feature: row.enabled for row in TenantFeature.objects.filter(tenant=org.tenant)
+        }
+        assert features.get("pos") is True
+        assert features.get("cannabis") is True
         # The report says exactly how the credentials were delivered.
-        assert "console" in html.lower()
-        assert "smtp" in html.lower()
+        assert report["invite"]["mode"] == "console"
+        assert "SMTP" in report["invite"]["detail"]
 
-    def test_cannabis_without_licenses_is_flagged_without_losing_input(self, client_logged):
-        payload = _full_payload()
-        payload.pop("lic_3_number")
-        r = client_logged.post(WIZARD_URL, payload)
-        html = r.content.decode()
+    def test_cannabis_without_licenses_is_flagged_without_losing_input(
+        self, client_logged, sri_down
+    ):
+        state = _state_payload(licenses={})
+        r = _post_json(client_logged, "/core/wizard/save", {"state": state})
         assert r.status_code == 200
-        # Rejected/clearly flagged — and NO dead end: typed input is still there.
-        assert "license" in html.lower()
-        assert f'value="{CANNACHAIN_RUC}"' in html
-        assert f'value="{CANNACHAIN_NAME}"' in html
+        payload = json.loads(r.content)
+        # Rejected/clearly flagged — and nothing is provisioned.
+        assert payload["ok"] is False
+        assert "AM 003-2025" in payload["errors"][0]["message"]
+        assert not Organization.objects.filter(ruc=CANNACHAIN_RUC).exists()
         assert not License.objects.filter(number="MAG-AGRO-2026-0031").exists()
+        # NO dead end: the same typed values provision once the license is in.
+        state["licenses"] = {
+            "lic_3": {
+                "number": "MAG-AGRO-2026-0031",
+                "issuer": "MAG",
+                "issued_on": "2026-01-01",
+                "expires_on": "2027-01-01",
+            }
+        }
+        r = _post_json(client_logged, "/core/wizard/save", {"state": state})
+        assert json.loads(r.content)["ok"] is True
+        assert License.objects.filter(number="MAG-AGRO-2026-0031").exists()
 
-    def test_edit_reprovisions_idempotently(self, client_logged):
-        client_logged.post(WIZARD_URL, _full_payload())
+    def test_edit_reprovisions_idempotently(self, client_logged, sri_down):
+        r = _post_json(client_logged, "/core/wizard/save", {"state": _state_payload()})
+        assert json.loads(r.content)["ok"] is True
         org = Organization.objects.get(ruc=CANNACHAIN_RUC)
 
-        # Remove cacao through the wizard (re-provisioning), twice.
-        payload = _full_payload(crops=["cannabis"])
-        client_logged.post(WIZARD_URL + f"?org={org.id}", payload)
-        client_logged.post(WIZARD_URL + f"?org={org.id}", payload)
+        # Remove cacao through the wizard (re-provisioning with org_id), twice.
+        edit = _state_payload(org_id=org.id, crops=["cannabis"])
+        for _ in range(2):
+            r = _post_json(client_logged, "/core/wizard/save", {"state": edit})
+            assert json.loads(r.content)["ok"] is True
         rows = TenantCrop.objects.filter(tenant=org.tenant, crop_key="cacao")
         removed = rows.first()
         assert rows.count() == 1 and removed is not None and removed.is_active is False

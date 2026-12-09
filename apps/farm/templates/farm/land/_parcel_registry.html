@@ -1,0 +1,38 @@
+{# SPDX-License-Identifier: Apache-2.0 #}
+{% load i18n l10n %}
+  <div class="card">
+    <h2>{% translate "Parcel registry" %} <span class="right soft">{% if parcels|length == 1 %}{{ parcels|length |localize }} {% translate "parcel" %}{% else %}{{ parcels|length |localize }} {% translate "parcels" %}{% endif %}</span></h2>
+    <table class="data">
+      <thead><tr><th>{% translate "Code" %}</th><th>{% translate "Parcel" %}</th><th>{% translate "Sector" %}</th><th>{% translate "Area ha" %}</th><th>{% translate "Soil" %}</th><th>{% translate "Water" %}</th><th>{% translate "Coordinates" %}</th><th></th></tr></thead>
+      <tbody>
+        {% for p in geo %}
+        <tr>
+          <td class="mono">{{ p.code|default:"—" }}</td>
+          <td><b>{{ p.name }}</b></td>
+          <td>{{ p.sector|default:"—" }}</td>
+          <td class="mono">{{ p.area|default:"—" }}</td>
+          <td>{{ p.soil|default:"—" }}</td>
+          <td>{{ p.water|default:"—" }}</td>
+          <td>
+            {% if p.lat != None %}
+            <span class="chip ok mono" style="font-size:10.5px;">{{ p.lat }}, {{ p.lng }}{% if p.boundary %} · ⬡{% endif %}</span>
+            {% else %}
+            <span class="chip warn" style="font-size:10.5px;">{% translate "not georeferenced" %}</span>
+            {% endif %}
+          </td>
+          <td style="white-space:nowrap;">
+            <button class="btn sm ghost show-geo" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">🎯 {% translate "Show on map" %}</button>
+            {% if 'tenant.area.edit' in soma_perms %}
+            <button class="btn sm ghost set-pos" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">📍 {% translate "Set position" %}</button>
+            <button class="btn sm ghost draw-bnd" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">⬡ {% translate "Draw boundary" %}</button>
+            <a class="btn sm ghost" href="?org={{ org.id }}&edit_parcel={{ p.id }}">✏️ {% translate "Edit" %}</a>
+            <a class="btn sm ghost" href="?org={{ org.id }}&delete_parcel={{ p.id }}">🗑 {% translate "Delete" %}</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="soft">{% translate "No parcels yet — create one below." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>

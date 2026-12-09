@@ -1,36 +1,35 @@
 {% extends "portal/base.html" %}
+{% load i18n %}
 {% block content %}
 <div class="hero">
   <h1>{{ branding.app_name }}</h1>
-  <p>Farm-to-fork traceability platform — local demo environment.</p>
-  <div class="mono">SomaCommon API · TrustQR · CTE/KDE · one codebase, every platform</div>
+  <p>{% translate "Farm-to-fork traceability platform — local demo environment." %}</p>
+  <div class="mono">{% translate "SomaCommon API" %} · {% translate "TrustQR" %} · {% translate "CTE/KDE" %} · {% translate "one codebase, every platform" %}</div>
 </div>
 
 <div class="card">
-  <h2>Consumer (TrustQR)</h2>
+  <h2>{% translate "Consumer (TrustQR)" %}</h2>
   <ul class="link-list">
-    <li><a href="/t/DEMO-LOT-001">Product journey — DEMO-LOT-001</a> <span class="chip">9 steps · tomato</span></li>
-    <li><a href="/t/DEMO-LOT-002">Product journey — DEMO-LOT-002</a> <span class="chip">3 steps</span></li>
+    <li><a href="/t/DEMO-LOT-001">{% translate "Product journey" %} — {% translate "DEMO-LOT-001" %}</a> <span class="chip">9 {% translate "steps" %} · {% translate "tomato" %}</span></li>
+    <li><a href="/t/DEMO-LOT-002">{% translate "Product journey" %} — {% translate "DEMO-LOT-002" %}</a> <span class="chip">3 {% translate "steps" %}</span></li>
   </ul>
 </div>
 
 <div class="card">
-  <h2>SomaCommon API</h2>
+  <h2>{% translate "SomaCommon API" %}</h2>
   <ul class="link-list">
-    <li><a href="/api/docs">OpenAPI docs (interactive)</a></li>
-    <li><a href="/api/v1/config/event-types">CTE/KDE catalog</a> <span class="chip">20 event types</span></li>
-    <li><a href="/api/v1/config/branding?tenant={{ tokens.tenant }}">Branding — personalization-as-data</a></li>
-    <li><a href="/api/v1/health">Health</a></li>
-    <li><a href="/admin/">Django admin</a></li>
+    <li><a href="/api/docs">{% translate "OpenAPI docs (interactive)" %}</a></li>
+    <li><a href="/api/v1/config/event-types">{% translate "CTE/KDE catalog" %}</a> <span class="chip">20 {% translate "event types" %}</span></li>
+    <li><a href="/api/v1/config/branding?tenant={{ tokens.tenant }}">{% translate "Branding — personalization-as-data" %}</a></li>
+    <li><a href="/api/v1/health">{% translate "Health" %}</a></li>
+    <li><a href="/admin/">{% translate "Django admin" %}</a></li>
   </ul>
 </div>
 
 <div class="card">
-  <h2>Clients — one codebase, every platform</h2>
+  <h2>{% translate "Clients — one codebase, every platform" %}</h2>
   <p style="margin:0;">
-    The Flutter client (Android · iOS · Web) runs at
-    <a href="http://localhost:8080">http://localhost:8080</a> — same Soma design system,
-    driven by the branding document above, with light/dark themes.
+    {% translate "The Flutter client" %} ({% translate "Android" %} · {% translate "iOS" %} · {% translate "Web" %}) {% translate "runs at" %} <a href="http://localhost:8080">{% translate "http://localhost:8080" %}</a> — {% translate "same Soma design system, driven by the branding document above, with light/dark themes." %}
   </p>
 </div>
 {% endblock %}

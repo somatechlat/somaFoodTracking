@@ -35,11 +35,15 @@ not style around it. Brand tokens (`#FF4D00`, Geist/Inter/JetBrains Mono, card-f
 inversion, brand-glow) are authoritative. **Both dark and light themes must be perfect** for
 every component. Accessibility is mandatory (keyboard, labels, ARIA).
 
-## 4. Quality gates (REQ-QUAL-01…03)
+## 4. Quality gates (REQ-QUAL-01…04)
 
 Before reporting done: `ruff check` · `black -l 100 --check` · `pyright` 0 errors ·
 `manage.py check` · `makemigrations --check` · full pytest green · `npm run typecheck` ·
 `npm run test` · `npm run i18n:check`. Shared test DB: serialize (wait/retry), **never force**.
+**File size law (REQ-QUAL-04): no source file may exceed 650 lines** (py/ts/vue/html). Files
+that grow past the cap are split into correctly patterned modules (views/ packages, partials
++ static assets, per-domain modules, test modules by class) — never truncated, never padded,
+never left oversized. Enforced by `tests/test_file_limits.py`.
 
 ## 5. Engineering rules
 

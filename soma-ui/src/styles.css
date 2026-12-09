@@ -1,0 +1,218 @@
+/*
+ * soma-ui public stylesheet (SFT-38 §2).
+ *
+ * Order matters: self-hosted webfonts first (§2.2), then Tailwind CSS v4
+ * (preflight + utilities), then the design tokens, then the `@theme` bridge
+ * that exposes tokens as utilities (bg-surface, text-muted, rounded-md, …).
+ * `@theme inline` resolves each utility straight to the `--sft-*` token, so
+ * per-subtree theming works (cream cards on a dark page, dark hero on a
+ * light page).
+ *
+ * The `@source inline()` block safelists the token utilities so they exist
+ * even in a standalone build where no markup mentions them yet; consumer
+ * apps build their own utilities on top of the same theme.
+ */
+@import './fonts.css';
+@import 'tailwindcss';
+@import './tokens.css';
+
+@theme inline {
+  /* Brand (§2.2) */
+  --color-brand: var(--sft-accent);
+  --color-brand-hover: var(--sft-accent-hover);
+  --color-brand-active: var(--sft-accent-active);
+  --color-brand-fg: var(--sft-accent-fg);
+  --color-brand-surface: var(--sft-accent-surface);
+  --color-ink: var(--sft-ink);
+
+  /* Surfaces */
+  --color-background: var(--sft-bg);
+  --color-canvas: var(--sft-canvas);
+  --color-surface: var(--sft-surface);
+  --color-surface-raised: var(--sft-surface-raised);
+  --color-surface-sunken: var(--sft-surface-sunken);
+  --color-card: var(--sft-card);
+  --color-panel: var(--sft-panel);
+  --color-chrome: var(--sft-chrome);
+  --color-overlay: var(--sft-overlay);
+
+  /* Borders */
+  --color-border: var(--sft-border);
+  --color-border-strong: var(--sft-border-strong);
+
+  /* Text */
+  --color-foreground: var(--sft-text);
+  --color-muted: var(--sft-text-muted);
+  --color-subtle: var(--sft-text-subtle);
+  --color-inverse: var(--sft-text-inverse);
+
+  /* Status */
+  --color-ok: var(--sft-ok);
+  --color-ok-surface: var(--sft-ok-surface);
+  --color-warn: var(--sft-warn);
+  --color-warn-surface: var(--sft-warn-surface);
+  --color-danger: var(--sft-danger);
+  --color-danger-hover: var(--sft-danger-hover);
+  --color-danger-surface: var(--sft-danger-surface);
+
+  /* Radius */
+  --radius-sm: var(--sft-radius-sm);
+  --radius-md: var(--sft-radius-md);
+  --radius-lg: var(--sft-radius-inner);
+  --radius-xl: var(--sft-radius-input);
+  --radius-2xl: var(--sft-radius-2xl);
+  --radius-3xl: var(--sft-radius-card);
+  --radius-full: var(--sft-radius-full);
+
+  /* Type */
+  --font-display: var(--sft-font-display);
+  --font-sans: var(--sft-font-sans);
+  --font-mono: var(--sft-font-mono);
+  --text-xs: var(--sft-font-size-xs);
+  --text-sm: var(--sft-font-size-sm);
+  --text-md: var(--sft-font-size-md);
+  --text-lg: var(--sft-font-size-lg);
+  --text-xl: var(--sft-font-size-xl);
+  --text-2xl: var(--sft-font-size-2xl);
+  --text-3xl: var(--sft-font-size-3xl);
+
+  /* Spacing */
+  --spacing-1: var(--sft-space-1);
+  --spacing-2: var(--sft-space-2);
+  --spacing-3: var(--sft-space-3);
+  --spacing-4: var(--sft-space-4);
+  --spacing-5: var(--sft-space-5);
+  --spacing-6: var(--sft-space-6);
+  --spacing-7: var(--sft-space-7);
+  --spacing-8: var(--sft-space-8);
+  --spacing-10: var(--sft-space-10);
+
+  /* Shadows */
+  --shadow-sm: var(--sft-shadow-sm);
+  --shadow-md: var(--sft-shadow-md);
+  --shadow-card: var(--sft-shadow-card);
+  --shadow-glow: var(--sft-shadow-glow);
+}
+
+/* Always ship the token utilities, even when no scanned source mentions them. */
+@source inline(
+  "bg-background bg-canvas bg-surface bg-surface-raised bg-surface-sunken bg-card bg-panel bg-chrome bg-brand bg-brand-surface bg-ok-surface bg-warn-surface bg-danger-surface text-foreground text-muted text-subtle text-inverse text-brand text-ink text-ok text-warn text-danger border-border border-border-strong border-brand border-ok border-warn border-danger rounded-sm rounded-md rounded-lg rounded-xl rounded-2xl rounded-3xl rounded-full shadow-sm shadow-md shadow-card shadow-glow font-display font-sans font-mono text-xs text-sm text-md text-lg text-xl text-2xl text-3xl"
+);
+
+/* Accessibility helpers ---------------------------------------------------- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* Shared focus-visible ring (components add their own flavor on top). ------ */
+.s-focus-ring:focus-visible {
+  outline: var(--sft-focus-ring-width) solid var(--sft-focus-ring-color);
+  outline-offset: var(--sft-focus-ring-offset);
+}
+
+/* Signature brand globals (SFT-38 §2.2 — selection + scrollbar). ----------- */
+::selection {
+  background: var(--sft-accent);
+  color: var(--sft-accent-fg);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--sft-accent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--sft-accent);
+  border-radius: var(--sft-radius-full);
+}
+
+/* Canvas texture (§2.1 dark canvas + subtle radial texture). --------------- */
+.s-canvas {
+  background-color: var(--sft-canvas);
+  background-image: var(--sft-canvas-texture-image);
+  background-size: var(--sft-canvas-texture-size);
+  color: var(--sft-text);
+}
+
+/* Mono micro label (§2.1: uppercase, 0.12em tracking, 10–11px). ------------ */
+.s-mono-label {
+  margin: 0;
+  font-family: var(--sft-font-mono);
+  font-size: var(--sft-font-size-micro);
+  font-weight: var(--sft-weight-medium);
+  letter-spacing: var(--sft-tracking-micro);
+  line-height: var(--sft-leading-tight);
+  text-transform: uppercase;
+  color: var(--sft-text-muted);
+}
+
+/* Display numerals (§2.1: 40–56px, 600–700, tabular, −0.02em). ------------ */
+.s-display-number {
+  font-family: var(--sft-font-display);
+  font-size: var(--sft-font-size-display);
+  font-weight: var(--sft-weight-bold);
+  letter-spacing: var(--sft-tracking-display);
+  line-height: var(--sft-leading-tight);
+  font-variant-numeric: tabular-nums;
+  color: var(--sft-text);
+}
+
+/* Inline unit suffix next to a display numeral (13–15px, muted). ---------- */
+.s-display-unit {
+  margin-left: var(--sft-space-1);
+  font-family: var(--sft-font-sans);
+  font-size: var(--sft-font-size-unit);
+  font-weight: var(--sft-weight-medium);
+  letter-spacing: 0;
+  color: var(--sft-text-muted);
+}
+
+/* Section label (§2.2: 11px font-black uppercase, 0.5em tracking, brand). - */
+.s-section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sft-space-3);
+  font-family: var(--sft-font-sans);
+  font-size: var(--sft-font-size-micro);
+  font-weight: var(--sft-weight-black);
+  letter-spacing: var(--sft-tracking-section);
+  line-height: var(--sft-leading-tight);
+  text-transform: uppercase;
+  color: var(--sft-accent);
+}
+
+/* Nav link (§2.2: 11px font-black uppercase, 0.2em tracking, muted → ink). */
+.s-nav-link {
+  font-family: var(--sft-font-sans);
+  font-size: var(--sft-font-size-micro);
+  font-weight: var(--sft-weight-black);
+  letter-spacing: var(--sft-tracking-nav);
+  line-height: var(--sft-leading-tight);
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--sft-text-muted);
+  transition: color var(--sft-duration-fast) var(--sft-ease);
+}
+
+.s-nav-link:hover,
+.s-nav-link:focus-visible,
+.s-nav-link[aria-current='page'] {
+  color: var(--sft-text);
+}

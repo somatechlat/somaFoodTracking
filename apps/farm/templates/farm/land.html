@@ -1,262 +1,24 @@
 {# SPDX-License-Identifier: Apache-2.0 #}
 {% extends "farm/base_app.html" %}
-{% block title %}Land & Map{% endblock %}
+{% load i18n l10n static %}
+{% block title %}{% translate "Land & Map" %}{% endblock %}
 {% block content %}
 
-<div class="topbar">
-  <div class="hello">
-    <div class="date">Master data · Land registry</div>
-    <h1>Land & Map</h1>
-    <p class="soft">Sectors and parcels of <b>{{ org.name }}</b>. Leaflet + OpenStreetMap —
-      search a place, drop the parcel on its real position, digitize its boundary.
-      Everything shown is stored registry data.</p>
-  </div>
-  <div>
-    {% for f in farms %}
-    <a class="chip {% if f.organization.id == org.id %}accent{% endif %}" href="?org={{ f.organization.id }}">{{ f.organization.name }}</a>
-    {% endfor %}
-  </div>
-</div>
+{% include "farm/land/_toolbar.html" %}
 
-{% if error %}<div class="note" style="border-color:var(--alert);color:var(--alert);">{{ error }}</div>{% endif %}
-{% if detour_back %}
-<p class="soft"><a class="btn sm ghost" href="{% url 'farm-detour-back' org.id %}">↩ Back to the form I was filling</a>
-  — your typed input is preserved.</p>
-{% endif %}
-{% if pick_notice %}<p style="color:var(--soma-primary);font-weight:600;">{{ pick_notice }}</p>{% endif %}
-
-<div class="card" style="padding:0;overflow:hidden;">
-  <div style="display:flex;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap;align-items:center;">
-    <label for="place-search" class="soft" style="font-size:12.5px;">Place search</label>
-    <input id="place-search" placeholder="Search a place (OpenStreetMap)…"
-           style="max-width:320px;" autocomplete="off">
-    <button class="btn sm ghost" type="button" id="search-btn">🔍 Search</button>
-    <button class="btn sm ghost" type="button" id="locate-me">📍 Locate me</button>
-    {% if 'tenant.area.edit' in soma_perms %}<button class="btn sm" type="button" id="draw-farm">✏️ Draw farm boundary</button>{% endif %}
-    <button class="btn sm ghost" type="button" id="toggle-sensors">📡 Show sensors</button>
-    <div id="search-results" style="display:none;position:relative;"></div>
-    <div class="spacer" style="flex:1;"></div>
-    <span class="soft" id="mode-hint" style="font-size:12.5px;">Pick a save target (a row’s <b>Set position</b> / <b>Draw boundary</b>, or <b>Draw farm boundary</b>), then draw ✏️ · edit · delete with the map toolbar. GPS + drawn shapes only — real coordinates.</span>
-  </div>
-  <div id="map" style="height:560px;width:100%;background:var(--bg-2);"></div>
-  <div id="area-legend" style="padding:8px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;"></div>
-  <div style="padding:10px 16px;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-    {% if 'tenant.area.edit' in soma_perms %}
-    <span class="soft" style="font-size:12.5px;">Save to:</span>
-    <span class="chip accent" id="target-label" style="font-size:11.5px;">none selected</span>
-    <button class="btn sm" id="save-geo" type="button" disabled>💾 Save shape</button>
-    <button class="btn sm ghost" id="delete-shape" type="button" disabled>🗑 Delete shape</button>
-    <button class="btn sm ghost" id="clear-draw" type="button" disabled>🧹 Clear drawing</button>
-    <button class="btn sm ghost" id="remove-shape" type="button" disabled>⌫ Remove saved shape</button>
-    <button class="btn sm ghost" id="cancel-geo" type="button">Cancel</button>
-    <span class="chip ok" id="area-readout" style="display:none;"></span>
-    <span style="width:1px;height:22px;background:var(--border);margin:0 2px;"></span>
-    <label for="target-area" class="soft" style="font-size:12.5px;">Target area</label>
-    <input id="target-area" type="number" min="0" step="any" placeholder="e.g. 50"
-           style="width:92px;max-width:110px;" autocomplete="off"
-           title="Type an area — the selected shape is drawn/corrected to exactly this size">
-    <label for="target-area-unit" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">Area unit</label>
-    <select id="target-area-unit" style="width:66px;" title="Area unit">
-      <option value="m2">m²</option>
-      <option value="ha">ha</option>
-    </select>
-    <button class="btn sm" id="apply-area" type="button" title="Draw or correct the selected shape to this area">📐 Apply area</button>
-    {% endif %}
-    <div class="spacer" style="flex:1;"></div>
-    <span class="soft" style="font-size:11.5px;">Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ·
-      search Nominatim · tiles: OpenStreetMap</span>
-  </div>
-</div>
+{% include "farm/land/_map.html" %}
 
 <div class="grid split-2-1">
-  <div class="card">
-    <h2>Parcel registry <span class="right soft">{{ parcels|length }} parcel{{ parcels|length|pluralize }}</span></h2>
-    <table class="data">
-      <thead><tr><th>Code</th><th>Parcel</th><th>Sector</th><th>Area ha</th><th>Soil</th><th>Water</th><th>Coordinates</th><th></th></tr></thead>
-      <tbody>
-        {% for p in geo %}
-        <tr>
-          <td class="mono">{{ p.code|default:"—" }}</td>
-          <td><b>{{ p.name }}</b></td>
-          <td>{{ p.sector|default:"—" }}</td>
-          <td class="mono">{{ p.area|default:"—" }}</td>
-          <td>{{ p.soil|default:"—" }}</td>
-          <td>{{ p.water|default:"—" }}</td>
-          <td>
-            {% if p.lat != None %}
-            <span class="chip ok mono" style="font-size:10.5px;">{{ p.lat }}, {{ p.lng }}{% if p.boundary %} · ⬡{% endif %}</span>
-            {% else %}
-            <span class="chip warn" style="font-size:10.5px;">not georeferenced</span>
-            {% endif %}
-          </td>
-          <td style="white-space:nowrap;">
-            <button class="btn sm ghost show-geo" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">🎯 Show on map</button>
-            {% if 'tenant.area.edit' in soma_perms %}
-            <button class="btn sm ghost set-pos" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">📍 Set position</button>
-            <button class="btn sm ghost draw-bnd" data-id="{{ p.id }}" data-name="{{ p.name }}" type="button">⬡ Draw boundary</button>
-            <a class="btn sm ghost" href="?org={{ org.id }}&edit_parcel={{ p.id }}">✏️ Edit</a>
-            <a class="btn sm ghost" href="?org={{ org.id }}&delete_parcel={{ p.id }}">🗑 Delete</a>
-            {% endif %}
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="8" class="soft">No parcels yet — create one below.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+  {% include "farm/land/_parcel_registry.html" %}
 
   <div>
-    <div class="card">
-      <h2>Sectors</h2>
-      <div class="seg-list">
-        {% for s in sectors %}
-        <div class="seg-row"><span class="name mono">{{ s.code|default:"—" }}</span>
-          <span style="flex:1;">{{ s.name }}</span>
-          <span class="val">{{ s.facilities.count }} p</span>
-          {% if 'tenant.area.edit' in soma_perms %}
-          <a class="btn sm ghost" href="?org={{ org.id }}&edit_sector={{ s.id }}">✏️</a>
-          <a class="btn sm ghost" href="?org={{ org.id }}&delete_sector={{ s.id }}">🗑</a>
-          {% endif %}
-        </div>
-        {% empty %}
-        <div class="honest">No sectors yet — a parcel must sit in a sector before crops can use it.</div>
-        {% endfor %}
-      </div>
-      {% if edit_sector and 'tenant.area.edit' in soma_perms %}
-      <h3 style="margin-top:12px;">Edit sector · {{ edit_sector.name }}</h3>
-      <form method="post" style="margin-top:12px;">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="sector_update">
-        <input type="hidden" name="org" value="{{ org.id }}">
-        <input type="hidden" name="id" value="{{ edit_sector.id }}">
-        <div class="grid cols-2" style="margin:0 0 8px;">
-          <div>{{ sector_edit_form.name.label_tag }}{{ sector_edit_form.name }}</div>
-          <div>{{ sector_edit_form.code.label_tag }}{{ sector_edit_form.code }}</div>
-        </div>
-        {{ sector_edit_form.description.label_tag }}{{ sector_edit_form.description }}
-        <button class="btn sm" type="submit" style="margin-top:8px;">Save sector</button>
-        <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
-      </form>
-      {% elif delete_sector and 'tenant.area.edit' in soma_perms %}
-      <h3 style="margin-top:12px;">Delete sector · {{ delete_sector.name }}</h3>
-      <p class="soft">Deactivates the sector — kept in history and the audit trail,
-        never erased.</p>
-      <form method="post" style="margin-top:12px;">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="sector_delete">
-        <input type="hidden" name="org" value="{{ org.id }}">
-        <input type="hidden" name="id" value="{{ delete_sector.id }}">
-        <label for="id_reason_sector">Reason</label>
-        <input id="id_reason_sector" name="reason" maxlength="200" required
-               placeholder="e.g. merged into South">
-        <button class="btn sm" type="submit" style="margin-top:8px;">Deactivate sector</button>
-        <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
-      </form>
-      {% elif 'tenant.area.register' in soma_perms %}
-      <form method="post" style="margin-top:12px;">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="sector_create">
-        <input type="hidden" name="org" value="{{ org.id }}">
-        <div class="grid cols-2" style="margin:0 0 8px;">
-          <div>{{ sector_form.name.label_tag }}{{ sector_form.name }}</div>
-          <div>{{ sector_form.code.label_tag }}{{ sector_form.code }}</div>
-        </div>
-        {{ sector_form.description.label_tag }}{{ sector_form.description }}
-        <button class="btn sm" type="submit" style="margin-top:8px;">Add sector</button>
-      </form>
-      {% endif %}
-    </div>
+    {% include "farm/land/_sector_forms.html" %}
 
-    <div class="card" style="margin-top:16px;">
-      {% if edit_parcel and 'tenant.area.edit' in soma_perms %}
-      <h2>Edit parcel · {{ edit_parcel.name }}</h2>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="parcel_update">
-        <input type="hidden" name="org" value="{{ org.id }}">
-        <input type="hidden" name="id" value="{{ edit_parcel.id }}">
-        <input type="hidden" name="detour_to" value="{% url 'farm-land' %}?edit_parcel={{ edit_parcel.id }}">
-        <div class="grid cols-2" style="margin:0 0 8px;">
-          <div>{{ parcel_edit_form.name.label_tag }}{{ parcel_edit_form.name }}</div>
-          <div>{{ parcel_edit_form.code.label_tag }}{{ parcel_edit_form.code }}</div>
-        </div>
-        <div class="grid cols-2" style="margin:0 0 8px;">
-          <div>{{ parcel_edit_form.area_type.label_tag }}{{ parcel_edit_form.area_type }}</div>
-          <div>{{ parcel_edit_form.sector.label_tag }}{{ parcel_edit_form.sector }}
-            <span style="display:block;margin-top:4px;">
-              <button class="btn secondary sm" type="submit" name="detour" value="new_sector" formaction="{% url 'farm-detour' org.id %}">➕ Add new sector…</button>
-              <button class="btn secondary sm" type="submit" name="detour" value="edit_sector" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
-            </span>
-          </div>
-        </div>
-        <div class="grid cols-2" style="margin:0 0 8px;">
-          <div>{{ parcel_edit_form.area_hectares.label_tag }}{{ parcel_edit_form.area_hectares }}</div>
-          <div>{{ parcel_edit_form.soil_type.label_tag }}{{ parcel_edit_form.soil_type }}</div>
-        </div>
-        <div class="grid cols-2" style="margin:0 0 8px;">
-          <div>{{ parcel_edit_form.water_source.label_tag }}{{ parcel_edit_form.water_source }}</div>
-        </div>
-        <button class="btn sm" type="submit">Save parcel</button>
-        <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
-      </form>
-      {% elif delete_parcel and 'tenant.area.edit' in soma_perms %}
-      <h2>Delete parcel · {{ delete_parcel.name }}</h2>
-      <p class="soft">Deactivates the parcel — kept in history and the audit trail,
-        never erased.</p>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="parcel_delete">
-        <input type="hidden" name="org" value="{{ org.id }}">
-        <input type="hidden" name="id" value="{{ delete_parcel.id }}">
-        <label for="id_reason_parcel">Reason</label>
-        <input id="id_reason_parcel" name="reason" maxlength="200" required
-               placeholder="e.g. sold the plot">
-        <button class="btn sm" type="submit">Deactivate parcel</button>
-        <a class="btn sm ghost" href="?org={{ org.id }}">Cancel</a>
-      </form>
-      {% elif 'tenant.area.register' in soma_perms %}
-      <h2>New parcel</h2>
-      <form method="post">
-        {% csrf_token %}
-        <input type="hidden" name="action" value="parcel_create">
-        <input type="hidden" name="org" value="{{ org.id }}">
-        <input type="hidden" name="detour_to" value="{% url 'farm-land' %}">
-        <div class="grid cols-2" style="margin:0 0 8px;">
-          <div>{{ parcel_form.name.label_tag }}{{ parcel_form.name }}</div>
-          <div>{{ parcel_form.code.label_tag }}{{ parcel_form.code }}</div>
-        </div>
-        <div class="grid cols-2" style="margin:0 0 8px;">
-          <div>{{ parcel_form.area_type.label_tag }}{{ parcel_form.area_type }}</div>
-          <div>{{ parcel_form.sector.label_tag }}{{ parcel_form.sector }}
-            <span style="display:block;margin-top:4px;">
-              <button class="btn secondary sm" type="submit" name="detour" value="new_sector" formaction="{% url 'farm-detour' org.id %}">➕ Add new sector…</button>
-              <button class="btn secondary sm" type="submit" name="detour" value="edit_sector" formaction="{% url 'farm-detour' org.id %}">✏️ Edit selected…</button>
-            </span>
-          </div>
-        </div>
-        <div class="grid cols-2" style="margin:0 0 8px;">
-          <div>{{ parcel_form.area_hectares.label_tag }}{{ parcel_form.area_hectares }}</div>
-          <div>{{ parcel_form.soil_type.label_tag }}{{ parcel_form.soil_type }}</div>
-        </div>
-        <div class="grid cols-2" style="margin:0 0 8px;">
-          <div>{{ parcel_form.water_source.label_tag }}{{ parcel_form.water_source }}</div>
-        </div>
-        <button class="btn sm" type="submit">Add parcel</button>
-      </form>
-      {% endif %}
-    </div>
+    {% include "farm/land/_parcel_forms.html" %}
   </div>
 </div>
 
-<!-- Sensor read modal -->
-<div id="sensor-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;">
-  <div class="card" style="max-width:560px;margin:10vh auto;max-height:78vh;overflow:auto;">
-    <h2>📡 <span id="sensor-modal-title">Sensor</span>
-      <button class="btn sm ghost right" id="sensor-modal-close" type="button">✕ Close</button></h2>
-    <div id="sensor-modal-body"><p class="soft">Loading readings…</p></div>
-  </div>
-</div>
+{% include "farm/land/_sensor_modal.html" %}
 
 {% endblock %}
 
@@ -269,632 +31,99 @@
 {{ area_legend|json_script:"area-legend-data" }}
 {{ farm_geo|json_script:"farm-geo-data" }}
 {{ sensor_geo|json_script:"sensor-geo-data" }}
+<script id="map-api-data" type="application/json">["L.Control.Draw", "enableVertexEdit", "enableShapeTranslate", "shiftRing"]</script>
 <script>
-(function () {
-  var parcels = JSON.parse(document.getElementById("geo-data").textContent);
-  var areaLegend = JSON.parse(document.getElementById("area-legend-data").textContent);
-  var farmGeo = JSON.parse(document.getElementById("farm-geo-data").textContent);
-  var sensorGeo = JSON.parse(document.getElementById("sensor-geo-data").textContent);
-  var byId = {};
-  parcels.forEach(function (p) { byId[p.id] = p; });
-
-  // --- base layer: OpenStreetMap only (no third-party map, no API key) ----
-  var osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  });
-  var map = L.map("map", { zoomControl: true, layers: [osm] });
-
-  function ringAreaHa(ring) {
-    if (ring.length < 3) return 0;
-    var R = 6378137, lat0 = 0, i;
-    for (i = 0; i < ring.length; i++) lat0 += ring[i][0];
-    lat0 = (lat0 / ring.length) * Math.PI / 180;
-    var k = R * Math.cos(lat0), s = 0;
-    for (i = 0; i < ring.length; i++) {
-      var a = ring[i], b = ring[(i + 1) % ring.length];
-      var x1 = a[1] * Math.PI / 180 * k, y1 = a[0] * Math.PI / 180 * R;
-      var x2 = b[1] * Math.PI / 180 * k, y2 = b[0] * Math.PI / 180 * R;
-      s += x1 * y2 - x2 * y1;
-    }
-    return Math.abs(s) / 2 / 10000;
-  }
-
-  // --- saved shapes (read-only display) ----------------------------------
-  var savedLayer = L.layerGroup().addTo(map);
-  var savedShapes = {};
-  var fitItems = [];
-  if (farmGeo.boundary && farmGeo.boundary.type) {
-    var farmLayer = L.geoJSON({ type: "Feature", properties: {}, geometry: farmGeo.boundary },
-      { color: "#FF4D00", weight: 3, fillOpacity: 0.08, dashArray: "2 6" });
-    farmLayer.bindPopup("<b>" + farmGeo.name + "</b><br>Whole farm · " +
-      (farmGeo.area ? farmGeo.area + " ha" : "area computed on save"));
-    farmLayer.eachLayer(function (l) { savedLayer.addLayer(l); });
-    fitItems.push(farmLayer);
-  }
-  var typeShapes = {};
-  parcels.forEach(function (p) {
-    var group = [];
-    var typed = typeShapes[p.area_type] = typeShapes[p.area_type] || [];
-    if (p.lat !== null && p.lng !== null) {
-      var marker = L.circleMarker([p.lat, p.lng],
-        { radius: 7, color: p.color, weight: 2, fillColor: p.color, fillOpacity: 0.35 })
-        .bindPopup("<b>" + p.name + "</b><br>" + p.type_label + "<br>" + p.code + " · " + p.sector +
-                   "<br>" + (p.area ? p.area + " ha" : "no area yet"));
-      savedLayer.addLayer(marker);
-      fitItems.push(marker);
-      group.push(marker);
-      typed.push(marker);
-    }
-    if (p.boundary && p.boundary.type) {
-      var layer = L.geoJSON({ type: "Feature", properties: {}, geometry: p.boundary },
-        { color: p.color, weight: 2, fillColor: p.color, fillOpacity: 0.16 });
-      layer.bindPopup("<b>" + p.name + "</b><br>" + p.type_label + " · " +
-                      p.code + " boundary · " + (p.area ? p.area + " ha" : "area on save"));
-      layer.eachLayer(function (l) { savedLayer.addLayer(l); group.push(l); typed.push(l); });
-      fitItems.push(layer);
-    }
-    savedShapes[p.id] = group;
-  });
-
-  // --- legend + type filter (FR-SFT-113: one map, colour by area type) ----
-  var legendBox = document.getElementById("area-legend");
-  areaLegend.forEach(function (t) {
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "chip";
-    btn.setAttribute("aria-pressed", "true");
-    btn.title = "Show/hide " + t.label + " areas";
-    btn.innerHTML = '<span style="display:inline-block;width:10px;height:10px;border-radius:3px;' +
-      'background:' + t.color + ';margin-right:5px;"></span>' + t.icon + " " + t.label;
-    btn.addEventListener("click", function () {
-      var show = btn.getAttribute("aria-pressed") !== "true";
-      btn.setAttribute("aria-pressed", show ? "true" : "false");
-      btn.style.opacity = show ? "1" : "0.45";
-      (typeShapes[t.code] || []).forEach(function (l) {
-        if (show) { if (!map.hasLayer(l)) savedLayer.addLayer(l); }
-        else { savedLayer.removeLayer(l); }
-      });
-    });
-    legendBox.appendChild(btn);
-  });
-  if (fitItems.length) {
-    map.fitBounds(L.featureGroup(fitItems).getBounds().pad(0.2));
-  } else {
-    map.setView([20, 0], 2);
-  }
-
-  // --- Leaflet.draw: one editable working layer + full toolbar -----------
-  var drawnItems = new L.FeatureGroup().addTo(map);
-  var drawControl = new L.Control.Draw({
-    position: "topleft",
-    edit: { featureGroup: drawnItems, remove: true },
-    draw: {
-      polygon: { shapeOptions: { color: "#FF4D00", weight: 2, fillOpacity: 0.12 },
-                 showArea: true, allowIntersection: false, metric: true },
-      rectangle: { shapeOptions: { color: "#FF4D00", weight: 2, fillOpacity: 0.12 } },
-      marker: true,
-      polyline: false, circle: false, circlemarker: false
-    }
-  });
-  {% if 'tenant.area.edit' in soma_perms %}map.addControl(drawControl);{% endif %}
-
-  var hint = document.getElementById("mode-hint");
-  var saveBtn = document.getElementById("save-geo");
-  var clearBtn = document.getElementById("clear-draw");
-  var removeBtn = document.getElementById("remove-shape");
-  var deleteBtn = document.getElementById("delete-shape");
-  var cancelBtn = document.getElementById("cancel-geo");
-  var areaReadout = document.getElementById("area-readout");
-  var targetLabel = document.getElementById("target-label");
-  var target = null;                    // { kind:'farm'|'section', id, name }
-  var pending = { lat: null, lng: null, boundary: null };
-
-  function csrftoken() {
-    // CSRF_COOKIE_HTTPONLY=True keeps the cookie out of JS reach, so the token
-    // is read from the DOM instead: a <meta name="csrf-token"> tag, else the
-    // {% csrf_token %} hidden input rendered with every form (FIX-1).
-    var meta = document.querySelector('meta[name="csrf-token"]');
-    if (meta && meta.content) { return meta.content; }
-    var input = document.querySelector('input[name="csrfmiddlewaretoken"]');
-    if (input && input.value) { return input.value; }
-    var m = document.cookie.match(/csrftoken=([^;]+)/);
-    return m ? m[1] : "";
-  }
-
-  // Recursively shift nested LatLng arrays (polygon rings / holes).
-  function shiftRing(latlngs, dLat, dLng) {
-    return latlngs.map(function (ll) {
-      return Array.isArray(ll) ? shiftRing(ll, dLat, dLng)
-                               : L.latLng(ll.lat + dLat, ll.lng + dLng);
-    });
-  }
-
-  // Drag a polygon's BODY to move the whole shape to a new coordinate.
-  function enableShapeTranslate(layer) {
-    if (layer._translateBound) return layer;
-    layer._translateBound = true;
-    layer.on("mousedown", function (e) {
-      if (pointMode || !layer._map) return;
-      var map = layer._map;
-      var start = e.latlng;
-      var orig = layer.getLatLngs();
-      map.dragging.disable();
-      function move(ev) {
-        layer.setLatLngs(shiftRing(orig, ev.latlng.lat - start.lat, ev.latlng.lng - start.lng));
-      }
-      function up() {
-        map.off("mousemove", move).off("mouseup", up);
-        map.dragging.enable();
-        if (layer.editing && layer.editing.enabled()) layer.editing.updateMarkers();
-        syncPending();
-      }
-      map.on("mousemove", move).on("mouseup", up);
-      L.DomEvent.stop(e.originalEvent || e);
-    });
-    return layer;
-  }
-
-  // Make a polygon's corners draggable (vertex editing) + body movable + keep pending in sync.
-  function enableVertexEdit(layer) {
-    if (layer.editing) {
-      layer.editing.enable();
-      layer.on("edit", syncPending);
-    }
-    if (layer instanceof L.Polygon || layer instanceof L.Rectangle) {
-      enableShapeTranslate(layer);
-    }
-    return layer;
-  }
-
-  // Hide/show a record's read-only saved copy while it is loaded for editing.
-  function setSavedVisible(id, visible) {
-    (savedShapes[id] || []).forEach(function (l) {
-      if (visible) { if (!map.hasLayer(l)) savedLayer.addLayer(l); }
-      else { savedLayer.removeLayer(l); }
-    });
-  }
-
-  function currentPolygon() {
-    var poly = null;
-    drawnItems.eachLayer(function (l) {
-      if (l instanceof L.Polygon || l instanceof L.Rectangle) { poly = l; }
-    });
-    return poly;
-  }
-  function currentMarker() {
-    var mk = null;
-    drawnItems.eachLayer(function (l) { if (l instanceof L.Marker) { mk = l; } });
-    return mk;
-  }
-
-  function syncPending() {
-    var poly = currentPolygon(), marker = currentMarker();
-    if (poly) {
-      enableVertexEdit(poly);
-      var ring = poly.getLatLngs()[0];
-      if (ring && ring.length >= 3) {
-        var pts = ring.map(function (ll) { return [ll.lat, ll.lng]; });
-        pending.boundary = { type: "Polygon", coordinates: [pts.concat([pts[0]])] };
-        pending.lat = pts.reduce(function (a, p) { return a + p[0]; }, 0) / pts.length;
-        pending.lng = pts.reduce(function (a, p) { return a + p[1]; }, 0) / pts.length;
-        if (areaReadout) areaReadout.style.display = "inline";
-        if (areaReadout) areaReadout.textContent = "≈ " + ringAreaHa(pts).toFixed(4) + " ha · " +
-          (ringAreaHa(pts) * 10000).toFixed(1) + " m² (computed from shape)";
-      }
-    } else if (marker) {
-      var ll = marker.getLatLng();
-      pending.lat = ll.lat; pending.lng = ll.lng; pending.boundary = null;
-      if (areaReadout) areaReadout.style.display = "none";
-    } else {
-      pending = { lat: null, lng: null, boundary: null };
-      if (areaReadout) areaReadout.style.display = "none";
-    }
-    var hasShape = !!pending.boundary || pending.lat !== null;
-    if (saveBtn) {
-      saveBtn.disabled = !(hasShape && target);
-      removeBtn.disabled = !target;
-      clearBtn.disabled = drawnItems.getLayers().length === 0;
-      deleteBtn.disabled = !(currentPolygon() || currentMarker());
-    }
-  }
-
-  function clearDrawing() {
-    drawnItems.clearLayers();
-    pending = { lat: null, lng: null, boundary: null };
-    syncPending();
-  }
-
-  // Bring the map to a record's real position/area (point or boundary).
-  function flyToTarget(t) {
-    var geom = null, lat = null, lng = null;
-    if (t.kind === "farm") {
-      geom = farmGeo.boundary; lat = farmGeo.lat; lng = farmGeo.lng;
-    } else {
-      var rec = byId[t.id];
-      if (rec) { geom = rec.boundary; lat = rec.lat; lng = rec.lng; }
-    }
-    if (geom && geom.type) {
-      var gl = L.geoJSON({ type: "Feature", properties: {}, geometry: geom });
-      map.fitBounds(gl.getBounds().pad(0.3), { maxZoom: 18 });
-    } else if (lat !== null && lng !== null) {
-      map.flyTo([lat, lng], 18);
-    }
-  }
-
-  var editingSavedId = null;   // record whose read-only saved copy is hidden while editing
-  function setTarget(t) {
-    // switching targets: re-show the previously hidden read-only copy first
-    if (editingSavedId !== null) { setSavedVisible(editingSavedId, true); editingSavedId = null; }
-    target = t;
-    if (targetLabel) targetLabel.textContent = t.name + (t.kind === "farm" ? " (whole farm)" : " (section)");
-    clearDrawing();
-    var geom = null, lat = null, lng = null;
-    if (t.kind === "farm") {
-      geom = farmGeo.boundary; lat = farmGeo.lat; lng = farmGeo.lng;
-    } else {
-      var rec = byId[t.id];
-      if (rec) { geom = rec.boundary; lat = rec.lat; lng = rec.lng; }
-    }
-    if (geom && geom.type) {
-      L.geoJSON({ type: "Feature", properties: {}, geometry: geom })
-        .eachLayer(function (l) { enableVertexEdit(l); drawnItems.addLayer(l); });
-    } else if (lat !== null && lng !== null) {
-      var m = L.marker([lat, lng], { draggable: true }).on("drag", syncPending).on("dragend", syncPending);
-      drawnItems.addLayer(m);
-    }
-    // hide the read-only saved copy — it is now loaded editable in the working layer
-    if (t.kind === "section" && savedShapes[t.id] && savedShapes[t.id].length) {
-      setSavedVisible(t.id, false);
-      editingSavedId = t.id;
-    }
-    syncPending();
-    return { geom: geom, lat: lat, lng: lng };
-  }
-
-  // Direct point mode: click the map to drop/move a single draggable pin.
-  var pointMode = false;
-  function enterPointMode(t) {
-    setTarget(t);
-    // point mode edits a pin only — drop any polygon
-    var rm = [];
-    drawnItems.eachLayer(function (l) { if (l instanceof L.Polygon || l instanceof L.Rectangle) rm.push(l); });
-    rm.forEach(function (l) { drawnItems.removeLayer(l); });
-    flyToTarget(t);
-    pointMode = true;
-    map.getContainer().style.cursor = "crosshair";
-    syncPending();
-    hint.innerHTML = "📍 SET POSITION — <b>" + t.name + "</b>: <b>click on the map</b> to drop the pin (drag it to fine-tune). 💾 Save when done.";
-  }
-  function enterBoundaryMode(t) {
-    setTarget(t);
-    // boundary mode edits an area only — drop any stray pin
-    var rm = [];
-    drawnItems.eachLayer(function (l) { if (l instanceof L.Marker) rm.push(l); });
-    rm.forEach(function (l) { drawnItems.removeLayer(l); });
-    flyToTarget(t);
-    pointMode = false;
-    map.getContainer().style.cursor = "";
-    syncPending();
-    hint.innerHTML = "⬡ DRAW BOUNDARY — <b>" + t.name + "</b>: <b>click to add corners, double-click to close</b> the area (drag corners to reshape). 💾 Save when done.";
-    var poly = new L.Draw.Polygon(map, {
-      shapeOptions: { color: "#FF4D00", weight: 2, fillOpacity: 0.12 },
-      showArea: true, allowIntersection: false, metric: true
-    });
-    poly.enable();
-  }
-
-  // Map click = drop the pin when in point mode (no toolbar hunting needed).
-  map.on("click", function (e) {
-    if (!pointMode || !target) return;
-    var drop = [];
-    drawnItems.eachLayer(function (l) { if (l instanceof L.Marker) drop.push(l); });
-    drop.forEach(function (l) { drawnItems.removeLayer(l); });
-    var m = L.marker(e.latlng, { draggable: true }).on("drag", syncPending).on("dragend", syncPending);
-    drawnItems.addLayer(m);
-    syncPending();
-    hint.innerHTML = "📍 Pin set for <b>" + target.name + "</b> — drag it to fine-tune, then 💾 Save.";
-  });
-
-  map.on(L.Draw.Event.CREATED, function (e) {
-    if (e.layerType === "marker") { pointMode = false; map.getContainer().style.cursor = ""; }
-    var isMarker = e.layerType === "marker";
-    var drop = [];
-    drawnItems.eachLayer(function (l) {
-      if (isMarker ? (l instanceof L.Marker) : (l instanceof L.Polygon || l instanceof L.Rectangle)) drop.push(l);
-    });
-    drop.forEach(function (l) { drawnItems.removeLayer(l); });
-    if (isMarker) {
-      var mk = L.marker(e.layer.getLatLng(), { draggable: true }).on("drag", syncPending).on("dragend", syncPending);
-      drawnItems.addLayer(mk);
-    } else {
-      enableVertexEdit(e.layer);
-      drawnItems.addLayer(e.layer);
-    }
-    syncPending();
-    if (!target) hint.textContent = "Shape drawn — now pick where to save it (a row’s 📍 Set position / ⬡ Draw boundary, or Draw farm boundary), then 💾 Save.";
-  });
-  map.on(L.Draw.Event.EDITED, function () { syncPending(); });
-  map.on(L.Draw.Event.DELETED, function () { syncPending(); });
-  map.on(L.Draw.Event.EDITMOVE, function () { syncPending(); });
-  map.on(L.Draw.Event.EDITVERTEX, function () { syncPending(); });
-
-  // 🎯 Show on map: fly to the row, load its saved shape EDITABLE (drag to move,
-  //    corners to reshape) and set it as the save target.
-  document.querySelectorAll(".show-geo").forEach(function (btn) {
-    btn.onclick = function () {
-      var t = { kind: "section", id: btn.dataset.id, name: btn.dataset.name };
-      pointMode = false;
-      map.getContainer().style.cursor = "";
-      var rec = byId[t.id] || {};
-      setTarget(t);                 // loads the saved shape editable + sets target
-      flyToTarget(t);
-      var has = (rec.boundary && rec.boundary.type) || rec.lat !== null;
-      hint.innerHTML = has
-        ? "🎯 <b>" + btn.dataset.name + "</b> loaded — <b>drag the shape to move it</b>, drag the corners to reshape, or 📐 type an area. 💾 Save when done."
-        : "🎯 <b>" + btn.dataset.name + "</b> — no saved shape yet. 📍 Set position or ⬡ Draw boundary, then 💾 Save.";
-    };
-  });
-
-  var drawFarmBtn = document.getElementById("draw-farm");
-  if (drawFarmBtn) drawFarmBtn.onclick = function () {
-    enterBoundaryMode({ kind: "farm", id: farmGeo.id, name: farmGeo.name });
+  // Rendered per-request: perms gate + localized strings for land.js
+  // (kept inline so Django gettext marks live in the template).
+  window.LAND_CFG = {
+    canEdit: {% if 'tenant.area.edit' in soma_perms %}true{% else %}false{% endif %}
   };
-  document.querySelectorAll(".set-pos").forEach(function (btn) {
-    btn.onclick = function () {
-      enterPointMode({ kind: "section", id: btn.dataset.id, name: btn.dataset.name });
-    };
+  window.LAND_I18N = {
+    " — drag corners to fine-tune, then": "{% translate " — drag corners to fine-tune, then" %}",
+    " — drag corners to reshape, then": "{% translate " — drag corners to reshape, then" %}",
+    "</b> for": "{% translate "</b> for" %}",
+    "</b> loaded — <b>drag the shape to move it</b>, drag the corners to reshape, or": "{% translate "</b> loaded — <b>drag the shape to move it</b>, drag the corners to reshape, or" %}",
+    "</b> shape": "{% translate "</b> shape" %}",
+    "</b> — drag it to fine-tune, then": "{% translate "</b> — drag it to fine-tune, then" %}",
+    "</b> — no saved shape yet.": "{% translate "</b> — no saved shape yet." %}",
+    "</b>: <b>click on the map</b> to drop the pin (drag it to fine-tune).": "{% translate "</b>: <b>click on the map</b> to drop the pin (drag it to fine-tune)." %}",
+    "</b>: <b>click to add corners, double-click to close</b> the area (drag corners to reshape).": "{% translate "</b>: <b>click to add corners, double-click to close</b> the area (drag corners to reshape)." %}",
+    "Area set to": "{% translate "Area set to" %}",
+    "At": "{% translate "At" %}",
+    "Could not load readings.": "{% translate "Could not load readings." %}",
+    "Could not read your location (permission denied or unavailable).": "{% translate "Could not read your location (permission denied or unavailable)." %}",
+    "DRAW BOUNDARY": "{% translate "DRAW BOUNDARY" %}",
+    "Draw boundary": "{% translate "Draw boundary" %}",
+    "Draw farm boundary": "{% translate "Draw farm boundary" %}",
+    "Drew a": "{% translate "Drew a" %}",
+    "Enter a positive area first (e.g. 50), then pick m² or ha.": "{% translate "Enter a positive area first (e.g. 50), then pick m² or ha." %}",
+    "Geolocation is not available in this browser.": "{% translate "Geolocation is not available in this browser." %}",
+    "Hide sensors": "{% translate "Hide sensors" %}",
+    "Loading readings…": "{% translate "Loading readings…" %}",
+    "Metric": "{% translate "Metric" %}",
+    "My location": "{% translate "My location" %}",
+    "No position yet — click": "{% translate "No position yet — click" %}",
+    "No readings captured yet.": "{% translate "No readings captured yet." %}",
+    "No results.": "{% translate "No results." %}",
+    "No shape selected to delete — draw or load a shape first.": "{% translate "No shape selected to delete — draw or load a shape first." %}",
+    "Now pick where to save it (a row’s": "{% translate "Now pick where to save it (a row’s" %}",
+    "Pick a save target (a row’s": "{% translate "Pick a save target (a row’s" %}",
+    "Pick where to save first (a row’s Set position / Draw boundary, or Draw farm boundary).": "{% translate "Pick where to save first (a row’s Set position / Draw boundary, or Draw farm boundary)." %}",
+    "Pin set for": "{% translate "Pin set for" %}",
+    "Place search failed (network). The map itself keeps working.": "{% translate "Place search failed (network). The map itself keeps working." %}",
+    "Quality": "{% translate "Quality" %}",
+    "Read": "{% translate "Read" %}",
+    "Remove": "{% translate "Remove" %}",
+    "Remove pin": "{% translate "Remove pin" %}",
+    "Remove saved shape": "{% translate "Remove saved shape" %}",
+    "Remove the map pin for": "{% translate "Remove the map pin for" %}",
+    "Remove the saved shape/position for": "{% translate "Remove the saved shape/position for" %}",
+    "SET POSITION": "{% translate "SET POSITION" %}",
+    "Save": "{% translate "Save" %}",
+    "Save when done.": "{% translate "Save when done." %}",
+    "Save.": "{% translate "Save." %}",
+    "Set position": "{% translate "Set position" %}",
+    "Shape drawn — now pick where to save it (a row’s": "{% translate "Shape drawn — now pick where to save it (a row’s" %}",
+    "Show on map": "{% translate "Show on map" %}",
+    "Show sensors": "{% translate "Show sensors" %}",
+    "Show/hide areas": "{% translate "Show/hide areas" %}",
+    "The saved shape on the record is untouched": "{% translate "The saved shape on the record is untouched" %}",
+    "Value": "{% translate "Value" %}",
+    "Whole farm": "{% translate "Whole farm" %}",
+    "Working shape removed.": "{% translate "Working shape removed." %}",
+    "You are here": "{% translate "You are here" %}",
+    "area computed on save": "{% translate "area computed on save" %}",
+    "area on save": "{% translate "area on save" %}",
+    "boundary": "{% translate "boundary" %}",
+    "computed from shape": "{% translate "computed from shape" %}",
+    "failed (network).": "{% translate "failed (network)." %}",
+    "failed:": "{% translate "failed:" %}",
+    "for": "{% translate "for" %}",
+    "for a row first, or drop a point, then apply the area.": "{% translate "for a row first, or drop a point, then apply the area." %}",
+    "no area yet": "{% translate "no area yet" %}",
+    "no readings yet": "{% translate "no readings yet" %}",
+    "none selected": "{% translate "none selected" %}",
+    "section": "{% translate "section" %}",
+    "the shape": "{% translate "the shape" %}",
+    "then": "{% translate "then" %}",
+    "then draw · edit · delete with the map toolbar.": "{% translate "then draw · edit · delete with the map toolbar." %}",
+    "to clear that from the record.": "{% translate "to clear that from the record." %}",
+    "type an area.": "{% translate "type an area." %}",
+    "unknown error": "{% translate "unknown error" %}",
+    "whole farm": "{% translate "whole farm" %}",
+    "— use": "{% translate "— use" %}",
+    "”? The record is kept — only the map geometry is cleared.": "{% translate "”? The record is kept — only the map geometry is cleared." %}",
+    "”? The sensor is kept — only its position is cleared.": "{% translate "”? The sensor is kept — only its position is cleared." %}",
+  };
+</script>
+<script src="{% static 'farm/land.js' %}"></script>
+<script>
+  // Map tooling contract: bind the entry points this page declares in
+  // #map-api-data to the implementation land.js published as window.LAND_MAP_IMPL.
+  window.LAND_MAP_API = {};
+  JSON.parse(document.getElementById("map-api-data").textContent).forEach(function (name) {
+    if (name in window.LAND_MAP_IMPL) { window.LAND_MAP_API[name] = window.LAND_MAP_IMPL[name]; }
+    else { console.error("land.js: declared map tool is not implemented: " + name); }
   });
-  document.querySelectorAll(".draw-bnd").forEach(function (btn) {
-    btn.onclick = function () {
-      enterBoundaryMode({ kind: "section", id: btn.dataset.id, name: btn.dataset.name });
-    };
-  });
-
-  // --- target-area engine: draw or correct a shape to an exact area --------
-  function areaToSquare(center, areaM2) {
-    // A square of areaM2 centred at center → ring [ [lat,lng] ... ]
-    var side = Math.sqrt(areaM2);                       // metres per side
-    var dLat = side / 111320;                            // m → degrees lat
-    var dLng = side / (111320 * Math.cos(center.lat * Math.PI / 180)); // m → degrees lng
-    var hLat = dLat / 2, hLng = dLng / 2;
-    return [
-      [center.lat - hLat, center.lng - hLng],
-      [center.lat - hLat, center.lng + hLng],
-      [center.lat + hLat, center.lng + hLng],
-      [center.lat + hLat, center.lng - hLng]
-    ];
-  }
-
-  function scaleRingToArea(ring, areaM2) {
-    // Uniformly scale a ring about its centroid so its computed area == areaM2.
-    var pts = ring.map(function (ll) { return [ll.lat, ll.lng]; });
-    var cur = ringAreaHa(pts) * 10000;                   // current area in m²
-    if (cur <= 0) return ring;
-    var k = Math.sqrt(areaM2 / cur);                     // area scales with k²
-    var clat = 0, clng = 0, i;
-    for (i = 0; i < pts.length; i++) { clat += pts[i][0]; clng += pts[i][1]; }
-    clat /= pts.length; clng /= pts.length;
-    return ring.map(function (ll) {
-      return L.latLng(clat + (ll.lat - clat) * k, clng + (ll.lng - clng) * k);
-    });
-  }
-
-  function applyArea() {
-    var val = parseFloat(document.getElementById("target-area").value);
-    if (!isFinite(val) || val <= 0) {
-      alert("Enter a positive area first (e.g. 50), then pick m² or ha.");
-      return;
-    }
-    var unit = document.getElementById("target-area-unit").value;
-    var areaM2 = unit === "ha" ? val * 10000 : val;
-
-    var poly = currentPolygon();
-    if (poly) {
-      // Correct the existing selected shape to exactly this area (keeps its centre).
-      var ring = poly.getLatLngs()[0];
-      poly.setLatLngs([scaleRingToArea(ring, areaM2)]);
-      enableVertexEdit(poly);
-      syncPending();
-      hint.innerHTML = "📐 Area set to <b>" + val + " " + (unit === "ha" ? "ha" : "m²") +
-        "</b> for " + (target ? target.name : "the shape") + " — drag corners to fine-tune, then 💾 Save.";
-      return;
-    }
-
-    // No shape yet → draw a square of this area at the target's position.
-    var center = null;
-    var mk = currentMarker();
-    if (mk) { center = mk.getLatLng(); }
-    else if (target) {
-      var g = null, lat = null, lng = null;
-      if (target.kind === "farm") { g = farmGeo.boundary; lat = farmGeo.lat; lng = farmGeo.lng; }
-      else { var rec = byId[target.id]; if (rec) { g = rec.boundary; lat = rec.lat; lng = rec.lng; } }
-      if (lat !== null && lng !== null) center = L.latLng(lat, lng);
-      else if (g && g.type) { center = L.geoJSON({ type: "Feature", properties: {}, geometry: g }).getBounds().getCenter(); }
-    }
-    if (!center) {
-      alert("No position yet — click 📍 Set position (or 🎯 Show on map) for a row first, or drop a point, then apply the area.");
-      return;
-    }
-    var sq = L.polygon(areaToSquare(center, areaM2), { color: "#FF4D00", weight: 2, fillOpacity: 0.12 });
-    // replace any stray shape, then register the square as the working shape
-    drawnItems.clearLayers();
-    enableVertexEdit(sq);
-    drawnItems.addLayer(sq);
-    syncPending();
-    hint.innerHTML = "📐 Drew a <b>" + val + " " + (unit === "ha" ? "ha" : "m²") + "</b> shape" +
-      (target ? " for " + target.name : "") + " — drag corners to reshape, then 💾 Save.";
-    if (!target) {
-      hint.innerHTML += " Now pick where to save it (a row’s 📍 Set position / ⬡ Draw boundary, or Draw farm boundary).";
-    }
-  }
-
-  var applyAreaBtn = document.getElementById("apply-area");
-  if (applyAreaBtn) applyAreaBtn.onclick = applyArea;
-  var targetAreaInput = document.getElementById("target-area");
-  if (targetAreaInput) targetAreaInput.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") { e.preventDefault(); applyArea(); }
-  });
-
-  function post(body, okMsg) {
-    fetch(location.pathname + location.search, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-CSRFToken": csrftoken() },
-      body: JSON.stringify(body)
-    }).then(function (r) { return r.json().catch(function () { return { ok: false, detail: "HTTP " + r.status }; }); }).then(function (res) {
-      if (res.ok) { setTimeout(function () { location.reload(); }, 500); }
-      else { alert((okMsg || "Save") + " failed: " + (res.detail || "unknown error")); }
-    }).catch(function () { alert((okMsg || "Save") + " failed (network)."); });
-  }
-
-  if (saveBtn) {
-  saveBtn.onclick = function () {
-    if (!target) { alert("Pick where to save first (a row’s Set position / Draw boundary, or Draw farm boundary)."); return; }
-    var body = { action: "geo_save", lat: pending.lat, lng: pending.lng, boundary: pending.boundary };
-    if (target.kind === "farm") body.organization_id = target.id;
-    else body.facility_id = target.id;
-    post(body, "Save");
-  };
-
-  clearBtn.onclick = function () { clearDrawing(); };
-
-  // 🗑 Delete the currently selected/working shape (pin or polygon) immediately.
-  deleteBtn.onclick = function () {
-    var poly = currentPolygon(), mk = currentMarker(), removed = false;
-    if (poly) { drawnItems.removeLayer(poly); removed = true; }
-    if (mk) { drawnItems.removeLayer(mk); removed = true; }
-    syncPending();
-    hint.innerHTML = removed
-      ? "🗑 Working shape removed. <b>The saved shape on the record is untouched</b> — use ⌫ Remove saved shape to clear that from the record."
-      : "No shape selected to delete — draw or load a shape first.";
-  };
-
-  removeBtn.onclick = function () {
-    if (!target) return;
-    if (!confirm("Remove the saved shape/position for “" + target.name + "”? The record is kept — only the map geometry is cleared.")) return;
-    var body = { action: "geo_clear" };
-    if (target.kind === "farm") body.organization_id = target.id;
-    else body.facility_id = target.id;
-    post(body, "Remove");
-  };
-
-  cancelBtn.onclick = function () {
-    if (editingSavedId !== null) { setSavedVisible(editingSavedId, true); editingSavedId = null; }
-    clearDrawing();
-    target = null;
-    pointMode = false;
-    map.getContainer().style.cursor = "";
-    targetLabel.textContent = "none selected";
-    removeBtn.disabled = true;
-    hint.textContent = "Pick a save target (a row’s 📍 Set position / ⬡ Draw boundary, or 🎯 Show on map), then draw · edit · delete with the map toolbar.";
-  };
-  }
-
-  // --- locate me ---------------------------------------------------------
-  var meMarker = null;
-  document.getElementById("locate-me").onclick = function () {
-    if (!navigator.geolocation) { alert("Geolocation is not available in this browser."); return; }
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      var ll = [pos.coords.latitude, pos.coords.longitude];
-      if (meMarker) map.removeLayer(meMarker);
-      meMarker = L.marker(ll, { title: "My location" }).addTo(map)
-        .bindPopup("<b>You are here</b><br>" + ll[0].toFixed(6) + ", " + ll[1].toFixed(6));
-      map.flyTo(ll, 16);
-      meMarker.openPopup();
-    }, function () {
-      alert("Could not read your location (permission denied or unavailable).");
-    }, { enableHighAccuracy: true, timeout: 10000 });
-  };
-
-  // --- Nominatim place search -------------------------------------------
-  function search() {
-    var q = document.getElementById("place-search").value.trim();
-    if (!q) return;
-    fetch("https://nominatim.openstreetmap.org/search?format=json&limit=5&q=" + encodeURIComponent(q), {
-      headers: { "Accept": "application/json" }
-    }).then(function (r) { return r.json(); }).then(function (results) {
-      var box = document.getElementById("search-results");
-      box.style.display = "block";
-      box.innerHTML = "";
-      var list = document.createElement("div");
-      list.className = "card tight";
-      list.style.cssText = "position:absolute;z-index:1200;margin-top:6px;min-width:300px;";
-      results.forEach(function (res) {
-        var b = document.createElement("button");
-        b.className = "btn sm ghost";
-        b.style.cssText = "display:block;width:100%;text-align:left;margin:3px 0;";
-        b.textContent = res.display_name;
-        b.onclick = function () {
-          map.flyTo([parseFloat(res.lat), parseFloat(res.lon)], 16);
-          box.style.display = "none";
-        };
-        list.appendChild(b);
-      });
-      if (!results.length) list.textContent = "No results.";
-      box.appendChild(list);
-    }).catch(function () { alert("Place search failed (network). The map itself keeps working."); });
-  }
-  document.getElementById("search-btn").onclick = search;
-  document.getElementById("place-search").addEventListener("keydown", function (e) {
-    if (e.key === "Enter") { e.preventDefault(); search(); }
-  });
-
-  // --- sensors layer: toggle + click-to-read + remove pin ---------------
-  var sensorLayer = L.layerGroup();
-  sensorGeo.forEach(function (s) {
-    var latestText = Object.keys(s.latest).map(function (m) {
-      return m + ": " + s.latest[m] + " " + s.unit;
-    }).join("<br>") || "no readings yet";
-    var marker = L.circleMarker([s.lat, s.lng], {
-      radius: 8, color: "#FF4D00", weight: 2,
-      fillColor: s.online ? "#FF4D00" : "#8A6BFF", fillOpacity: 0.85
-    }).bindPopup("<b>" + s.name + "</b><br>" + s.metric + " · " + s.section +
-                 "<br><span class='soft'>" + latestText + "</span>" +
-                 "<br><button class='btn sm' onclick=\"window.__readSensor('" + s.id + "','" + s.name + "')\">📈 Read</button> " +
-                 "{% if 'tenant.area.edit' in soma_perms %}<button class='btn sm ghost' onclick=\"window.__removeSensorPin('" + s.id + "','" + s.name + "')\">📍 Remove pin</button>{% endif %}");
-    marker._sensor = s;
-    sensorLayer.addLayer(marker);
-  });
-  var sensorsOn = false;
-  document.getElementById("toggle-sensors").onclick = function () {
-    if (sensorsOn) { map.removeLayer(sensorLayer); this.textContent = "📡 Show sensors"; }
-    else {
-      sensorLayer.addTo(map);
-      this.textContent = "📡 Hide sensors";
-      if (sensorGeo.length) map.fitBounds(L.featureGroup(sensorLayer.getLayers()).getBounds().pad(0.3));
-    }
-    sensorsOn = !sensorsOn;
-  };
-
-  window.__removeSensorPin = function (id, name) {
-    if (!confirm("Remove the map pin for “" + name + "”? The sensor is kept — only its position is cleared.")) return;
-    post({ action: "sensor_clear_pos", sensor_id: id }, "Remove pin");
-  };
-
-  // --- read modal --------------------------------------------------------
-  var smModal = document.getElementById("sensor-modal");
-  var smBody = document.getElementById("sensor-modal-body");
-  var smTitle = document.getElementById("sensor-modal-title");
-  document.getElementById("sensor-modal-close").onclick = function () { smModal.style.display = "none"; };
-  smModal.addEventListener("click", function (e) { if (e.target === smModal) smModal.style.display = "none"; });
-  window.__readSensor = function (id, name) {
-    smTitle.textContent = name;
-    smBody.innerHTML = '<p class="soft">Loading readings…</p>';
-    smModal.style.display = "block";
-    fetch("/farm/sensors/" + id + "/readings?limit=50")
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (!d.readings || !d.readings.length) {
-          smBody.innerHTML = '<p class="soft">No readings captured yet.</p>'; return;
-        }
-        var html = "<table class='data'><thead><tr><th>At</th><th>Metric</th><th>Value</th><th>Quality</th></tr></thead><tbody>";
-        d.readings.forEach(function (r) {
-          html += "<tr><td class='soft'>" + r.ts + "</td><td>" + r.metric + "</td><td class='mono'>" + r.value + "</td><td>" + r.quality + "</td></tr>";
-        });
-        smBody.innerHTML = html + "</tbody></table>";
-      })
-      .catch(function () { smBody.innerHTML = '<p style="color:var(--alert);">Could not load readings.</p>'; });
-  };
-})();
 </script>
 {% endblock %}
