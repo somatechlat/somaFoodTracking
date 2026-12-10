@@ -60,6 +60,9 @@ services:
     environment:
       SOMA_ENV: dev            # staging/prod: switch here (one place)
       SOMA_ALLOWED_HOSTS: localhost,127.0.0.1,sft-edge
+      # Odoo runs on the host (odoo-ec compose) — localhost inside this
+      # container is not the host. host.docker.internal reaches it (Docker Desktop).
+      SOMA_ODOO_URL: http://host.docker.internal:8069
       # Event transport (docs/30 §3) — dev bootstrap values, fail-closed clients.
       SOMA_KAFKA_BOOTSTRAP: sft-kafka:29092
       SOMA_S3_ENDPOINT: http://sft-minio:9000
@@ -96,6 +99,7 @@ services:
     command: celery -A somafoodtracking worker --loglevel=info
     environment:
       SOMA_ENV: dev
+      SOMA_ODOO_URL: http://host.docker.internal:8069
       # Event transport (docs/30 §3) — dev bootstrap values, fail-closed clients.
       SOMA_KAFKA_BOOTSTRAP: sft-kafka:29092
       SOMA_S3_ENDPOINT: http://sft-minio:9000
@@ -122,6 +126,7 @@ services:
     command: celery -A somafoodtracking beat --loglevel=info
     environment:
       SOMA_ENV: dev
+      SOMA_ODOO_URL: http://host.docker.internal:8069
       # Event transport (docs/30 §3) — dev bootstrap values, fail-closed clients.
       SOMA_KAFKA_BOOTSTRAP: sft-kafka:29092
       SOMA_S3_ENDPOINT: http://sft-minio:9000

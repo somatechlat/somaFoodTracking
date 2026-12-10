@@ -9,6 +9,7 @@ missing required key raises `ImproperlyConfigured` with a remediation hint.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -50,4 +51,14 @@ def load_secrets(path: Path) -> dict:
             f"SomaFoodTracking secrets file {path} is missing required key(s): "
             f"{', '.join(missing)}. {_HINT}"
         )
+    # Environment override: the Odoo host resolves differently inside
+    # containers than on the host machine (docker-compose.yml sets
+    # SOMA_ODOO_URL=http://host.docker.internal:8069 for the sft-* services).
+    odoo_url = os.environ.get("SOMA_ODOO_URL", "").strip()
+    if odoo_url:
+        odoo = data.get("ODOO")
+        if not isinstance(odoo, dict):
+            odoo = {}
+            data["ODOO"] = odoo
+        odoo["URL"] = odoo_url
     return data

@@ -178,7 +178,11 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_SECURE = ENV != "dev"
-CSRF_COOKIE_HTTPONLY = True
+# The SPA clients (soma-console api.ts / Inertia xsrf) read the token from
+# document.cookie — the standard double-submit pattern for JS apps. HttpOnly
+# here would silently 403 every SPA write (Django docs: keep False when JS
+# must read the token; the cookie is not an XSS secret).
+CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SECURE = ENV != "dev"
 # Browser POSTs must pass Django's Origin check. The console is served from
