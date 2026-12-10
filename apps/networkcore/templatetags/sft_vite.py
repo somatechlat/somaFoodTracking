@@ -47,7 +47,7 @@ def _manifest() -> dict[str, Any]:
 @register.simple_tag
 def sft_vite(entry: str) -> SafeString:
     """Script + stylesheet tags for one Vite entry (e.g. ``"src/main.ts"``)."""
-    if settings.DEBUG:
+    if settings.SOMA_VITE_DEV:
         return format_html(
             '<script type="module" src="{}/{}"></script>',
             settings.SOMA_VITE_DEV_URL,

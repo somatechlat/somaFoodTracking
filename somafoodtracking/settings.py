@@ -169,6 +169,9 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+# soma-console build output is served as /static/soma-console/* (sft_vite tag).
+_CONSOLE_DIST = BASE_DIR / "soma-console" / "dist"
+STATICFILES_DIRS = [("soma-console", _CONSOLE_DIST)] if _CONSOLE_DIST.is_dir() else []
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # --- Session & CSRF cookie hardening (SFT-09 §3/§5) ------------------------
@@ -342,14 +345,16 @@ MIDDLEWARE = MIDDLEWARE + [
 # One list extension (append pattern): the existing DIRS literal is untouched.
 TEMPLATES[0]["DIRS"] = [*TEMPLATES[0]["DIRS"], BASE_DIR / "somafoodtracking" / "templates"]
 
-# soma-console Vite build (SFT-38 §1). The manifest fingerprints the build;
-# in DEBUG, assets come from the Vite dev server (HMR).
+# soma-console Vite build (SFT-38 §1). The manifest fingerprints the build.
+# Asset delivery NEVER keys off DEBUG: deployments always serve the built
+# manifest. HMR against the Vite dev server is an explicit opt-in (SOMA_VITE_DEV=1).
 SOMA_VITE_MANIFEST = Path(
     os.environ.get(
         "SOMA_VITE_MANIFEST", BASE_DIR / "soma-console" / "dist" / ".vite" / "manifest.json"
     )
 )
 SOMA_VITE_DEV_URL = os.environ.get("SOMA_VITE_DEV_URL", "http://localhost:5173").rstrip("/")
+SOMA_VITE_DEV = os.environ.get("SOMA_VITE_DEV", "") == "1"
 
 
 def _inertia_asset_version() -> str:

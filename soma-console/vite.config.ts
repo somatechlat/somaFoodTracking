@@ -18,6 +18,9 @@ export default defineConfig({
   build: {
     manifest: true,
     outDir: "dist",
+    // Relative asset URLs: the bundle is served from /static/soma-console/* in
+    // deployment (absolute /assets/... paths would 404 outside the domain root).
+    base: "./",
     emptyOutDir: true,
     rollupOptions: {
       input: "src/main.ts",

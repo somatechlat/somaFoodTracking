@@ -246,10 +246,9 @@ class TestRedirectHandling:
 @pytest.mark.django_db
 class TestRootTemplate:
     def test_full_page_load_renders_root_template(self, logged_in):
-        # Root-template rendering runs the sft_vite tag; pin DEBUG=True so the
-        # template takes the Vite dev-server branch (pytest forces DEBUG=False
-        # and no build manifest exists in the test run).
-        with override_settings(DEBUG=True, SOMA_VITE_DEV_URL="http://localhost:5173"):
+        # Root-template rendering runs the sft_vite tag; pin the Vite dev-server
+        # branch explicitly (tests run without a build manifest).
+        with override_settings(SOMA_VITE_DEV=True, SOMA_VITE_DEV_URL="http://localhost:5173"):
             response = logged_in.get("/core/console")
         assert response.status_code == 200
         assert response["Content-Type"].startswith("text/html")
@@ -284,14 +283,16 @@ class TestRootTemplate:
                 }
             )
         )
-        with override_settings(DEBUG=False, SOMA_VITE_MANIFEST=str(manifest)):
+        with override_settings(SOMA_VITE_DEV=False, SOMA_VITE_MANIFEST=str(manifest)):
             html = logged_in.get("/core/console").content.decode()
         assert f'src="{static("soma-console/assets/main-abc123.js")}"' in html
         assert f'href="{static("soma-console/assets/main-abc123.css")}"' in html
 
     def test_vite_tag_fails_closed_without_build(self, logged_in, tmp_path):
         with (
-            override_settings(DEBUG=False, SOMA_VITE_MANIFEST=str(tmp_path / "missing.json")),
+            override_settings(
+                SOMA_VITE_DEV=False, SOMA_VITE_MANIFEST=str(tmp_path / "missing.json")
+            ),
             pytest.raises(ImproperlyConfigured, match="build manifest"),
         ):
             logged_in.get("/core/console")
