@@ -5,7 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 // soma-console is served by Django over Inertia (SFT-38 §1): the build emits a
 // manifest that apps/networkcore/templatetags/sft_vite.py reads to inject the
 // hashed entry into the root template (somafoodtracking/templates/inertia.html).
-// In DEBUG the template points at this dev server instead (HMR).
+// With SOMA_VITE_DEV=1 the template points at this dev server instead (HMR).
 // The Tailwind plugin processes the soma-ui theme (src/theme.css) so the token
 // utilities used by the console screens exist in the bundle (REQ-UI-01).
 //
@@ -15,12 +15,12 @@ import tailwindcss from "@tailwindcss/vite";
 // then correctly fails closed. index.html remains the dev-server entry only.
 export default defineConfig({
   plugins: [tailwindcss(), vue()],
+  // Relative asset URLs: the bundle is served from /static/soma-console/* in
+  // deployment (absolute /assets/... paths would 404 outside the domain root).
+  base: "./",
   build: {
     manifest: true,
     outDir: "dist",
-    // Relative asset URLs: the bundle is served from /static/soma-console/* in
-    // deployment (absolute /assets/... paths would 404 outside the domain root).
-    base: "./",
     emptyOutDir: true,
     rollupOptions: {
       input: "src/main.ts",
